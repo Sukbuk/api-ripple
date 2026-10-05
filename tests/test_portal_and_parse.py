@@ -1,0 +1,79 @@
+from pathlib import Path
+
+FIXTURE = Path(__file__).parent / "fixtures" / "assets-batch-create.html"
+
+
+def test_portal_url_inserts_version():
+    from tas_sync.discovery.portal_url import build_portal_url
+
+    chain = ["acc", "reference", "http", None, None, "assets-assets-batch-create-POST-v2"]
+    url = build_portal_url(
+        "https://aps.autodesk.com/en/docs",
+        chain,
+        "v1",
+    )
+    assert url == (
+        "https://aps.autodesk.com/en/docs/acc/v1/reference/http/"
+        "assets-assets-batch-create-POST-v2/"
+    )
+
+
+def test_parse_http_reference():
+    from tas_sync.discovery.toc import DiscoveredPage
+    from tas_sync.parse.html_parser import parse_html_page
+
+    html = FIXTURE.read_bytes()
+    page = DiscoveredPage(
+        source_id="acc_v1",
+        api_name="acc",
+        api_title="ACC",
+        doc_version="v1",
+        display_name="POST assets:batch-create V2",
+        url_path="assets-assets-batch-create-POST-v2",
+        cdn_source="acs-acs-api-documentation-main-52/acc/v1/reference/http/assets/assets-batch-create-POST-v2.html",
+        portal_url="https://aps.autodesk.com/en/docs/acc/v1/reference/http/assets-assets-batch-create-POST-v2/",
+        breadcrumb=["API Reference", "HTTP Specification", "Assets", "POST assets:batch-create V2"],
+    )
+    doc = parse_html_page(page, html)
+    assert doc.endpoint is not None
+    assert doc.endpoint.method == "POST"
+    assert any(p.name == "clientAssetId" for p in doc.endpoint.body_parameters)
+
+
+def test_semantic_diff_detects_new_field():
+    from tas_sync.diff.engine import diff_documents
+    from tas_sync.parse.models import HttpEndpoint, PageDocument, PageKind, Parameter
+
+    prev = PageDocument(
+        source_id="acc_v1",
+        display_name="Test",
+        url_path="x",
+        cdn_source="s",
+        portal_url="https://example.com/",
+        kind=PageKind.HTTP_REFERENCE,
+        endpoint=HttpEndpoint(
+            method="POST",
+            body_parameters=[
+                Parameter(name="a", param_type="string", required=True),
+            ],
+        ),
+        content_hash="sha256:1",
+    )
+    curr = PageDocument(
+        source_id="acc_v1",
+        display_name="Test",
+        url_path="x",
+        cdn_source="s",
+        portal_url="https://example.com/",
+        kind=PageKind.HTTP_REFERENCE,
+        endpoint=HttpEndpoint(
+            method="POST",
+            body_parameters=[
+                Parameter(name="a", param_type="string", required=True),
+                Parameter(name="b", param_type="string", required=False),
+            ],
+        ),
+        content_hash="sha256:2",
+    )
+    cs = diff_documents(page_key="k", previous=prev.model_snapshot(), current=curr)
+    assert any("body field `b`" in i.message for i in cs.items)

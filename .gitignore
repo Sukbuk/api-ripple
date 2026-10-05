@@ -1,1 +1,13 @@
 prompt.txt
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+dist/
+*.egg-info/
+data/
+vault/
+staging/
+.env
+.cursor/

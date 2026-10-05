@@ -1,0 +1,85 @@
+---
+aps_api: {{ doc.api_name }}
+source_id: {{ doc.source_id }}
+api_title: {{ doc.api_title | tojson }}
+doc_version: {{ doc.doc_version }}
+page_kind: {{ doc.kind.value }}
+display_name: {{ doc.display_name | tojson }}
+portal_url: {{ doc.portal_url | tojson }}
+cdn_source: {{ doc.cdn_source | tojson }}
+content_hash: {{ doc.content_hash | tojson }}
+{% if first_seen %}first_seen: {{ first_seen | tojson }}
+{% endif %}{% if last_changed %}last_changed: {{ last_changed | tojson }}
+{% endif %}
+{% if doc.endpoint %}
+http_method: {{ doc.endpoint.method | tojson }}
+endpoint_path: {{ doc.endpoint.resource_url | tojson }}
+scopes: {{ doc.endpoint.scopes | tojson }}
+{% endif %}
+tags:
+{% for tag in tags %}  - {{ tag }}
+{% endfor %}
+---
+
+# {{ doc.display_name }}
+
+[View on APS Portal]({{ doc.portal_url }})
+
+{% if doc.breadcrumb %}
+**Breadcrumb:** {{ doc.breadcrumb | join(' > ') }}
+{% endif %}
+
+{% if doc.endpoint %}
+## {{ doc.endpoint.method }} {{ doc.endpoint.title }}
+
+{% if doc.endpoint.resource_url %}
+**Resource:** `{{ doc.endpoint.resource_url }}`
+{% endif %}
+{% if doc.endpoint.scopes %}
+**Scopes:** {{ doc.endpoint.scopes | join(', ') }}
+{% endif %}
+
+{% if doc.endpoint.headers %}
+### Headers
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+{% for p in doc.endpoint.headers %}| `{{ p.path }}` | {{ p.param_type }} | {{ 'yes' if p.required else 'no' }} | {{ p.description }} |
+{% endfor %}
+{% endif %}
+
+{% if doc.endpoint.uri_parameters %}
+### URI Parameters
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+{% for p in doc.endpoint.uri_parameters %}| `{{ p.path }}` | {{ p.param_type }} | {{ 'yes' if p.required else 'no' }} | {{ p.description }} |
+{% endfor %}
+{% endif %}
+
+{% if doc.endpoint.body_parameters %}
+### Body Structure
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+{% for p in doc.endpoint.body_parameters %}| `{{ p.path }}` | {{ p.param_type }} | {{ 'yes' if p.required else 'no' }} | {{ p.description }} |
+{% endfor %}
+{% endif %}
+
+{% if doc.endpoint.status_codes %}
+### HTTP Status Codes
+| Code | Description |
+|------|-------------|
+{% for s in doc.endpoint.status_codes %}| {{ s.code }} | {{ s.description }} |
+{% endfor %}
+{% endif %}
+
+{% if doc.endpoint.code_samples %}
+### Samples
+{% for sample in doc.endpoint.code_samples %}
+{% if sample.language %}**{{ sample.language }}**{% endif %}
+```
+{{ sample.content }}
+```
+{% endfor %}
+{% endif %}
+{% else %}
+{{ doc.prose_markdown }}
+{% endif %}

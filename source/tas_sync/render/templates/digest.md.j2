@@ -1,0 +1,54 @@
+---
+tags:
+  - aps/changes
+  - aps/digest
+run_id: {{ run_id }}
+run_date: {{ run_date.isoformat() }}
+---
+
+# {{ run_date.isoformat() }} Weekly Digest
+
+Run `#{{ run_id }}`
+
+## Documentation changes
+
+{% if page_changes %}
+{% for pc in page_changes %}
+### {{ pc.display_name }}
+[Portal]({{ pc.portal_url }})
+{% if pc.is_new %}*New page*{% endif %}
+{% for item in pc.items %}
+- {{ item.message }}
+{% endfor %}
+
+{% endfor %}
+{% else %}
+No structured documentation changes detected in this run.
+{% endif %}
+
+## SDK and OpenAPI
+
+{% if sdk_summary.releases %}
+### GitHub releases
+{% for r in sdk_summary.releases %}
+- **{{ r.repo }}** {{ r.tag }} ({{ r.published_at }})
+{% endfor %}
+{% endif %}
+
+{% if sdk_summary.package_versions %}
+### Package registries
+{% for p in sdk_summary.package_versions %}
+- **{{ p.ecosystem }}** `{{ p.name }}` → {{ p.version }}
+{% endfor %}
+{% endif %}
+
+{% if sdk_summary.openapi_changes %}
+### OpenAPI spec changes
+{% for c in sdk_summary.openapi_changes %}
+- {{ c.path }}: {{ c.summary }}
+{% endfor %}
+{% endif %}
+
+{% if not sdk_summary.releases and not sdk_summary.openapi_changes %}
+No SDK or OpenAPI changes recorded.
+{% endif %}

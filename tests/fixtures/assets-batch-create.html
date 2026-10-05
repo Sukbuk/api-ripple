@@ -1,0 +1,154 @@
+<div class="api-documentation"><div class="title-category">Assets</div>
+<meta name="sphinx-version" content="5.0.0">
+            
+  <meta name="edit-url" content="https://git.autodesk.com/BIM360/assets-api-server/edit/master/.devx/acc-swagger.json">
+<section id="post-assets-batch-create-v2">
+<div class="display--table"><span class="display--table-cell"><div class="method-badge method-badge--post">POST</div></span><span class="display--table-cell"><h1> assets:batch-create V2</h1></span></div>
+<p>Creates a set of new assets.</p>
+<p>This endpoint accepts an array of asset definitions, one definition for each asset. Each definition specifies a
+category for the asset. The status and any custom attributes assigned to the asset must come from the status
+set and the custom attributes assigned to the category.</p>
+<p>To find the status set assigned to a category, use <a class="reference external" href="/en/docs/acc/v1/reference/http/assets-category-status-step-sets-status-step-sets-batch-get-POST/">POST category-status-step-sets/status-step-sets:batch-get</a>.</p>
+<p>To find the custom attributes assigned to a category, use <a class="reference external" href="/en/docs/acc/v1/reference/http/assets-categories-category-id-custom-attributes-GET/">GET categories/:categoryId/custom-attributes</a>.</p>
+<p>To understand the basics of assets and the Assets settings that define them, see the <a class="reference external" href="/en/docs/acc/v1/overview/field-guide/assets/">Assets Field Guide</a>.</p>
+<div style="font-weight: bold;margin:0px 0px; padding:0px 0px 10px 0px; border:0px  black; border-radius:0px"><span style="color:black;"><b> </b></span><span style="color:black;"></span><span>Note that this endpoint is compatible with both BIM 360 and Forma projects.</span></div><section id="resource-information">
+<a href="#resource-information"><h2>Resource Information</h2></a>
+<div class="table-section"><table><thead></thead><tbody><tr><td><span class="name">Method and URI</span></td><td><div class="display--table"><span class="name"><span class="display--table-cell"><div class="method-badge method-badge--post">POST</div></span><span class="display--table-cell"> https://developer.api.autodesk.com/construction/assets/v2/projects/{projectId}/assets:batch-create</span></span></div></td></tr><tr><td><span class="name">Authentication Context</span></td><td><div class="display--table"><span class="name">user context required</span></div></td></tr><tr><td><span class="name">Required OAuth Scopes</span></td><td><div class="display--table"><span class="name"><code class="docutils literal notranslate"><span class="pre">data:write</span></code> <code class="docutils literal notranslate"><span class="pre">data:create</span></code></span></div></td></tr><tr><td><span class="name">Data Format</span></td><td><div class="display--table"><span class="name">JSON</span></div></td></tr></tbody></table></div>
+<section id="request">
+<h3>Request</h3>
+</section>
+</section>
+<section id="headers">
+<a href="#headers"><h2>Headers</h2></a>
+<div class="table-section"><table><thead></thead><tbody><tr><td><span class="name">Authorization</span><span class="required">*</span><div class="type">string</div></td><td>Must be <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">Bearer</span> <span class="pre" style="background: none;">&lt;token&gt;</span></code>, where <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">&lt;token&gt;</span></code> is obtained via a <a class="reference external" href="/en/docs/oauth/v2/tutorials/get-3-legged-token">three-legged</a> OAuth flow.</td></tr><tr><td><span class="name">Content-Type</span><span class="required">*</span><div class="type">string</div></td><td>Must be <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">application/json</span></code></td></tr></tbody></table><div class="text-required">* Required</div></div>
+<section id="id1">
+<h3>Request</h3>
+</section>
+</section>
+<section id="uri-parameters">
+<a href="#uri-parameters"><h2>URI Parameters</h2></a>
+<div class="table-section"><table><thead></thead><tbody><tr><td><span class="name">projectId</span><div class="type">string</div></td><td>The Forma project ID. Must be a UUID or a project ID of the form “b.{UUID}”.</td></tr></tbody></table></div>
+<section id="id2">
+<h3>Request</h3>
+</section>
+</section>
+<section id="body-structure">
+<a href="#body-structure"><h2>Body Structure</h2></a>
+<p>An array of <code class="docutils literal notranslate"><span class="pre">NewAssetV2</span></code> objects for batch creating many Assets</p>
+<div class="table-collapser-toggle js-table-collapser-toggle"><i class="fui-icon fui-icon-arrow-expand"></i> Expand all</div><div class="table-section"><table><thead></thead><tbody><tr class="level--1"><td><i class="icon-collapsable--empty"></i><span class="name">clientAssetId</span><span class="required">*</span><div class="type type--collapsable">string</div></td><td>An identifying name for the asset such as “laundry 220V outlet”. The name need not be unique, and shouldn’t be confused with the asset ‘id’ field, which is created and assigned when the asset is created. This value appears as “Asset ID” in the Assets UI, and may sometimes be called “Name” in asset exports.</td></tr><tr class="level--1"><td><i class="icon-collapsable--empty"></i><span class="name">categoryId</span><span class="required">*</span><div class="type type--collapsable">string</div></td><td>The ID of the category to which the asset belongs.</td></tr><tr class="level--1"><td><i class="icon-collapsable--empty"></i><span class="name">statusId</span><span class="required">*</span><div class="type type--collapsable">string: UUID</div></td><td>The ID of the status assigned to the asset. The status must belong to the status set specified by the asset’s category.</td></tr><tr class="level--1"><td><i class="icon-collapsable--empty"></i><span class="name">description</span><div class="type type--collapsable">string</div></td><td>A brief description of the asset. Currently limited to <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">1000</span></code> characters.</td></tr><tr class="level--1"><td><i class="icon-collapsable--empty"></i><span class="name">locationId</span><div class="type type--collapsable">string: UUID</div></td><td>The ID of the location of the asset. This value is supplied through the Locations API.</td></tr><tr class="level--1"><td><i class="icon-collapsable--empty"></i><span class="name">barcode</span><div class="type type--collapsable">string</div></td><td>A string that lists a barcode value that may be assigned to the asset. The string uses whatever format your barcode system supports.</td></tr><tr class="row-collapsable--parent js-row-collapsable--parent level--1"><td><i class="fui-icon-right icon-collapsable"></i><span class="name">customAttributes</span><div class="type type--collapsable">object</div></td><td>An optional JSON dictionary specifying one or more custom attributes and values to be assigned to the
+asset. The custom attributes must belong to the set of custom attributes specified by the asset’s category.
+<p>The dictionary is a set of key:value pairs that each starts with the unique custom attribute name (not to
+be confused with the custom attribute’s display name) followed by the attribute value. The value must use
+the data type defined by the attribute:</p>
+<p>For <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">text</span></code>, the value is a string.</p>
+<p>For <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">date</span></code>, the value is an ISO8601 date string with no time, for example, “2020-04-10”.</p>
+<p>For <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">select</span></code>, the value is a valid ID from the list of values defined for this custom attribute.</p>
+<p>For <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">multi-select</span></code>, the value is an array of valid IDs from the list of values defined for this custom attribute.</p>
+<p>For <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">boolean</span></code>, the value is a boolean.</p>
+<p>For <code class="docutils literal notranslate" style="background: #f2f2f2;"><span class="pre" style="background: none;">numeric</span></code>, the value is a string that parses as a valid floating point number (not localized).</p>
+</td></tr><tr class="row-collapsable--parent js-row-collapsable--parent row-collapsable--hide level--2"><td><i class="fui-icon-right icon-collapsable"></i><span class="name">*</span><div class="type type--collapsable">one of</div></td><td></td></tr><tr class="row-collapsable--hide level--3"><td><i class="icon-collapsable--empty"></i><span class="name">0</span><div class="type type--collapsable">string</div></td><td>A String value
+<p>Max length: 250</p>
+</td></tr><tr class="row-collapsable--hide level--3"><td><i class="icon-collapsable--empty"></i><span class="name">1</span><div class="type type--collapsable">array: string</div></td><td>An array of String values</td></tr><tr class="row-collapsable--hide level--3"><td><i class="icon-collapsable--empty"></i><span class="name">2</span><div class="type type--collapsable">boolean</div></td><td>A Boolean value</td></tr></tbody></table><div class="text-required">* Required</div></div>
+<section id="response">
+<h3>Response</h3>
+</section>
+</section>
+<section id="http-status-code-summary">
+<a href="#http-status-code-summary"><h2>HTTP Status Code Summary</h2></a>
+<div class="table-section"><table><thead></thead><tbody><tr><td><div class="circle-status circle-status--green"></div><span class="name">201</span><div class="type pad-left-2">Created</div></td><td>Successfully created new assets.</td></tr><tr><td><div class="circle-status circle-status--red"></div><span class="name">400</span><div class="type pad-left-2">Bad Request</div></td><td>The request could not be understood by the server due to malformed syntax or missing request header</td></tr><tr><td><div class="circle-status circle-status--red"></div><span class="name">401</span><div class="type pad-left-2">Unauthorized</div></td><td>The request was not accepted because it lacked valid authentication credentials</td></tr><tr><td><div class="circle-status circle-status--red"></div><span class="name">403</span><div class="type pad-left-2">Forbidden</div></td><td>The request was not accepted because the client is authenticated, but is not authorized to access the target resource</td></tr><tr><td><div class="circle-status circle-status--red"></div><span class="name">404</span><div class="type pad-left-2">Not Found</div></td><td>The resource cannot be found</td></tr><tr><td><div class="circle-status circle-status--red"></div><span class="name">409</span><div class="type pad-left-2">Conflict</div></td><td>The request could not be completed due to a conflict with the current state of the target resource</td></tr><tr><td><div class="circle-status circle-status--red"></div><span class="name">429</span><div class="type pad-left-2">Too Many Requests</div></td><td>The request was not accepted because the rate limit was exceeded due to too many requests being made.</td></tr><tr><td><div class="circle-status circle-status--red"></div><span class="name">500</span><div class="type pad-left-2">Internal Server Error</div></td><td>An unexpected error occurred on the server</td></tr></tbody></table></div>
+<section id="id3">
+<h3>Response</h3>
+</section>
+</section>
+<section id="body-structure-201">
+<a href="#body-structure-201"><h2>Body Structure (201)</h2></a>
+<div class="table-collapser-toggle js-table-collapser-toggle"><i class="fui-icon fui-icon-arrow-expand"></i> Expand all</div><div class="table-section"><table><thead></thead><tbody><tr class="row-collapsable--parent js-row-collapsable--parent level--1"><td><i class="fui-icon-right icon-collapsable"></i><span class="name">results</span><div class="type type--collapsable">array: object</div></td><td>Returned assets</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">id</span><div class="type type--collapsable">string</div></td><td>The ID of the component.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">createdAt</span><div class="type type--collapsable">string</div></td><td>The time when the component was created (ISO8601 Date time format in UTC).</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">createdBy</span><div class="type type--collapsable">string</div></td><td>The actor that created the component. This is an Autodesk / Oxygen ID.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">updatedAt</span><div class="type type--collapsable">string</div></td><td>The time when the component was last updated (ISO8601 Date time format in UTC).</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">updatedBy</span><div class="type type--collapsable">string</div></td><td>The actor that last updated the component. This is an Autodesk / Oxygen ID.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">deletedAt</span><div class="type type--collapsable">string</div></td><td>The time when the component was deleted at (ISO8601 Date time format in UTC).</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">deletedBy</span><div class="type type--collapsable">string</div></td><td>The actor that deleted the component. This is an Autodesk / Oxygen ID.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">isActive</span><div class="type type--collapsable">boolean</div></td><td>A flag indicating whether the component is active or inactive (<code class="docutils literal notranslate"><span class="pre">isActive</span></code> is <code class="docutils literal notranslate"><span class="pre">true</span></code> if-and-only-if <code class="docutils literal notranslate"><span class="pre">deletedAt</span></code> is empty).</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">version</span><div class="type type--collapsable">int</div></td><td>A global sequence number that is incremented any time a component of this type is created, updated, or deleted. If you cache components, you can use the version value to compare the cached component to the same component online to see if the component has been updated. If the online component has a higher version value, it has been updated.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">clientAssetId</span><div class="type type--collapsable">string</div></td><td>An identifying name for the asset such as “laundry 220V outlet”. The name need not be unique, and shouldn’t be confused with the asset ‘id’ field, which is created and assigned when the asset is created. This value appears as “Asset ID” in the Assets UI, and may sometimes be called “Name” in asset exports.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">categoryId</span><div class="type type--collapsable">string</div></td><td>The ID of the category to which the asset belongs.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">statusId</span><div class="type type--collapsable">string: UUID</div></td><td>The ID of the status assigned to the asset. The status must belong to the status set specified by the asset’s category.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">description</span><div class="type type--collapsable">string</div></td><td>A brief description of the asset. Currently limited to <code class="docutils literal notranslate"><span class="pre">1000</span></code> characters.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">locationId</span><div class="type type--collapsable">string: UUID</div></td><td>The ID of the location of the asset. This value is supplied through the Locations API.</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">barcode</span><div class="type type--collapsable">string</div></td><td>A string that lists a barcode value that may be assigned to the asset. The string uses whatever format your barcode system supports.</td></tr><tr class="row-collapsable--parent js-row-collapsable--parent row-collapsable--hide level--2"><td><i class="fui-icon-right icon-collapsable"></i><span class="name">customAttributes</span><div class="type type--collapsable">object</div></td><td>An optional JSON dictionary specifying one or more custom attributes and values to be assigned to the
+asset. The custom attributes must belong to the set of custom attributes specified by the asset’s category.
+<p>The dictionary is a set of key:value pairs that each starts with the unique custom attribute name (not to
+be confused with the custom attribute’s display name) followed by the attribute value. The value must use
+the data type defined by the attribute:</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">text</span></code>, the value is a string.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">date</span></code>, the value is an ISO8601 date string with no time, for example, “2020-04-10”.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">select</span></code>, the value is a valid ID from the list of values defined for this custom attribute.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">multi-select</span></code>, the value is an array of valid IDs from the list of values defined for this custom attribute.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">boolean</span></code>, the value is a boolean.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">numeric</span></code>, the value is a string that parses as a valid floating point number (not localized).</p>
+</td></tr><tr class="row-collapsable--parent js-row-collapsable--parent row-collapsable--hide level--3"><td><i class="fui-icon-right icon-collapsable"></i><span class="name">*</span><div class="type type--collapsable">one of</div></td><td></td></tr><tr class="row-collapsable--hide level--4"><td><i class="icon-collapsable--empty"></i><span class="name">0</span><div class="type type--collapsable">string</div></td><td>A String value
+<p>Max length: 250</p>
+</td></tr><tr class="row-collapsable--hide level--4"><td><i class="icon-collapsable--empty"></i><span class="name">1</span><div class="type type--collapsable">array: string</div></td><td>An array of String values</td></tr><tr class="row-collapsable--hide level--4"><td><i class="icon-collapsable--empty"></i><span class="name">2</span><div class="type type--collapsable">boolean</div></td><td>A Boolean value</td></tr><tr class="row-collapsable--hide level--2"><td><i class="icon-collapsable--empty"></i><span class="name">companyId</span><div class="type type--collapsable">string: UUID</div></td><td>The ID of the company to which the creating user belongs in the project.</td></tr></tbody></table></div>
+</section>
+<section id="example">
+<a href="#example"><h2>Example</h2></a>
+<p>Successfully created new assets.</p>
+<section id="id4">
+<h3>Request</h3>
+<div class="highlight-shell notranslate x-snippet-block x-snippet-block--height-200 margin-bottom-3"><div class="highlight snippet-container"><pre><code><span></span>curl<span class="w"> </span>-v<span class="w"> </span><span class="s1">'https://developer.api.autodesk.com/construction/assets/v2/projects/:projectId/assets:batch-create'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-X<span class="w"> </span><span class="s1">'POST'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Authorization: Bearer AuIPTf4KYLTYGVnOHQ0cuolwCW2a'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'[</span>
+<span class="s1">        {</span>
+<span class="s1">          "clientAssetId": "MVS-3D2",</span>
+<span class="s1">          "categoryId": "42",</span>
+<span class="s1">          "statusId": "84eb6a10-dde3-475f-aaf4-b5df3aebbd0b",</span>
+<span class="s1">          "description": "AC unit for basement",</span>
+<span class="s1">          "locationId": "826e102a-36de-41e7-8c58-1b1696ccbba8",</span>
+<span class="s1">          "barcode": "F0086728",</span>
+<span class="s1">          "customAttributes": {</span>
+<span class="s1">            "ca1": true,</span>
+<span class="s1">            "ca2": 6.5,</span>
+<span class="s1">            "ca4": "688f8cfb-0eb4-4289-9d18-96007875dec3",</span>
+<span class="s1">            "ca5": [</span>
+<span class="s1">              "9e653094-8d9e-4050-a97a-24d9c5a3786f",</span>
+<span class="s1">              "e88357bc-e3dd-4cd8-a9e2-6d659b301e7f"</span>
+<span class="s1">            ],</span>
+<span class="s1">            "ca6": "text value"</span>
+<span class="s1">          }</span>
+<span class="s1">        }</span>
+<span class="s1">      ]'</span>
+</code></pre><div class="snippet-toggle js-snippet-toggle">Show More</div></div><div class="clipboard-container"><i class="fui-icon fui-icon-copy clipboard-icon"></i></div>
+</div>
+</section>
+<section id="id5">
+<h3>Response</h3>
+<div class="highlight-json notranslate x-snippet-block x-snippet-block--height-200 margin-bottom-3"><div class="highlight snippet-container"><pre><code><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"results"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"b302d910-b5e3-46ba-81d8-6b6d30406e14"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"createdAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2020-05-01T06:00:00.000Z"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"createdBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LA7ZL85MU7ML"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"updatedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2020-05-01T06:00:00.000Z"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"updatedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LA7ZL85MU7ML"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"deletedAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2020-05-01T06:00:00.000Z"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"deletedBy"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LA7ZL85MU7ML"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"isActive"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"clientAssetId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MVS-3D2"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"categoryId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"42"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"statusId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"84eb6a10-dde3-475f-aaf4-b5df3aebbd0b"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"AC unit for basement"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"locationId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"826e102a-36de-41e7-8c58-1b1696ccbba8"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"barcode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"F0086728"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"customAttributes"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"ca1"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"ca2"</span><span class="p">:</span><span class="w"> </span><span class="mf">6.5</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"ca4"</span><span class="p">:</span><span class="w"> </span><span class="s2">"688f8cfb-0eb4-4289-9d18-96007875dec3"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"ca5"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="s2">"9e653094-8d9e-4050-a97a-24d9c5a3786f"</span><span class="p">,</span>
+<span class="w">          </span><span class="s2">"e88357bc-e3dd-4cd8-a9e2-6d659b301e7f"</span>
+<span class="w">        </span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"ca6"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text value"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"companyId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"07b5f07d-c54a-4236-a086-f84192fabdb3"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre><div class="snippet-toggle js-snippet-toggle">Show More</div></div><div class="clipboard-container"><i class="fui-icon fui-icon-copy clipboard-icon"></i></div>
+</div>
+</section>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
