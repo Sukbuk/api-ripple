@@ -1,16 +1,19 @@
 from __future__ import annotations
 
-from datetime import date
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class PageKind(str, Enum):
     HTTP_REFERENCE = "http_reference"
+    SDK_CLASS = "sdk_class"
+    SDK_ENUM = "sdk_enum"
+    SDK_NAMESPACE = "sdk_namespace"
+    GRAPHQL_TYPE = "graphql_type"
     CHANGELOG = "changelog"
-    PROSE = "prose"
+    GUIDE = "guide"
 
 
 class Parameter(BaseModel):
@@ -38,14 +41,35 @@ class CodeSample(BaseModel):
     content: str = ""
 
 
+class ResponseBody(BaseModel):
+    status_code: str = ""
+    parameters: list[Parameter] = Field(default_factory=list)
+
+
+class CrossRef(BaseModel):
+    href: str
+    text: str = ""
+    context: str = "body"
+
+
+class SdkMember(BaseModel):
+    name: str
+    member_type: str = ""
+    signature: str = ""
+    description: str = ""
+
+
 class HttpEndpoint(BaseModel):
     method: str = ""
     title: str = ""
     resource_url: str = ""
+    auth_context: str = ""
+    data_format: str = ""
     scopes: list[str] = Field(default_factory=list)
     headers: list[Parameter] = Field(default_factory=list)
     uri_parameters: list[Parameter] = Field(default_factory=list)
     body_parameters: list[Parameter] = Field(default_factory=list)
+    response_bodies: list[ResponseBody] = Field(default_factory=list)
     status_codes: list[StatusCode] = Field(default_factory=list)
     code_samples: list[CodeSample] = Field(default_factory=list)
 
@@ -60,11 +84,21 @@ class PageDocument(BaseModel):
     cdn_source: str
     portal_url: str
     breadcrumb: list[str] = Field(default_factory=list)
-    kind: PageKind = PageKind.PROSE
+    kind: PageKind = PageKind.GUIDE
     endpoint: HttpEndpoint | None = None
+    sdk_members: list[SdkMember] = Field(default_factory=list)
+    sdk_namespace: str = ""
+    cross_refs: list[CrossRef] = Field(default_factory=list)
     prose_html: str = ""
     prose_markdown: str = ""
     content_hash: str = ""
+
+    @field_validator("kind", mode="before")
+    @classmethod
+    def _legacy_kind(cls, value: object) -> object:
+        if value == "prose":
+            return PageKind.GUIDE
+        return value
 
     def model_snapshot(self) -> dict[str, Any]:
         data = self.model_dump(mode="json", exclude={"prose_html", "prose_markdown"})

@@ -4,14 +4,20 @@ import asyncio
 from typing import Optional
 
 import typer
+import uvicorn
 from rich.console import Console
 
 from tas_sync.config import get_settings
+from tas_sync.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
+from tas_sync.ontology.project import rebuild_graph
+from tas_sync.reparse import reparse_all
 from tas_sync.run import doctor as doctor_run
 from tas_sync.run import discover_sources, run_sync
 from tas_sync.fetch.client import FetchClient
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
+graph_app = typer.Typer(no_args_is_help=True, add_completion=False)
+app.add_typer(graph_app, name="graph")
 console = Console()
 
 
@@ -52,6 +58,50 @@ def run_cmd(
     """Discover, fetch, parse, diff, and emit the Obsidian vault."""
     code = asyncio.run(run_sync(source_filter=source, skip_vault_swap=skip_vault_swap))
     raise typer.Exit(code)
+
+
+@app.command("reparse")
+def reparse_cmd(
+    limit: Optional[int] = typer.Option(None, help="Limit pages for testing"),
+) -> None:
+    """Re-parse archived raw HTML into snapshots (offline)."""
+    raise typer.Exit(reparse_all(limit=limit))
+
+
+@graph_app.command("rebuild")
+def graph_rebuild() -> None:
+    """Project snapshots into the ontology graph."""
+    raise typer.Exit(rebuild_graph())
+
+
+@graph_app.command("export")
+def graph_export(
+    fmt: str = typer.Argument(..., help="graphml|jsonld|turtle|cypher"),
+) -> None:
+    settings = get_settings()
+    out = settings.resolved_data_dir() / "exports"
+    out.mkdir(parents=True, exist_ok=True)
+    if fmt == "graphml":
+        export_graphml(out / "graph.graphml", settings)
+    elif fmt == "jsonld":
+        export_jsonld(out / "graph.jsonld", settings)
+    elif fmt == "turtle":
+        export_turtle(out / "graph.ttl", settings)
+    elif fmt == "cypher":
+        export_cypher(out / "graph.cypher", settings)
+    else:
+        console.print(f"[red]Unknown format[/red] {fmt}")
+        raise typer.Exit(1)
+    console.print(f"Exported to {out}")
+
+
+@app.command("serve")
+def serve_cmd(
+    host: str = typer.Option("127.0.0.1"),
+    port: int = typer.Option(8765),
+) -> None:
+    """Start the local dashboard and API."""
+    uvicorn.run("tas_sync.web.app:app", host=host, port=port, reload=False)
 
 
 if __name__ == "__main__":

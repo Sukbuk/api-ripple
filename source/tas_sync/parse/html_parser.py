@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from typing import Iterable
 
 from markdownify import markdownify as md
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
@@ -10,19 +9,110 @@ from selectolax.lexbor import LexborNode as Node
 from tas_sync.discovery.toc import DiscoveredPage
 from tas_sync.parse.models import (
     CodeSample,
+    CrossRef,
     HttpEndpoint,
     PageDocument,
     PageKind,
     Parameter,
+    ResponseBody,
+    SdkMember,
     StatusCode,
 )
 from tas_sync.store.db import content_hash_bytes
+
+_SDK_SECTION_IDS = frozenset(
+    {
+        "methods",
+        "constructors",
+        "properties",
+        "fields",
+        "inheritance",
+        "enums",
+        "classes",
+    }
+)
+_GRAPHQL_SECTION_IDS = frozenset({"queries", "mutations", "scalars"})
 
 
 def _text(node: Node | None) -> str:
     if node is None:
         return ""
     return re.sub(r"\s+", " ", node.text(strip=True))
+
+
+def _section_ids(root: HTMLParser) -> set[str]:
+    ids: set[str] = set()
+    for sec in root.css("section"):
+        sid = sec.attributes.get("id", "")
+        if sid:
+            ids.add(sid)
+    return ids
+
+
+def _content_root(root: HTMLParser) -> Node | None:
+    wrap = root.css_first("div.api-documentation")
+    if wrap is None:
+        return None
+    for sec in wrap.css("section"):
+        if sec.css_first("h1"):
+            return sec
+    return wrap
+
+
+def _method_from_badge(badge: Node) -> str:
+    classes = badge.attributes.get("class", "")
+    for part in classes.split():
+        if part.startswith("method-badge--"):
+            return part.removeprefix("method-badge--").upper()
+    return _text(badge).upper()
+
+
+def _parse_resource_information(root: HTMLParser) -> dict[str, object]:
+    result: dict[str, object] = {
+        "method": "",
+        "resource_url": "",
+        "auth_context": "",
+        "data_format": "",
+        "scopes": [],
+    }
+    section = root.css_first("section#resource-information")
+    if section is None:
+        return result
+    table = section.css_first("table")
+    if table is None:
+        return result
+    scopes: list[str] = []
+    for row in table.css("tr"):
+        name_node = row.css_first("span.name")
+        if name_node is None:
+            continue
+        label = _text(name_node).lower()
+        cells = row.css("td")
+        if len(cells) < 2:
+            continue
+        value_cell = cells[-1]
+        if "method and uri" in label:
+            badge = value_cell.css_first("div.method-badge")
+            if badge is not None:
+                result["method"] = _method_from_badge(badge)
+            for cell in value_cell.css("span.display--table-cell"):
+                txt = cell.text(strip=True)
+                if txt.startswith("https://") or txt.startswith("http://"):
+                    result["resource_url"] = txt
+                elif txt.startswith("/") and not txt.startswith("//"):
+                    result["resource_url"] = txt
+        elif "authentication" in label:
+            result["auth_context"] = _text(value_cell)
+        elif "oauth scope" in label or "required oauth" in label:
+            for code in value_cell.css("code"):
+                for pre in code.css("span.pre"):
+                    scope = pre.text(strip=True)
+                    if scope and re.fullmatch(r"[a-z0-9:_-]+", scope, re.I):
+                        scopes.append(scope)
+        elif "data format" in label:
+            result["data_format"] = _text(value_cell)
+    result["scopes"] = list(dict.fromkeys(scopes))
+    return result
 
 
 def _table_parameters(table: Node | None) -> list[Parameter]:
@@ -60,6 +150,24 @@ def _table_parameters(table: Node | None) -> list[Parameter]:
     return params
 
 
+def _body_structure_sections(root: HTMLParser) -> list[ResponseBody]:
+    bodies: list[ResponseBody] = []
+    for sec in root.css("section"):
+        sid = sec.attributes.get("id", "")
+        if sid != "body-structure" and not sid.startswith("body-structure-"):
+            continue
+        status = ""
+        if sid.startswith("body-structure-") and sid != "body-structure":
+            status = sid.removeprefix("body-structure-")
+        bodies.append(
+            ResponseBody(
+                status_code=status,
+                parameters=_table_parameters(sec.css_first("table")),
+            )
+        )
+    return bodies
+
+
 def _status_codes(root: HTMLParser) -> list[StatusCode]:
     section = root.css_first("section#http-status-code-summary")
     if section is None:
@@ -81,9 +189,12 @@ def _status_codes(root: HTMLParser) -> list[StatusCode]:
     return codes
 
 
-def _code_samples(root: HTMLParser) -> list[CodeSample]:
+def _code_samples(root: HTMLParser, scope: Node | None = None) -> list[CodeSample]:
     samples: list[CodeSample] = []
-    for pre in root.css("pre"):
+    container = scope if scope is not None else root.root
+    if container is None:
+        return samples
+    for pre in container.css("pre"):
         content = pre.text()
         if not content.strip():
             continue
@@ -98,67 +209,191 @@ def _code_samples(root: HTMLParser) -> list[CodeSample]:
     return samples
 
 
-def _scopes(root: HTMLParser) -> list[str]:
-    scopes: list[str] = []
-    for row in root.css("tr"):
-        name = row.css_first("span.name")
-        if name and _text(name).lower() == "scope":
-            desc = row.css("td")
-            if len(desc) > 1:
-                text = _text(desc[-1])
-                scopes.extend(re.findall(r"[a-z0-9:_-]+", text))
-    return list(dict.fromkeys(scopes))
+def _is_http_endpoint(root: HTMLParser) -> bool:
+    section = root.css_first("section#resource-information")
+    return section is not None and section.css_first("div.method-badge") is not None
 
 
-def _resource_url(root: HTMLParser) -> str:
-    for pre in root.css("pre, code"):
-        text = pre.text(strip=True)
-        if text.startswith("/") or text.startswith("https://"):
-            return text.strip()
+def _is_sdk_path(cdn_source: str) -> bool:
+    lower = cdn_source.lower()
+    return "sdk_reference" in lower or "/sdk-reference/" in lower
+
+
+def _classify_kind(page: DiscoveredPage, root: HTMLParser) -> PageKind:
+    if page.is_changelog:
+        return PageKind.CHANGELOG
+
+    if _is_http_endpoint(root):
+        return PageKind.HTTP_REFERENCE
+
+    ids = _section_ids(root)
+    h1 = _text(root.css_first("h1")).lower()
+
+    if _is_sdk_path(page.cdn_source) or ids & _SDK_SECTION_IDS:
+        if "enumeration" in h1 or "/enumerations/" in page.cdn_source.lower():
+            return PageKind.SDK_ENUM
+        if ids & {"classes", "enums"} and "namespace" in h1:
+            return PageKind.SDK_NAMESPACE
+        if ids & {"methods", "constructors", "properties", "fields", "inheritance"}:
+            return PageKind.SDK_CLASS
+        if "namespace" in h1:
+            return PageKind.SDK_NAMESPACE
+        return PageKind.SDK_CLASS
+
+    if page.source_id in ("mfgdataapi_v3", "fdxgraph_v1") and ids & _GRAPHQL_SECTION_IDS:
+        return PageKind.GRAPHQL_TYPE
+    if ids & _GRAPHQL_SECTION_IDS:
+        return PageKind.GRAPHQL_TYPE
+
+    return PageKind.GUIDE
+
+
+def _ancestor_section_id(node: Node) -> str:
+    current: Node | None = node
+    while current is not None:
+        if current.tag == "section":
+            sid = current.attributes.get("id", "")
+            if sid:
+                return sid
+        current = current.parent
     return ""
 
 
-def _method(root: HTMLParser) -> str:
-    for badge in root.css("div.method-badge"):
-        classes = badge.attributes.get("class", "")
-        for part in classes.split():
-            if part.startswith("method-badge--"):
-                return part.removeprefix("method-badge--").upper()
+def _link_context(section_id: str) -> str:
+    if section_id == "see-also":
+        return "see_also"
+    if section_id == "where-used":
+        return "where_used"
+    return "body"
+
+
+def _extract_cross_refs(root: HTMLParser, content: Node | None) -> list[CrossRef]:
+    refs: list[CrossRef] = []
+    seen: set[tuple[str, str, str]] = set()
+    search_root = content if content is not None else root.root
+    if search_root is None:
+        return refs
+    for anchor in search_root.css("a"):
+        href = anchor.attributes.get("href", "")
+        if not href or href.startswith("#") or href.startswith("mailto:"):
+            continue
+        text = _text(anchor)
+        sec_id = _ancestor_section_id(anchor)
+        if href.startswith("/en/docs/"):
+            ctx = _link_context(sec_id)
+        elif href.startswith("http://") or href.startswith("https://"):
+            ctx = "external"
+        else:
+            ctx = "relative"
+        key = (href, text, ctx)
+        if key in seen:
+            continue
+        seen.add(key)
+        refs.append(CrossRef(href=href, text=text, context=ctx))
+    return refs
+
+
+def _extract_sdk_members(root: HTMLParser, kind: PageKind) -> list[SdkMember]:
+    members: list[SdkMember] = []
+    section_map = {
+        "methods": "method",
+        "constructors": "constructor",
+        "properties": "property",
+        "fields": "field",
+    }
+    for sec_id, member_type in section_map.items():
+        section = root.css_first(f"section#{sec_id}")
+        if section is None:
+            continue
+        for row in section.css("tr"):
+            name_node = row.css_first("span.name") or row.css_first("dt")
+            if name_node is None:
+                continue
+            name = _text(name_node)
+            if not name:
+                continue
+            cells = row.css("td")
+            desc = _text(cells[-1]) if cells else ""
+            members.append(
+                SdkMember(name=name, member_type=member_type, signature="", description=desc)
+            )
+    if kind == PageKind.SDK_ENUM:
+        for row in root.css("tr"):
+            name_node = row.css_first("span.name")
+            if name_node is None:
+                continue
+            name = _text(name_node)
+            if name and name not in {m.name for m in members}:
+                members.append(SdkMember(name=name, member_type="enum_value"))
+    return members
+
+
+def _extract_sdk_namespace(root: HTMLParser) -> str:
+    h1 = _text(root.css_first("h1"))
+    if "namespace" in h1.lower():
+        return h1.replace("Namespace:", "").replace("namespace", "").strip()
     return ""
 
 
-def _is_http_reference(root: HTMLParser) -> bool:
-    return root.css_first("div.api-documentation") is not None
+def _build_http_endpoint(root: HTMLParser) -> HttpEndpoint:
+    info = _parse_resource_information(root)
+    bodies = _body_structure_sections(root)
+    request_body: list[Parameter] = []
+    response_bodies: list[ResponseBody] = []
+    for body in bodies:
+        if body.status_code in ("", "request") or body.status_code == "body-structure":
+            request_body = body.parameters
+        elif not body.status_code:
+            request_body = body.parameters
+        else:
+            response_bodies.append(body)
+    if not request_body:
+        for body in bodies:
+            if not body.status_code:
+                request_body = body.parameters
+                break
+
+    content = _content_root(root)
+    return HttpEndpoint(
+        method=str(info.get("method") or ""),
+        title=_text(root.css_first("h1")),
+        resource_url=str(info.get("resource_url") or ""),
+        auth_context=str(info.get("auth_context") or ""),
+        data_format=str(info.get("data_format") or ""),
+        scopes=list(info.get("scopes") or []),
+        headers=_table_parameters(
+            root.css_first("section#headers table")
+            or root.css_first("section#headers + div table"),
+        ),
+        uri_parameters=_table_parameters(root.css_first("section#uri-parameters table")),
+        body_parameters=request_body,
+        response_bodies=response_bodies,
+        status_codes=_status_codes(root),
+        code_samples=_code_samples(root, content),
+    )
 
 
 def parse_html_page(page: DiscoveredPage, html: bytes) -> PageDocument:
     text = html.decode("utf-8", errors="replace")
     root = HTMLParser(text)
     digest = content_hash_bytes(html)
+    content = _content_root(root)
 
-    kind = PageKind.PROSE
+    kind = _classify_kind(page, root)
     endpoint: HttpEndpoint | None = None
+    sdk_members: list[SdkMember] = []
+    sdk_namespace = ""
 
-    if page.is_changelog:
-        kind = PageKind.CHANGELOG
-    elif _is_http_reference(root):
-        kind = PageKind.HTTP_REFERENCE
-        endpoint = HttpEndpoint(
-            method=_method(root),
-            title=_text(root.css_first("h1")),
-            resource_url=_resource_url(root),
-            scopes=_scopes(root),
-            headers=_table_parameters(
-                root.css_first("section#headers table")
-                or root.css_first("section#headers + div table"),
-            ),
-            uri_parameters=_table_parameters(root.css_first("section#uri-parameters table")),
-            body_parameters=_table_parameters(root.css_first("section#body-structure table")),
-            status_codes=_status_codes(root),
-            code_samples=_code_samples(root),
-        )
+    if kind == PageKind.HTTP_REFERENCE:
+        endpoint = _build_http_endpoint(root)
+    elif kind in (PageKind.SDK_CLASS, PageKind.SDK_ENUM, PageKind.SDK_NAMESPACE):
+        sdk_members = _extract_sdk_members(root, kind)
+        sdk_namespace = _extract_sdk_namespace(root)
 
-    prose_md = md(text, heading_style="ATX", strip=["script", "style"])
+    prose_html = content.html if content is not None else text
+    prose_md = md(prose_html, heading_style="ATX", strip=["script", "style"])
+    cross_refs = _extract_cross_refs(root, content)
+
     return PageDocument(
         source_id=page.source_id,
         api_name=page.api_name,
@@ -171,7 +406,10 @@ def parse_html_page(page: DiscoveredPage, html: bytes) -> PageDocument:
         breadcrumb=page.breadcrumb,
         kind=kind,
         endpoint=endpoint,
-        prose_html=text,
+        sdk_members=sdk_members,
+        sdk_namespace=sdk_namespace,
+        cross_refs=cross_refs,
+        prose_html=prose_html,
         prose_markdown=prose_md,
         content_hash=digest,
     )

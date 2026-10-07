@@ -29,6 +29,10 @@ def _tags(doc: PageDocument) -> list[str]:
             tags.append(f"http/{doc.endpoint.method.lower()}")
     elif doc.kind == PageKind.CHANGELOG:
         tags.append("aps/change-history")
+    elif doc.kind in (PageKind.SDK_CLASS, PageKind.SDK_ENUM, PageKind.SDK_NAMESPACE):
+        tags.append("aps/reference/sdk")
+    elif doc.kind == PageKind.GRAPHQL_TYPE:
+        tags.append("aps/reference/graphql")
     else:
         tags.append("aps/guide")
     return tags

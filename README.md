@@ -20,3 +20,24 @@ docker compose -f docker/docker-compose.yml up -d
 ```
 
 See [docs/plan/SPEC.md](docs/plan/SPEC.md) for architecture and configuration.
+
+## Dashboard
+
+```bash
+tas-sync serve
+```
+
+Open http://127.0.0.1:8765 for the graph explorer, run history, schedule, and configuration UI.
+
+Offline re-parse and graph rebuild (no network):
+
+```bash
+tas-sync reparse
+tas-sync graph rebuild
+```
+
+Rebuild the web UI after frontend changes:
+
+```bash
+cd web && npm install && npm run build
+```

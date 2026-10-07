@@ -11,7 +11,7 @@ content_hash: {{ doc.content_hash | tojson }}
 {% if first_seen %}first_seen: {{ first_seen | tojson }}
 {% endif %}{% if last_changed %}last_changed: {{ last_changed | tojson }}
 {% endif %}
-{% if doc.endpoint %}
+{% if doc.endpoint and doc.endpoint.method %}
 http_method: {{ doc.endpoint.method | tojson }}
 endpoint_path: {{ doc.endpoint.resource_url | tojson }}
 scopes: {{ doc.endpoint.scopes | tojson }}
@@ -29,7 +29,7 @@ tags:
 **Breadcrumb:** {{ doc.breadcrumb | join(' > ') }}
 {% endif %}
 
-{% if doc.endpoint %}
+{% if doc.endpoint and doc.endpoint.method %}
 ## {{ doc.endpoint.method }} {{ doc.endpoint.title }}
 
 {% if doc.endpoint.resource_url %}
@@ -63,6 +63,16 @@ tags:
 {% endfor %}
 {% endif %}
 
+{% if doc.endpoint.response_bodies %}
+{% for rb in doc.endpoint.response_bodies %}
+### Body Structure ({{ rb.status_code }})
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+{% for p in rb.parameters %}| `{{ p.path }}` | {{ p.param_type }} | {{ 'yes' if p.required else 'no' }} | {{ p.description }} |
+{% endfor %}
+{% endfor %}
+{% endif %}
+
 {% if doc.endpoint.status_codes %}
 ### HTTP Status Codes
 | Code | Description |
@@ -82,4 +92,12 @@ tags:
 {% endif %}
 {% else %}
 {{ doc.prose_markdown }}
+
+{% if doc.sdk_members %}
+### SDK Members
+| Name | Type | Description |
+|------|------|-------------|
+{% for m in doc.sdk_members %}| `{{ m.name }}` | {{ m.member_type }} | {{ m.description }} |
+{% endfor %}
+{% endif %}
 {% endif %}

@@ -6,7 +6,7 @@ import shutil
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from rich.console import Console
 from rich.progress import Progress
@@ -116,7 +116,9 @@ async def _process_page(
     run_id: int,
     stats: RunStats,
     staging_root: Path,
-) -> None:
+) -> bool:
+    if store.is_run_cancelled(run_id):
+        return False
     stats.pages_total += 1
     key = page_key(page.source_id, page.cdn_source)
     existing = store.get_page(key)
@@ -143,7 +145,7 @@ async def _process_page(
             api_title = doc.api_title or doc.api_name
             rel = vault_relative_path(doc).as_posix()
             stats.moc_links.setdefault(api_title, []).append(rel)
-        return
+        return True
 
     if result.error or result.status_code != 200:
         if result.status_code == 404:
@@ -155,7 +157,7 @@ async def _process_page(
         if result.error or result.status_code != 200:
             stats.pages_failed += 1
             stats.errors.append(f"{page.cdn_source}: {result.error or result.status_code}")
-            return
+            return True
 
     digest = content_hash_bytes(result.body)
     write_raw_snapshot(settings.raw_html_dir(), digest, result.body)
@@ -191,6 +193,7 @@ async def _process_page(
     rel = vault_relative_path(doc).as_posix()
     stats.moc_links.setdefault(api_title, []).append(rel)
     stats.pages_ok += 1
+    return True
 
 
 async def run_sync(
@@ -198,6 +201,7 @@ async def run_sync(
     settings: Settings | None = None,
     source_filter: list[str] | None = None,
     skip_vault_swap: bool = False,
+    progress_callback: Callable[[int, int, str], None] | None = None,
 ) -> int:
     settings = settings or get_settings()
     settings.resolved_data_dir().mkdir(parents=True, exist_ok=True)
@@ -224,11 +228,16 @@ async def run_sync(
         console.print(f"Discovered {len(pages)} pages")
 
         batch_size = settings.max_concurrency * 4
+        done = 0
+        cancelled = False
         with Progress() as progress:
             task = progress.add_task("Syncing pages", total=len(pages))
             for i in range(0, len(pages), batch_size):
+                if store.is_run_cancelled(run_id):
+                    cancelled = True
+                    break
                 chunk = pages[i : i + batch_size]
-                await asyncio.gather(
+                results = await asyncio.gather(
                     *[
                         _process_page(
                             client,
@@ -242,6 +251,19 @@ async def run_sync(
                         )
                         for p in chunk
                     ]
+                )
+                if not all(results):
+                    cancelled = True
+                    break
+                done += len(chunk)
+                if progress_callback:
+                    progress_callback(done, len(pages), f"Synced {done}/{len(pages)}")
+                store.update_run_progress(
+                    run_id,
+                    pages_done=done,
+                    pages_total=len(pages),
+                    message=f"Synced {done}/{len(pages)}",
+                    cancelled=cancelled,
                 )
                 progress.advance(task, advance=len(chunk))
 
@@ -305,7 +327,7 @@ async def run_sync(
         _copy_dashboards(settings.repo_root / "vault-templates" / "_Dashboards", staging / "_Dashboards")
         _copy_dashboards(settings.repo_root / "vault-templates" / "_Meta", staging / "_Meta")
 
-        status = "success" if stats.pages_failed == 0 else "partial"
+        status = "cancelled" if cancelled else ("success" if stats.pages_failed == 0 else "partial")
         if not skip_vault_swap:
             atomic_swap_staging(
                 staging,

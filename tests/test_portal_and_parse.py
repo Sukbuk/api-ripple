@@ -37,7 +37,10 @@ def test_parse_http_reference():
     doc = parse_html_page(page, html)
     assert doc.endpoint is not None
     assert doc.endpoint.method == "POST"
+    assert "developer.api.autodesk.com" in doc.endpoint.resource_url
+    assert "data:write" in doc.endpoint.scopes
     assert any(p.name == "clientAssetId" for p in doc.endpoint.body_parameters)
+    assert any(r.href.startswith("/en/docs/") for r in doc.cross_refs)
 
 
 def test_semantic_diff_detects_new_field():

@@ -14,6 +14,14 @@
 - [x] Obsidian dashboard templates
 - [x] Tests + verification runs
 
+## Dashboard + graph (2026-10-06)
+
+- [x] Extraction taxonomy, resource-information parsing, cross-refs, SDK members
+- [x] `tas-sync reparse` offline pipeline
+- [x] Ontology registry + SQLite entities/edges + FTS5
+- [x] `tas-sync graph rebuild` + exports
+- [x] `tas-sync serve` FastAPI + APScheduler + React/Sigma UI
+
 ## Review
 
 Implementation follows [docs/plan/SPEC.md](SPEC.md).
