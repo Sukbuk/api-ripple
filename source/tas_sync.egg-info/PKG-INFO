@@ -1,0 +1,69 @@
+Metadata-Version: 2.4
+Name: tas-sync
+Version: 0.1.0
+Summary: Sync Autodesk Platform Services documentation to an Obsidian vault
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: apscheduler>=3.10
+Requires-Dist: deepdiff>=6.7
+Requires-Dist: fastapi>=0.115
+Requires-Dist: httpx[http2]>=0.27
+Requires-Dist: jinja2>=3.1
+Requires-Dist: markdownify>=0.13
+Requires-Dist: networkx>=3.2
+Requires-Dist: pydantic>=2.7
+Requires-Dist: pydantic-settings>=2.3
+Requires-Dist: pyyaml>=6.0
+Requires-Dist: rdflib>=7.0
+Requires-Dist: rich>=13.7
+Requires-Dist: selectolax>=0.3.21
+Requires-Dist: sqlalchemy>=2.0
+Requires-Dist: typer>=0.12
+Requires-Dist: uvicorn>=0.30
+Provides-Extra: dev
+Requires-Dist: pytest>=8.2; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.23; extra == "dev"
+
+# tas-sync
+
+Weekly sync of [Autodesk Platform Services](https://aps.autodesk.com/developer/documentation) API documentation into an Obsidian knowledge vault, with semantic change detection.
+
+## Quick start
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[dev]"
+tas-sync doctor
+tas-sync run --source oauth_v2
+tas-sync run
+```
+
+## Docker
+
+```bash
+docker compose -f docker/docker-compose.yml up -d
+```
+
+See [docs/plan/SPEC.md](docs/plan/SPEC.md) for architecture and configuration.
+
+## Dashboard
+
+```bash
+tas-sync serve
+```
+
+Open http://127.0.0.1:8765 for the graph explorer, run history, schedule, and configuration UI.
+
+Offline re-parse and graph rebuild (no network):
+
+```bash
+tas-sync reparse
+tas-sync graph rebuild
+```
+
+Rebuild the web UI after frontend changes:
+
+```bash
+cd web && npm install && npm run build
+```

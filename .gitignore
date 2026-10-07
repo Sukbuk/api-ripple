@@ -1,0 +1,17 @@
+/data
+prompt.txt
+__pycache__/
+.env
+.cursor/
+.vscode/
+.pytest_cache/
+.ruff_cache/
+.gitignore
+.gitignore
+vault/
+staging/
+web/node_modules/
+web/dist/
+web/build/
+web/public/
+weave-shadcn/
