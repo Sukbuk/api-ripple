@@ -7,7 +7,7 @@ from typing import Any
 
 import yaml
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -257,6 +257,11 @@ def api_dashboard() -> dict[str, Any]:
         "by_api": [dict(r) for r in by_api],
         "runs": store.list_runs(10),
     }
+
+
+@app.get("/favicon.ico")
+def favicon() -> Response:
+    return Response(status_code=204)
 
 
 if _static.exists():
