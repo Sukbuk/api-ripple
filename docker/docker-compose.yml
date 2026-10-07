@@ -1,0 +1,20 @@
+services:
+  tas-sync:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      TAS_DATA_DIR: /data
+      TAS_VAULT_DIR: /vault
+      TAS_STAGING_DIR: /staging
+      TAS_MAX_CONCURRENCY: "8"
+      TAS_REQUESTS_PER_SECOND: "4"
+      # TAS_GITHUB_TOKEN: ${GITHUB_TOKEN}
+    volumes:
+      - tas-data:/data
+      - tas-vault:/vault
+    restart: unless-stopped
+
+volumes:
+  tas-data:
+  tas-vault:

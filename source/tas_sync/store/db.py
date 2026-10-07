@@ -1,0 +1,649 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterator
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS pages (
+    page_key TEXT PRIMARY KEY,
+    source_id TEXT NOT NULL,
+    cdn_source TEXT NOT NULL,
+    portal_url TEXT,
+    display_name TEXT,
+    etag TEXT,
+    last_modified TEXT,
+    content_hash TEXT,
+    first_seen TEXT NOT NULL,
+    last_changed TEXT NOT NULL,
+    last_fetched TEXT
+);
+
+CREATE TABLE IF NOT EXISTS snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    page_key TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    model_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    status TEXT NOT NULL,
+    pages_total INTEGER DEFAULT 0,
+    pages_ok INTEGER DEFAULT 0,
+    pages_not_modified INTEGER DEFAULT 0,
+    pages_failed INTEGER DEFAULT 0,
+    summary_json TEXT
+);
+
+CREATE TABLE IF NOT EXISTS changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id INTEGER NOT NULL,
+    page_key TEXT NOT NULL,
+    change_type TEXT NOT NULL,
+    detail_json TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_snapshots_page ON snapshots(page_key, id DESC);
+CREATE INDEX IF NOT EXISTS idx_changes_run ON changes(run_id);
+
+CREATE TABLE IF NOT EXISTS entities (
+    id TEXT PRIMARY KEY,
+    entity_type TEXT NOT NULL,
+    label TEXT NOT NULL,
+    page_key TEXT,
+    props_json TEXT NOT NULL,
+    first_seen TEXT NOT NULL,
+    last_changed TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS edges (
+    id TEXT PRIMARY KEY,
+    edge_type TEXT NOT NULL,
+    src_id TEXT NOT NULL,
+    dst_id TEXT NOT NULL,
+    page_key TEXT,
+    props_json TEXT NOT NULL,
+    first_seen TEXT NOT NULL,
+    last_changed TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_entities_type ON entities(entity_type);
+CREATE INDEX IF NOT EXISTS idx_edges_src ON edges(src_id);
+CREATE INDEX IF NOT EXISTS idx_edges_dst ON edges(dst_id);
+CREATE INDEX IF NOT EXISTS idx_edges_type ON edges(edge_type);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS entity_fts USING fts5(
+    entity_id UNINDEXED,
+    label,
+    body,
+    tokenize='porter'
+);
+
+CREATE TABLE IF NOT EXISTS run_progress (
+    run_id INTEGER PRIMARY KEY,
+    pages_done INTEGER DEFAULT 0,
+    pages_total INTEGER DEFAULT 0,
+    message TEXT,
+    cancelled INTEGER DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+"""
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def page_key(source_id: str, cdn_source: str) -> str:
+    return hashlib.sha256(f"{source_id}:{cdn_source}".encode()).hexdigest()[:32]
+
+
+def entity_id(entity_type: str, natural_key: dict[str, Any]) -> str:
+    payload = json.dumps(natural_key, sort_keys=True)
+    digest = hashlib.sha256(payload.encode()).hexdigest()[:16]
+    return f"{entity_type}:{digest}"
+
+
+def edge_id(edge_type: str, src_id: str, dst_id: str, props: dict[str, Any] | None = None) -> str:
+    payload = json.dumps(
+        {"t": edge_type, "s": src_id, "d": dst_id, "p": props or {}},
+        sort_keys=True,
+    )
+    return hashlib.sha256(payload.encode()).hexdigest()[:24]
+
+
+class Store:
+    def __init__(self, db_path: Path) -> None:
+        self.db_path = db_path
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.bulk_mode: bool = False
+
+    @contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+    def init_schema(self) -> None:
+        with self.connect() as conn:
+            conn.executescript(SCHEMA)
+            self._recover_stale_runs(conn)
+
+    def _recover_stale_runs(self, conn: sqlite3.Connection) -> None:
+        now = utc_now_iso()
+        conn.execute(
+            """
+            UPDATE runs SET status = 'interrupted', finished_at = ?
+            WHERE status = 'running' AND finished_at IS NULL
+            """,
+            (now,),
+        )
+
+    def get_page(self, key: str) -> sqlite3.Row | None:
+        with self.connect() as conn:
+            return conn.execute("SELECT * FROM pages WHERE page_key = ?", (key,)).fetchone()
+
+    def upsert_page(
+        self,
+        key: str,
+        *,
+        source_id: str,
+        cdn_source: str,
+        portal_url: str,
+        display_name: str,
+        etag: str | None,
+        last_modified: str | None,
+        content_hash: str,
+        content_changed: bool,
+    ) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            existing = conn.execute(
+                "SELECT first_seen, last_changed, content_hash FROM pages WHERE page_key = ?",
+                (key,),
+            ).fetchone()
+            first_seen = existing["first_seen"] if existing else now
+            if existing is None:
+                last_changed = now
+            elif content_changed:
+                last_changed = now
+            else:
+                last_changed = existing["last_changed"]
+
+            conn.execute(
+                """
+                INSERT INTO pages (
+                    page_key, source_id, cdn_source, portal_url, display_name,
+                    etag, last_modified, content_hash, first_seen, last_changed, last_fetched
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(page_key) DO UPDATE SET
+                    source_id=excluded.source_id,
+                    cdn_source=excluded.cdn_source,
+                    portal_url=excluded.portal_url,
+                    display_name=excluded.display_name,
+                    etag=excluded.etag,
+                    last_modified=excluded.last_modified,
+                    content_hash=excluded.content_hash,
+                    last_fetched=excluded.last_fetched,
+                    last_changed=excluded.last_changed
+                """,
+                (
+                    key,
+                    source_id,
+                    cdn_source,
+                    portal_url,
+                    display_name,
+                    etag,
+                    last_modified,
+                    content_hash,
+                    first_seen,
+                    last_changed,
+                    now,
+                ),
+            )
+
+    def touch_not_modified(
+        self,
+        key: str,
+        *,
+        etag: str | None,
+        last_modified: str | None,
+    ) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            conn.execute(
+                """
+                UPDATE pages SET etag = ?, last_modified = ?, last_fetched = ?
+                WHERE page_key = ?
+                """,
+                (etag, last_modified, now, key),
+            )
+
+    def save_snapshot(self, key: str, content_hash: str, model: dict[str, Any]) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO snapshots (page_key, content_hash, model_json, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (key, content_hash, json.dumps(model), utc_now_iso()),
+            )
+
+    def latest_snapshot(self, key: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT model_json FROM snapshots
+                WHERE page_key = ? ORDER BY id DESC LIMIT 1
+                """,
+                (key,),
+            ).fetchone()
+            if not row:
+                return None
+            return json.loads(row["model_json"])
+
+    def previous_snapshot(self, key: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT model_json FROM snapshots
+                WHERE page_key = ? ORDER BY id DESC LIMIT 1 OFFSET 1
+                """,
+                (key,),
+            ).fetchone()
+            if not row:
+                return None
+            return json.loads(row["model_json"])
+
+    def start_run(self) -> int:
+        with self.connect() as conn:
+            cur = conn.execute(
+                "INSERT INTO runs (started_at, status) VALUES (?, ?)",
+                (utc_now_iso(), "running"),
+            )
+            return int(cur.lastrowid)
+
+    def finish_run(
+        self,
+        run_id: int,
+        *,
+        status: str,
+        pages_total: int,
+        pages_ok: int,
+        pages_not_modified: int,
+        pages_failed: int,
+        summary: dict[str, Any],
+    ) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                UPDATE runs SET finished_at = ?, status = ?, pages_total = ?,
+                pages_ok = ?, pages_not_modified = ?, pages_failed = ?, summary_json = ?
+                WHERE id = ?
+                """,
+                (
+                    utc_now_iso(),
+                    status,
+                    pages_total,
+                    pages_ok,
+                    pages_not_modified,
+                    pages_failed,
+                    json.dumps(summary),
+                    run_id,
+                ),
+            )
+
+    def record_change(
+        self, run_id: int, key: str, change_type: str, detail: dict[str, Any]
+    ) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO changes (run_id, page_key, change_type, detail_json)
+                VALUES (?, ?, ?, ?)
+                """,
+                (run_id, key, change_type, json.dumps(detail)),
+            )
+
+    def list_changes_for_run(self, run_id: int) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM changes WHERE run_id = ? ORDER BY id",
+                (run_id,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def clear_graph(self) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM edges")
+            conn.execute("DELETE FROM entities")
+            conn.execute("DELETE FROM entity_fts")
+
+    def upsert_entity(
+        self,
+        eid: str,
+        *,
+        entity_type: str,
+        label: str,
+        page_key: str | None,
+        props: dict[str, Any],
+        content_changed: bool = True,
+    ) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            row = conn.execute("SELECT first_seen, last_changed FROM entities WHERE id = ?", (eid,)).fetchone()
+            first_seen = row["first_seen"] if row else now
+            if row is None or content_changed:
+                last_changed = now
+            else:
+                last_changed = row["last_changed"]
+            conn.execute(
+                """
+                INSERT INTO entities (id, entity_type, label, page_key, props_json, first_seen, last_changed)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    entity_type=excluded.entity_type,
+                    label=excluded.label,
+                    page_key=excluded.page_key,
+                    props_json=excluded.props_json,
+                    last_changed=excluded.last_changed
+                """,
+                (eid, entity_type, label, page_key, json.dumps(props), first_seen, last_changed),
+            )
+            if not self.bulk_mode:
+                body = props.get("description") or props.get("prose") or ""
+                conn.execute("DELETE FROM entity_fts WHERE entity_id = ?", (eid,))
+                conn.execute(
+                    "INSERT INTO entity_fts (entity_id, label, body) VALUES (?, ?, ?)",
+                    (eid, label, str(body)[:8000]),
+                )
+
+    def rebuild_entity_fts(self) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM entity_fts")
+            conn.execute(
+                """
+                INSERT INTO entity_fts (entity_id, label, body)
+                SELECT id, label, substr(props_json, 1, 8000) FROM entities
+                """
+            )
+
+    def bulk_load_graph(
+        self,
+        entities: list[tuple[str, str, str, str | None, dict[str, Any]]],
+        edges: list[tuple[str, str, str, str, str | None, dict[str, Any]]],
+    ) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            conn.executemany(
+                """
+                INSERT INTO entities (id, entity_type, label, page_key, props_json, first_seen, last_changed)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    entity_type=excluded.entity_type,
+                    label=excluded.label,
+                    page_key=excluded.page_key,
+                    props_json=excluded.props_json,
+                    last_changed=excluded.last_changed
+                """,
+                [
+                    (eid, etype, label, page_key, json.dumps(props), now, now)
+                    for eid, etype, label, page_key, props in entities
+                ],
+            )
+            conn.executemany(
+                """
+                INSERT INTO edges (id, edge_type, src_id, dst_id, page_key, props_json, first_seen, last_changed)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    edge_type=excluded.edge_type,
+                    src_id=excluded.src_id,
+                    dst_id=excluded.dst_id,
+                    page_key=excluded.page_key,
+                    props_json=excluded.props_json,
+                    last_changed=excluded.last_changed
+                """,
+                [
+                    (eid, etype, src, dst, page_key, json.dumps(props), now, now)
+                    for eid, etype, src, dst, page_key, props in edges
+                ],
+            )
+
+    def upsert_edge(
+        self,
+        eid: str,
+        *,
+        edge_type: str,
+        src_id: str,
+        dst_id: str,
+        page_key: str | None,
+        props: dict[str, Any],
+    ) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            row = conn.execute("SELECT first_seen FROM edges WHERE id = ?", (eid,)).fetchone()
+            first_seen = row["first_seen"] if row else now
+            conn.execute(
+                """
+                INSERT INTO edges (id, edge_type, src_id, dst_id, page_key, props_json, first_seen, last_changed)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    edge_type=excluded.edge_type,
+                    src_id=excluded.src_id,
+                    dst_id=excluded.dst_id,
+                    page_key=excluded.page_key,
+                    props_json=excluded.props_json,
+                    last_changed=excluded.last_changed
+                """,
+                (eid, edge_type, src_id, dst_id, page_key, json.dumps(props), first_seen, now),
+            )
+
+    def list_runs(self, limit: int = 50) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM runs ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def get_entity(self, eid: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM entities WHERE id = ?", (eid,)).fetchone()
+            if not row:
+                return None
+            data = dict(row)
+            data["props"] = json.loads(data.pop("props_json"))
+            return data
+
+    def entity_neighbors(self, eid: str, limit: int = 100) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT e.*, ed.edge_type, ed.props_json AS edge_props, ed.src_id, ed.dst_id
+                FROM edges ed
+                JOIN entities e ON e.id = CASE WHEN ed.src_id = ? THEN ed.dst_id ELSE ed.src_id END
+                WHERE ed.src_id = ? OR ed.dst_id = ?
+                LIMIT ?
+                """,
+                (eid, eid, eid, limit),
+            ).fetchall()
+            out: list[dict[str, Any]] = []
+            for row in rows:
+                item = dict(row)
+                item["props"] = json.loads(item.pop("props_json"))
+                item["edge_props"] = json.loads(item.pop("edge_props"))
+                out.append(item)
+            return out
+
+    def query_graph(
+        self,
+        *,
+        entity_types: list[str] | None = None,
+        api: str | None = None,
+        limit: int = 500,
+    ) -> dict[str, Any]:
+        with self.connect() as conn:
+            clauses = ["1=1"]
+            params: list[Any] = []
+            if entity_types:
+                placeholders = ",".join("?" for _ in entity_types)
+                clauses.append(f"entity_type IN ({placeholders})")
+                params.extend(entity_types)
+            if api:
+                clauses.append("props_json LIKE ?")
+                params.append(f'%"{api}"%')
+            where = " AND ".join(clauses)
+            nodes = conn.execute(
+                f"SELECT id, entity_type, label, page_key, props_json FROM entities WHERE {where} LIMIT ?",
+                (*params, limit),
+            ).fetchall()
+            node_ids = [n["id"] for n in nodes]
+            if not node_ids:
+                return {"nodes": [], "edges": []}
+            placeholders = ",".join("?" for _ in node_ids)
+            edges = conn.execute(
+                f"""
+                SELECT id, edge_type, src_id, dst_id, props_json FROM edges
+                WHERE src_id IN ({placeholders}) AND dst_id IN ({placeholders})
+                LIMIT ?
+                """,
+                (*node_ids, *node_ids, limit * 4),
+            ).fetchall()
+            return {
+                "nodes": [
+                    {
+                        "id": n["id"],
+                        "type": n["entity_type"],
+                        "label": n["label"],
+                        "page_key": n["page_key"],
+                        "props": json.loads(n["props_json"]),
+                    }
+                    for n in nodes
+                ],
+                "edges": [
+                    {
+                        "id": e["id"],
+                        "type": e["edge_type"],
+                        "source": e["src_id"],
+                        "target": e["dst_id"],
+                        "props": json.loads(e["props_json"]),
+                    }
+                    for e in edges
+                ],
+            }
+
+    def search_entities(self, query: str, limit: int = 30) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT e.id, e.entity_type, e.label, e.page_key, e.props_json
+                FROM entity_fts f
+                JOIN entities e ON e.id = f.entity_id
+                WHERE entity_fts MATCH ?
+                LIMIT ?
+                """,
+                (query, limit),
+            ).fetchall()
+            return [
+                {
+                    "id": r["id"],
+                    "type": r["entity_type"],
+                    "label": r["label"],
+                    "page_key": r["page_key"],
+                    "props": json.loads(r["props_json"]),
+                }
+                for r in rows
+            ]
+
+    def list_latest_snapshots(self) -> list[tuple[str, dict[str, Any]]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT page_key, model_json FROM snapshots s
+                WHERE id = (SELECT MAX(id) FROM snapshots WHERE page_key = s.page_key)
+                """
+            ).fetchall()
+            return [(r["page_key"], json.loads(r["model_json"])) for r in rows]
+
+    def portal_path_index(self) -> dict[str, str]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT page_key, portal_url FROM pages WHERE portal_url IS NOT NULL").fetchall()
+        index: dict[str, str] = {}
+
+        def norm(u: str) -> str:
+            u = u.split("#")[0].split("?")[0]
+            u = u.removeprefix("https://aps.autodesk.com").removeprefix("http://aps.autodesk.com")
+            return u.rstrip("/").lower()
+
+        for row in rows:
+            index[norm(row["portal_url"])] = row["page_key"]
+        return index
+
+    def update_run_progress(
+        self,
+        run_id: int,
+        *,
+        pages_done: int,
+        pages_total: int,
+        message: str = "",
+        cancelled: bool = False,
+    ) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO run_progress (run_id, pages_done, pages_total, message, cancelled, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(run_id) DO UPDATE SET
+                    pages_done=excluded.pages_done,
+                    pages_total=excluded.pages_total,
+                    message=excluded.message,
+                    cancelled=excluded.cancelled,
+                    updated_at=excluded.updated_at
+                """,
+                (run_id, pages_done, pages_total, message, int(cancelled), utc_now_iso()),
+            )
+
+    def is_run_cancelled(self, run_id: int) -> bool:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT cancelled FROM run_progress WHERE run_id = ?",
+                (run_id,),
+            ).fetchone()
+            return bool(row and row["cancelled"])
+
+    def request_run_cancel(self, run_id: int) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO run_progress (run_id, pages_done, pages_total, message, cancelled, updated_at)
+                VALUES (?, 0, 0, 'cancel requested', 1, ?)
+                ON CONFLICT(run_id) DO UPDATE SET cancelled = 1, updated_at = excluded.updated_at
+                """,
+                (run_id, utc_now_iso()),
+            )
+
+
+def content_hash_bytes(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def write_raw_snapshot(raw_dir: Path, content_hash: str, html: bytes) -> Path:
+    digest = content_hash.removeprefix("sha256:")
+    sub = raw_dir / digest[:2]
+    sub.mkdir(parents=True, exist_ok=True)
+    path = sub / f"{digest}.html"
+    if not path.exists():
+        path.write_bytes(html)
+    return path

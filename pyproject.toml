@@ -1,0 +1,44 @@
+[project]
+name = "tas-sync"
+version = "0.1.0"
+description = "Sync Autodesk Platform Services documentation to an Obsidian vault"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "apscheduler>=3.10",
+    "deepdiff>=6.7",
+    "fastapi>=0.115",
+    "httpx[http2]>=0.27",
+    "jinja2>=3.1",
+    "markdownify>=0.13",
+    "networkx>=3.2",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pyyaml>=6.0",
+    "rdflib>=7.0",
+    "rich>=13.7",
+    "selectolax>=0.3.21",
+    "sqlalchemy>=2.0",
+    "typer>=0.12",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.2", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+tas-sync = "tas_sync.cli:app"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["source"]
+
+[tool.setuptools.package-data]
+tas_sync = ["render/templates/*.j2", "web/static/**/*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
