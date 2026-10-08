@@ -1,0 +1,388 @@
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from typing import Any
+
+from tas_sync.config import Settings, get_settings
+from tas_sync.ontology.schema import EDGE_TYPES, NODE_TYPES
+from tas_sync.store.db import Store
+
+BATCH_SIZE = 500
+
+
+def _driver(settings: Settings):
+    from neo4j import GraphDatabase
+
+    password = settings.neo4j_password or ""
+    if not password:
+        raise RuntimeError("Neo4j password not set (TAS_NEO4J_PASSWORD)")
+    return GraphDatabase.driver(settings.neo4j_uri, auth=(settings.neo4j_user, password))
+
+
+def _ensure_constraints(session: Any) -> None:
+    for label in NODE_TYPES:
+        safe = label.replace("`", "")
+        session.run(
+            f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:`{safe}`) REQUIRE n.id IS UNIQUE"
+        )
+    session.run(
+        """
+        CREATE FULLTEXT INDEX entityCaptionIndex IF NOT EXISTS
+        FOR (n:Entity) ON EACH [n.caption, n.label]
+        """
+    )
+
+
+def push_to_neo4j(settings: Settings | None = None) -> dict[str, Any]:
+    settings = settings or get_settings()
+    store = Store(settings.db_path())
+    generation = str(uuid.uuid4())
+    nodes_written = 0
+    edges_written = 0
+    with _driver(settings) as driver:
+        with driver.session(database=settings.neo4j_database) as session:
+            _ensure_constraints(session)
+            with store.connect() as conn:
+                offset = 0
+                while True:
+                    rows = conn.execute(
+                        """
+                        SELECT id, entity_type, label, page_key, props_json
+                        FROM entities ORDER BY id LIMIT ? OFFSET ?
+                        """,
+                        (BATCH_SIZE, offset),
+                    ).fetchall()
+                    if not rows:
+                        break
+                    batch = []
+                    for row in rows:
+                        label = row["entity_type"]
+                        if label not in NODE_TYPES:
+                            continue
+                        props = json.loads(row["props_json"])
+                        batch.append(
+                            {
+                                "id": row["id"],
+                                "label": label,
+                                "caption": row["label"],
+                                "page_key": row["page_key"],
+                                "props": json.dumps(props),
+                                "generation": generation,
+                            }
+                        )
+                    if batch:
+                        for entity_type in {b["label"] for b in batch}:
+                            subset = [b for b in batch if b["label"] == entity_type]
+                            session.run(
+                                f"""
+                                UNWIND $rows AS row
+                                MERGE (n:`{entity_type}` {{id: row.id}})
+                                SET n:Entity, n.caption = row.caption, n.page_key = row.page_key,
+                                    n.props = row.props, n.sync_generation = row.generation
+                                """,
+                                rows=subset,
+                            )
+                        nodes_written += len(batch)
+                    offset += BATCH_SIZE
+
+                offset = 0
+                while True:
+                    rows = conn.execute(
+                        """
+                        SELECT id, edge_type, src_id, dst_id, props_json
+                        FROM edges ORDER BY id LIMIT ? OFFSET ?
+                        """,
+                        (BATCH_SIZE, offset),
+                    ).fetchall()
+                    if not rows:
+                        break
+                    batch = []
+                    for row in rows:
+                        et = row["edge_type"]
+                        if et not in EDGE_TYPES:
+                            continue
+                        batch.append(
+                            {
+                                "id": row["id"],
+                                "type": et,
+                                "src": row["src_id"],
+                                "dst": row["dst_id"],
+                                "props": row["props_json"],
+                                "generation": generation,
+                            }
+                        )
+                    if batch:
+                        for et in {b["type"] for b in batch}:
+                            subset = [b for b in batch if b["type"] == et]
+                            session.run(
+                                f"""
+                                UNWIND $rows AS row
+                                MATCH (a {{id: row.src}}), (b {{id: row.dst}})
+                                MERGE (a)-[r:`{et}` {{id: row.id}}]->(b)
+                                SET r.props = row.props, r.sync_generation = row.generation
+                                """,
+                                rows=subset,
+                            )
+                        edges_written += len(batch)
+                    offset += BATCH_SIZE
+
+            session.run(
+                "MATCH (n) WHERE n.sync_generation <> $gen DETACH DELETE n",
+                gen=generation,
+            )
+            session.run(
+                "MATCH ()-[r]->() WHERE r.sync_generation <> $gen DELETE r",
+                gen=generation,
+            )
+    return {
+        "nodes_written": nodes_written,
+        "edges_written": edges_written,
+        "generation": generation,
+        "at": time.time(),
+    }
+
+
+def neo4j_health(settings: Settings | None = None) -> dict[str, Any]:
+    settings = settings or get_settings()
+    if not settings.neo4j_password:
+        return {"ok": False, "error": "password_not_configured"}
+    try:
+        with _driver(settings) as driver:
+            with driver.session(database=settings.neo4j_database) as session:
+                row = session.run("RETURN 1 AS n").single()
+                count = session.run("MATCH (n) RETURN count(n) AS c").single()
+                return {
+                    "ok": bool(row and row["n"] == 1),
+                    "nodes": int(count["c"]) if count else 0,
+                }
+    except Exception as exc:  # noqa: BLE001 — health probe
+        return {"ok": False, "error": str(exc)[:200]}
+
+
+def run_cypher_read(
+    query: str,
+    *,
+    settings: Settings | None = None,
+    limit: int = 200,
+) -> dict[str, Any]:
+    settings = settings or get_settings()
+    q = query.strip()
+    lowered = q.lower()
+    forbidden = ("create ", "merge ", "delete ", "detach ", "set ", "remove ", "drop ")
+    if any(tok in lowered for tok in forbidden):
+        raise ValueError("Only read-only Cypher is allowed")
+    with _driver(settings) as driver:
+        with driver.session(database=settings.neo4j_database) as session:
+            records = list(session.run(q))[:limit]
+            result = [dict(r) for r in records]
+    return {"rows": result, "truncated": len(result) >= limit}
+
+
+def graph_overview(settings: Settings | None = None, limit: int = 400) -> dict[str, Any]:
+    settings = settings or get_settings()
+    lod_types = ("Api", "Resource", "Scope", "AuthContext", "SdkPackage")
+    placeholders = ", ".join(f"'{t}'" for t in lod_types)
+    q = f"""
+    MATCH (n)
+    WHERE any(l IN labels(n) WHERE l IN [{placeholders}])
+    WITH n LIMIT {int(limit)}
+    OPTIONAL MATCH (n)-[r]->(m)
+    RETURN collect(DISTINCT n) AS nodes, collect(DISTINCT r) AS rels
+    """
+    with _driver(settings) as driver:
+        with driver.session(database=settings.neo4j_database) as session:
+            rec = session.run(q).single()
+    nodes_out = []
+    edges_out = []
+    if rec:
+        for node in rec["nodes"] or []:
+            if node is None:
+                continue
+            labels = list(node.labels)
+            etype = next((l for l in labels if l in NODE_TYPES), labels[0] if labels else "Entity")
+            nodes_out.append(
+                {
+                    "id": node.get("id"),
+                    "type": etype,
+                    "label": node.get("caption") or node.get("id"),
+                    "props": json.loads(node.get("props") or "{}"),
+                }
+            )
+        for rel in rec["rels"] or []:
+            if rel is None:
+                continue
+            edges_out.append(
+                {
+                    "id": rel.get("id") or f"{rel.start_node.get('id')}-{rel.type}-{rel.end_node.get('id')}",
+                    "type": rel.type,
+                    "source": rel.start_node.get("id"),
+                    "target": rel.end_node.get("id"),
+                }
+            )
+    return {"nodes": nodes_out, "edges": edges_out}
+
+
+def expand_neighborhood(
+    entity_ids: list[str],
+    *,
+    direction: str = "both",
+    limit: int = 200,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    settings = settings or get_settings()
+    rel = "-[r]-"
+    if direction == "out":
+        rel = "-[r]->"
+    elif direction == "in":
+        rel = "<-[r]-"
+    q = f"""
+    UNWIND $ids AS eid
+    MATCH (n {{id: eid}})
+    OPTIONAL MATCH (n){rel}(m)
+    WITH collect(DISTINCT n) + collect(DISTINCT m) AS nodes, collect(DISTINCT r) AS rels
+    RETURN nodes, rels
+    LIMIT {int(limit)}
+    """
+    with _driver(settings) as driver:
+        with driver.session(database=settings.neo4j_database) as session:
+            rec = session.run(q, ids=entity_ids).single()
+    return _pack_graph_record(rec)
+
+
+def neighborhood(entity_id: str, depth: int = 1, settings: Settings | None = None) -> dict[str, Any]:
+    settings = settings or get_settings()
+    depth = max(1, min(depth, 3))
+    q = f"""
+    MATCH (n {{id: $eid}})
+    CALL {{
+      WITH n
+      MATCH path = (n)-[*1..{depth}]-(m)
+      RETURN nodes(path) AS ns, relationships(path) AS rs
+    }}
+    RETURN collect(DISTINCT ns) AS node_lists, collect(DISTINCT rs) AS rel_lists
+    """
+    with _driver(settings) as driver:
+        with driver.session(database=settings.neo4j_database) as session:
+            rec = session.run(q, eid=entity_id).single()
+    nodes: dict[str, dict[str, Any]] = {}
+    edges: list[dict[str, Any]] = []
+    if rec:
+        for nlist in rec["node_lists"] or []:
+            for node in nlist or []:
+                nid = node.get("id")
+                if nid and nid not in nodes:
+                    labels = list(node.labels)
+                    etype = next((l for l in labels if l in NODE_TYPES), "Entity")
+                    nodes[nid] = {
+                        "id": nid,
+                        "type": etype,
+                        "label": node.get("caption") or nid,
+                    }
+        for rlist in rec["rel_lists"] or []:
+            for rel in rlist or []:
+                edges.append(
+                    {
+                        "id": rel.get("id") or rel.element_id,
+                        "type": rel.type,
+                        "source": rel.start_node.get("id"),
+                        "target": rel.end_node.get("id"),
+                    }
+                )
+    return {"nodes": list(nodes.values()), "edges": edges}
+
+
+def shortest_path(
+    from_id: str,
+    to_id: str,
+    max_hops: int = 6,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    settings = settings or get_settings()
+    q = f"""
+    MATCH (a {{id: $from}}), (b {{id: $to}})
+    MATCH p = shortestPath((a)-[*..{max_hops}]-(b))
+    RETURN p
+    """
+    with _driver(settings) as driver:
+        with driver.session(database=settings.neo4j_database) as session:
+            rec = session.run(q, **{"from": from_id, "to": to_id}).single()
+    if not rec or not rec["p"]:
+        return {"nodes": [], "edges": []}
+    path = rec["p"]
+    nodes = [
+        {
+            "id": n.get("id"),
+            "type": next((l for l in n.labels if l in NODE_TYPES), "Entity"),
+            "label": n.get("caption") or n.get("id"),
+        }
+        for n in path.nodes
+    ]
+    edges = [
+        {
+            "id": r.get("id") or r.element_id,
+            "type": r.type,
+            "source": r.start_node.get("id"),
+            "target": r.end_node.get("id"),
+        }
+        for r in path.relationships
+    ]
+    return {"nodes": nodes, "edges": edges}
+
+
+def meta_graph(settings: Settings | None = None) -> dict[str, Any]:
+    settings = settings or get_settings()
+    q = """
+    MATCH (n)
+    UNWIND labels(n) AS lbl
+    WITH lbl WHERE lbl <> 'Entity'
+    RETURN lbl AS type, count(*) AS count
+    """
+    with _driver(settings) as driver:
+        with driver.session(database=settings.neo4j_database) as session:
+            rows = list(session.run(q))
+    nodes = [{"id": f"type:{r['type']}", "type": "OntologyType", "label": r["type"], "count": r["count"]} for r in rows]
+    edges = []
+    for et, spec in EDGE_TYPES.items():
+        if spec.src != "*" and spec.dst != "*":
+            edges.append(
+                {
+                    "id": f"meta:{et}",
+                    "type": et,
+                    "source": f"type:{spec.src}",
+                    "target": f"type:{spec.dst}",
+                }
+            )
+    return {"nodes": nodes, "edges": edges}
+
+
+def _pack_graph_record(rec: Any) -> dict[str, Any]:
+    nodes_out: list[dict[str, Any]] = []
+    edges_out: list[dict[str, Any]] = []
+    if not rec:
+        return {"nodes": nodes_out, "edges": edges_out}
+    for node in rec.get("nodes") or []:
+        if node is None:
+            continue
+        labels = list(node.labels)
+        etype = next((l for l in labels if l in NODE_TYPES), "Entity")
+        nodes_out.append(
+            {
+                "id": node.get("id"),
+                "type": etype,
+                "label": node.get("caption") or node.get("id"),
+            }
+        )
+    for rel in rec.get("rels") or []:
+        if rel is None:
+            continue
+        edges_out.append(
+            {
+                "id": rel.get("id") or rel.element_id,
+                "type": rel.type,
+                "source": rel.start_node.get("id"),
+                "target": rel.end_node.get("id"),
+            }
+        )
+    return {"nodes": nodes_out, "edges": edges_out}

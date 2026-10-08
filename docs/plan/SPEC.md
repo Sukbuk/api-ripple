@@ -43,9 +43,12 @@ Docker image with `supercronic` runs `tas-sync run` weekly (see `docker/`).
 
 ## Local dashboard
 
-- `tas-sync serve` — FastAPI on port 8765 with React/Sigma.js UI (static bundle under `source/tas_sync/web/static/`)
+- `tas-sync serve` — FastAPI control plane on port 8765 with weave-shadcn React UI (static bundle under `source/tas_sync/web/static/`)
+- Settings persisted in `config/settings.yaml` (overridden by `TAS_*` env vars)
+- Job queue API: sync, reparse, graph rebuild, Neo4j push, export (SSE progress via `/api/events`)
 - `tas-sync reparse` — rebuild snapshots from `data/raw/` without network
-- `tas-sync graph rebuild` — project snapshots into SQLite `entities` / `edges` (+ FTS5 search)
+- `tas-sync graph rebuild` — ontology v2 projection into SQLite `entities` / `edges` (+ FTS5, PageRank)
+- `tas-sync graph push-neo4j` — mirror graph into Neo4j Enterprise (Docker) for NVL explorer + Cypher console
 - `tas-sync graph export <graphml|jsonld|turtle|cypher>` — interchange formats
 
-Ontology registry: `source/tas_sync/ontology/schema.py`. APScheduler persists schedule in the same SQLite DB.
+Ontology registry: `source/tas_sync/ontology/schema.py` (`ONTOLOGY_VERSION`). Schedule state in SQLite `app_state`; APScheduler job store uses the same DB file.

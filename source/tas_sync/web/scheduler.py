@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
@@ -11,9 +11,12 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from tas_sync.config import get_settings
 from tas_sync.run import run_sync
+from tas_sync.store.db import Store
+from tas_sync.web.jobs import enqueue_job
 
 _scheduler: AsyncIOScheduler | None = None
 _run_lock = asyncio.Lock()
+APP_STATE_KEY = "schedule"
 
 
 @dataclass
@@ -24,20 +27,46 @@ class ScheduleState:
     enabled: bool = False
 
 
-_state = ScheduleState()
+def _store() -> Store:
+    settings = get_settings()
+    store = Store(settings.db_path())
+    store.init_schema()
+    return store
+
+
+def load_schedule_state() -> ScheduleState:
+    store = _store()
+    raw = store.get_app_state(APP_STATE_KEY)
+    if not isinstance(raw, dict):
+        return ScheduleState()
+    return ScheduleState(
+        mode=str(raw.get("mode", "interval")),
+        interval_minutes=int(raw.get("interval_minutes", 10080)),
+        cron=str(raw.get("cron", "0 3 * * 1")),
+        enabled=bool(raw.get("enabled", False)),
+    )
+
+
+def persist_schedule_state(state: ScheduleState) -> None:
+    store = _store()
+    store.set_app_state(APP_STATE_KEY, asdict(state))
 
 
 def get_schedule_state() -> ScheduleState:
-    return _state
+    return load_schedule_state()
 
 
 def _job_runner() -> None:
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
-        asyncio.run(_run_sync_locked())
+        asyncio.run(_enqueue_sync_job())
         return
-    loop.create_task(_run_sync_locked())
+    loop.create_task(_enqueue_sync_job())
+
+
+async def _enqueue_sync_job() -> None:
+    await enqueue_job("sync", {})
 
 
 async def _run_sync_locked() -> None:
@@ -54,13 +83,20 @@ def init_scheduler() -> AsyncIOScheduler:
     settings = get_settings()
     db_url = f"sqlite:///{settings.db_path().as_posix()}"
     _scheduler = AsyncIOScheduler(jobstores={"default": SQLAlchemyJobStore(url=db_url)})
-    _scheduler.start()
+    try:
+        asyncio.get_running_loop()
+        _scheduler.start()
+    except RuntimeError:
+        pass
+    state = load_schedule_state()
+    if state.enabled:
+        apply_schedule(state, persist=False)
     return _scheduler
 
 
-def apply_schedule(state: ScheduleState) -> dict[str, Any]:
-    global _state
-    _state = state
+def apply_schedule(state: ScheduleState, persist: bool = True) -> dict[str, Any]:
+    if persist:
+        persist_schedule_state(state)
     sched = init_scheduler()
     sched.remove_all_jobs()
     if not state.enabled:
@@ -72,3 +108,31 @@ def apply_schedule(state: ScheduleState) -> dict[str, Any]:
     job = sched.add_job(_job_runner, trigger=trigger, id="tas-sync-run", replace_existing=True)
     next_run = job.next_run_time.isoformat() if job.next_run_time else None
     return {"enabled": True, "next_run_time": next_run}
+
+
+def preview_schedule(cron: str | None = None, mode: str = "cron", interval_minutes: int = 60) -> dict[str, Any]:
+    from datetime import datetime, timezone
+
+    times: list[str] = []
+    if mode == "cron" and cron:
+        trigger = CronTrigger.from_crontab(cron)
+        ref = datetime.now(timezone.utc)
+        for _ in range(5):
+            ref = trigger.get_next_fire_time(None, ref)
+            if ref is None:
+                break
+            times.append(ref.isoformat())
+        return {"mode": mode, "cron": cron, "description": f"Cron: {cron}", "next_runs": times}
+    trigger = IntervalTrigger(minutes=max(1, interval_minutes))
+    ref = datetime.now(timezone.utc)
+    for _ in range(5):
+        ref = trigger.get_next_fire_time(None, ref)
+        if ref is None:
+            break
+        times.append(ref.isoformat())
+    return {
+        "mode": "interval",
+        "interval_minutes": interval_minutes,
+        "description": f"Every {interval_minutes} minute(s)",
+        "next_runs": times,
+    }

@@ -349,6 +349,10 @@ async def run_sync(
             f"Done run #{run_id}: ok={stats.pages_ok} 304={stats.pages_not_modified} "
             f"failed={stats.pages_failed} ratio={stats.success_ratio:.1%}"
         )
+        if settings.graph_rebuild_after_run:
+            from tas_sync.ontology.project import rebuild_graph
+
+            rebuild_graph(settings)
         return 0 if stats.success_ratio >= settings.success_threshold else 1
     finally:
         await client.aclose()

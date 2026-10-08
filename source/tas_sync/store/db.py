@@ -95,6 +95,34 @@ CREATE TABLE IF NOT EXISTS run_progress (
     cancelled INTEGER DEFAULT 0,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS app_state (
+    key TEXT PRIMARY KEY,
+    value_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ui_prefs (
+    key TEXT PRIMARY KEY,
+    value_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    status TEXT NOT NULL,
+    params_json TEXT NOT NULL,
+    progress_json TEXT NOT NULL,
+    run_id INTEGER,
+    message TEXT,
+    cancelled INTEGER DEFAULT 0,
+    created_at TEXT NOT NULL,
+    started_at TEXT,
+    finished_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
 """
 
 
@@ -633,6 +661,154 @@ class Store:
                 """,
                 (run_id, utc_now_iso()),
             )
+
+    def get_app_state(self, key: str) -> Any | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT value_json FROM app_state WHERE key = ?", (key,)).fetchone()
+            if not row:
+                return None
+            return json.loads(row["value_json"])
+
+    def set_app_state(self, key: str, value: Any) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO app_state (key, value_json, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at
+                """,
+                (key, json.dumps(value), utc_now_iso()),
+            )
+
+    def get_ui_pref(self, key: str) -> Any | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT value_json FROM ui_prefs WHERE key = ?", (key,)).fetchone()
+            if not row:
+                return None
+            return json.loads(row["value_json"])
+
+    def set_ui_pref(self, key: str, value: Any) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO ui_prefs (key, value_json, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at
+                """,
+                (key, json.dumps(value), utc_now_iso()),
+            )
+
+    def create_job(self, kind: str, params: dict[str, Any]) -> int:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO jobs (kind, status, params_json, progress_json, created_at)
+                VALUES (?, 'queued', ?, '{}', ?)
+                """,
+                (kind, json.dumps(params), now),
+            )
+            return int(cur.lastrowid)
+
+    def update_job(
+        self,
+        job_id: int,
+        *,
+        status: str | None = None,
+        progress: dict[str, Any] | None = None,
+        message: str | None = None,
+        run_id: int | None = None,
+        cancelled: bool | None = None,
+        started_at: str | None = None,
+        finished_at: str | None = None,
+    ) -> None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+            if not row:
+                return
+            data = dict(row)
+            if status is not None:
+                data["status"] = status
+            if progress is not None:
+                data["progress_json"] = json.dumps(progress)
+            if message is not None:
+                data["message"] = message
+            if run_id is not None:
+                data["run_id"] = run_id
+            if cancelled is not None:
+                data["cancelled"] = int(cancelled)
+            if started_at is not None:
+                data["started_at"] = started_at
+            if finished_at is not None:
+                data["finished_at"] = finished_at
+            conn.execute(
+                """
+                UPDATE jobs SET status = ?, progress_json = ?, message = ?, run_id = ?,
+                    cancelled = ?, started_at = ?, finished_at = ?
+                WHERE id = ?
+                """,
+                (
+                    data["status"],
+                    data["progress_json"],
+                    data["message"],
+                    data["run_id"],
+                    data["cancelled"],
+                    data["started_at"],
+                    data["finished_at"],
+                    job_id,
+                ),
+            )
+
+    def get_job(self, job_id: int) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+            if not row:
+                return None
+            item = dict(row)
+            item["params"] = json.loads(item.pop("params_json"))
+            item["progress"] = json.loads(item.pop("progress_json"))
+            item["cancelled"] = bool(item["cancelled"])
+            return item
+
+    def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM jobs ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            out: list[dict[str, Any]] = []
+            for row in rows:
+                item = dict(row)
+                item["params"] = json.loads(item.pop("params_json"))
+                item["progress"] = json.loads(item.pop("progress_json"))
+                item["cancelled"] = bool(item["cancelled"])
+                out.append(item)
+            return out
+
+    def is_job_cancelled(self, job_id: int) -> bool:
+        with self.connect() as conn:
+            row = conn.execute("SELECT cancelled FROM jobs WHERE id = ?", (job_id,)).fetchone()
+            return bool(row and row["cancelled"])
+
+    def request_job_cancel(self, job_id: int) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                "UPDATE jobs SET cancelled = 1, message = 'cancel requested' WHERE id = ?",
+                (job_id,),
+            )
+
+    def active_job(self) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM jobs WHERE status IN ('queued', 'running') ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            if not row:
+                return None
+            item = dict(row)
+            item["params"] = json.loads(item.pop("params_json"))
+            item["progress"] = json.loads(item.pop("progress_json"))
+            item["cancelled"] = bool(item["cancelled"])
+            return item
 
 
 def content_hash_bytes(data: bytes) -> str:

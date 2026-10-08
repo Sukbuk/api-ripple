@@ -10,6 +10,8 @@ Requires-Dist: fastapi>=0.115
 Requires-Dist: httpx[http2]>=0.27
 Requires-Dist: jinja2>=3.1
 Requires-Dist: markdownify>=0.13
+Requires-Dist: neo4j>=5.0
+Requires-Dist: numpy>=1.26
 Requires-Dist: networkx>=3.2
 Requires-Dist: pydantic>=2.7
 Requires-Dist: pydantic-settings>=2.3
@@ -53,7 +55,16 @@ See [docs/plan/SPEC.md](docs/plan/SPEC.md) for architecture and configuration.
 tas-sync serve
 ```
 
-Open http://127.0.0.1:8765 for the graph explorer, run history, schedule, and configuration UI.
+Open http://127.0.0.1:8765 for the weave-shadcn control plane: graph explorer (Neo4j NVL), Cypher console, jobs, schedule, sources, and settings.
+
+Optional Neo4j (Enterprise) for graph visualization:
+
+```bash
+docker compose -f docker/docker-compose.yml up -d neo4j
+# set TAS_NEO4J_PASSWORD in .env
+tas-sync graph rebuild
+tas-sync graph push-neo4j
+```
 
 Offline re-parse and graph rebuild (no network):
 

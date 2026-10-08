@@ -74,6 +74,16 @@ def graph_rebuild() -> None:
     raise typer.Exit(rebuild_graph())
 
 
+@graph_app.command("push-neo4j")
+def graph_push_neo4j() -> None:
+    """Mirror SQLite graph entities into Neo4j."""
+    from tas_sync.graph.neo4j_store import push_to_neo4j
+
+    stats = push_to_neo4j()
+    console.print(stats)
+    raise typer.Exit(0)
+
+
 @graph_app.command("export")
 def graph_export(
     fmt: str = typer.Argument(..., help="graphml|jsonld|turtle|cypher"),

@@ -1,34 +1,20 @@
 # tas-sync implementation tasks
 
-## Plan items
+## Web UI revamp (2026-10-07)
 
-- [x] Scaffold Python project, config, CLI, docs
-- [x] Fetch layer (httpx, rate limit, conditional GET, retries)
-- [x] SQLite store + raw HTML snapshots
-- [x] TOC discovery + portal URL builder + doctor
-- [x] HTML parser + structured models
-- [x] Markdown render + vault emit + atomic swap
-- [x] Semantic diff + weekly digest
-- [x] SDK / OpenAPI tracking
-- [x] Docker + cron
-- [x] Obsidian dashboard templates
-- [x] Tests + verification runs
-
-## Dashboard + graph (2026-10-06)
-
-- [x] Extraction taxonomy, resource-information parsing, cross-refs, SDK members
-- [x] `tas-sync reparse` offline pipeline
-- [x] Ontology registry + SQLite entities/edges + FTS5
-- [x] `tas-sync graph rebuild` + exports
-- [x] `tas-sync serve` FastAPI + APScheduler + React/Sigma UI
+- [x] Persist settings in `config/settings.yaml` + schema endpoint + sources CRUD
+- [x] Jobs, schedule persistence, SSE, split routers, SPA catch-all
+- [x] Ontology v2 + PageRank + `ONTOLOGY_VERSION`
+- [x] Neo4j Docker service, mirror, Cypher API, `graph push-neo4j`
+- [x] weave-shadcn frontend (NVL graph, pages, app shell)
+- [x] pytest + web build + docs
 
 ## Review
 
-Implementation follows [docs/plan/SPEC.md](SPEC.md).
+Web UI revamp delivered per plan:
 
-Verification (2026-10-05):
+- Backend: layered settings (`env` > `yaml`), job manager, persisted schedule in `app_state`, Neo4j read APIs, ontology v2 projection.
+- Frontend: Vite 6 + Tailwind v4 + `@adsk/weave-shadcn` (local `weave-shadcn` build), routed feature pages, NVL graph explorer with inspector.
+- Verification: `pytest` (6 tests), `cd web && npm run build` succeeds.
 
-- `pytest`: 3 passed
-- `tas-sync doctor`: 26/26 TOC sources OK
-- `tas-sync run --source oauth_v2`: 63 pages; second run `304=63`
-- `tas-sync run --source acc_v1`: 525 pages, 100% success (~2.4 min)
+Neo4j requires `TAS_NEO4J_PASSWORD` and Enterprise image from `docker compose` before the graph/Cypher views connect.

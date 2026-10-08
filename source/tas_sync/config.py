@@ -6,7 +6,8 @@ from typing import Any
 
 import yaml
 from pydantic import BaseModel, Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic.fields import FieldInfo
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 
 def _repo_root() -> Path:
@@ -15,6 +16,27 @@ def _repo_root() -> Path:
         if (parent / "pyproject.toml").exists():
             return parent
     return here.parents[2]
+
+
+class YamlSettingsSource(PydanticBaseSettingsSource):
+    def __init__(self, settings_cls: type[BaseSettings], yaml_path: Path) -> None:
+        super().__init__(settings_cls)
+        self.yaml_path = yaml_path
+
+    def get_field_value(self, field: FieldInfo, field_name: str) -> tuple[Any, str, bool]:
+        return None, field_name, False
+
+    def __call__(self) -> dict[str, Any]:
+        import os
+
+        config_dir = os.environ.get("TAS_CONFIG_DIR")
+        path = (Path(config_dir) / "settings.yaml") if config_dir else self.yaml_path
+        if not path.is_file():
+            return {}
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return {}
+        return {k: v for k, v in data.items() if v is not None}
 
 
 class SourceConfig(BaseModel):
@@ -49,7 +71,37 @@ class Settings(BaseSettings):
     success_threshold: float = 0.95
     user_agent: str = "tas-sync/0.1 (+https://github.com/local/tas-sync)"
 
+    graph_rebuild_after_run: bool = False
+    sdk_member_limit: int = 500
+
+    neo4j_uri: str = "bolt://localhost:7687"
+    neo4j_user: str = "neo4j"
+    neo4j_password: str | None = None
+    neo4j_database: str = "neo4j"
+    neo4j_auto_sync: bool = True
+
+    ui_bind_host: str = "127.0.0.1"
+
     github_token: str | None = None
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        root = _repo_root()
+        yaml_path = root / "config" / "settings.yaml"
+        return (
+            init_settings,
+            YamlSettingsSource(settings_cls, yaml_path),
+            dotenv_settings,
+            env_settings,
+            file_secret_settings,
+        )
 
     def resolved_config_dir(self) -> Path:
         return self.config_dir or (self.repo_root / "config")
@@ -75,12 +127,23 @@ def get_settings() -> Settings:
     return Settings()
 
 
+def clear_settings_cache() -> None:
+    get_settings.cache_clear()
+
+
 def load_sources(settings: Settings | None = None) -> SourcesFile:
     settings = settings or get_settings()
     path = settings.resolved_config_dir() / "sources.yaml"
     with path.open(encoding="utf-8") as f:
         data: dict[str, Any] = yaml.safe_load(f)
     return SourcesFile.model_validate(data)
+
+
+def save_sources(sf: SourcesFile, settings: Settings | None = None) -> None:
+    settings = settings or get_settings()
+    path = settings.resolved_config_dir() / "sources.yaml"
+    payload = sf.model_dump(mode="json")
+    path.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
 
 
 def enabled_sources(settings: Settings | None = None) -> list[SourceConfig]:

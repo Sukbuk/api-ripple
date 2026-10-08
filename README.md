@@ -27,7 +27,16 @@ See [docs/plan/SPEC.md](docs/plan/SPEC.md) for architecture and configuration.
 tas-sync serve
 ```
 
-Open http://127.0.0.1:8765 for the graph explorer, run history, schedule, and configuration UI.
+Open http://127.0.0.1:8765 for the weave-shadcn control plane: graph explorer (Neo4j NVL), Cypher console, jobs, schedule, sources, and settings.
+
+Optional Neo4j (Enterprise) for graph visualization:
+
+```bash
+docker compose -f docker/docker-compose.yml up -d neo4j
+# set TAS_NEO4J_PASSWORD in .env
+tas-sync graph rebuild
+tas-sync graph push-neo4j
+```
 
 Offline re-parse and graph rebuild (no network):
 

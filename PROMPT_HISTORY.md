@@ -5,3 +5,5 @@ Think of configurability, resiliency, and possible enhancements. Ask clarificati
 Open source solutions that do this are welcome to build upon. Also a dashboard will be helpful. 
 
 Analyze the project and extend with a local dashboard, node graph visualization, extensible ontology, scrape interval management, and configuration UI (FastAPI + React/Sigma.js, SQLite graph projection).
+
+Web UI revamp: weave-shadcn control plane, Neo4j Enterprise + NVL graph explorer, ontology v2 projection, persisted settings/schedule, and job-based long operations.

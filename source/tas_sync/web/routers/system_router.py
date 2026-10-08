@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter
+from fastapi.responses import FileResponse, Response
+
+from tas_sync.config import enabled_sources, get_settings
+from tas_sync.graph.neo4j_store import neo4j_health
+from tas_sync.ontology.schema import ONTOLOGY_VERSION
+from tas_sync.store.db import Store
+from tas_sync.web.scheduler import get_schedule_state, init_scheduler
+
+router = APIRouter(prefix="/api", tags=["system"])
+
+_static = Path(__file__).resolve().parents[1] / "static"
+
+
+@router.get("/dashboard")
+def api_dashboard() -> dict[str, Any]:
+    settings = get_settings()
+    store = Store(settings.db_path())
+    with store.connect() as conn:
+        pages = conn.execute("SELECT COUNT(*) AS n FROM pages").fetchone()["n"]
+        entities = conn.execute("SELECT COUNT(*) AS n FROM entities").fetchone()["n"]
+        edges = conn.execute("SELECT COUNT(*) AS n FROM edges").fetchone()["n"]
+        by_api = conn.execute(
+            "SELECT source_id, COUNT(*) AS n FROM pages GROUP BY source_id ORDER BY n DESC"
+        ).fetchall()
+    stored_version = store.get_app_state("ontology_version")
+    return {
+        "pages": pages,
+        "entities": entities,
+        "edges": edges,
+        "enabled_sources": len(enabled_sources(settings)),
+        "by_api": [dict(r) for r in by_api],
+        "runs": store.list_runs(10),
+        "ontology_version": ONTOLOGY_VERSION,
+        "stored_ontology_version": stored_version,
+        "rebuild_needed": stored_version != ONTOLOGY_VERSION,
+    }
+
+
+@router.get("/system/health")
+def system_health() -> dict[str, Any]:
+    settings = get_settings()
+    store = Store(settings.db_path())
+    store.init_schema()
+    sched = init_scheduler()
+    job = sched.get_job("tas-sync-run")
+    schedule = get_schedule_state()
+    return {
+        "database": {"ok": settings.db_path().is_file(), "path": str(settings.db_path())},
+        "vault_dir": str(settings.resolved_vault_dir()),
+        "scheduler": {
+            "running": sched.running,
+            "enabled": schedule.enabled,
+            "next_run": job.next_run_time.isoformat() if job and job.next_run_time else None,
+        },
+        "neo4j": neo4j_health(),
+        "active_job": store.active_job(),
+    }
+
+
+@router.get("/search")
+def api_search(q: str, limit: int = 30) -> list[dict[str, Any]]:
+    settings = get_settings()
+    store = Store(settings.db_path())
+    return store.search_entities(q, limit=limit)
+
+
+@router.get("/runs")
+def api_runs(limit: int = 50) -> list[dict[str, Any]]:
+    settings = get_settings()
+    return Store(settings.db_path()).list_runs(limit)
+
+
+@router.post("/runs")
+async def api_trigger_run_legacy() -> dict[str, Any]:
+    from tas_sync.web.jobs import enqueue_job, ensure_worker_started
+
+    ensure_worker_started()
+    return await enqueue_job("sync", {})
+
+
+@router.get("/ui-prefs/{key}")
+def get_pref(key: str) -> dict[str, Any]:
+    store = Store(get_settings().db_path())
+    return {"key": key, "value": store.get_ui_pref(key)}
+
+
+@router.put("/ui-prefs/{key}")
+def put_pref(key: str, body: dict[str, Any]) -> dict[str, str]:
+    store = Store(get_settings().db_path())
+    store.set_ui_pref(key, body.get("value"))
+    return {"status": "ok"}
+
+
+@router.get("/export/{fmt}")
+def api_export(fmt: str) -> FileResponse:
+    from tas_sync.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
+
+    settings = get_settings()
+    out = settings.resolved_data_dir() / "exports"
+    paths = {
+        "graphml": out / "graph.graphml",
+        "jsonld": out / "graph.jsonld",
+        "turtle": out / "graph.ttl",
+        "cypher": out / "graph.cypher",
+    }
+    if fmt not in paths:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404)
+    if fmt == "graphml":
+        export_graphml(paths[fmt], settings)
+    elif fmt == "jsonld":
+        export_jsonld(paths[fmt], settings)
+    elif fmt == "turtle":
+        export_turtle(paths[fmt], settings)
+    else:
+        export_cypher(paths[fmt], settings)
+    return FileResponse(paths[fmt])
+
+
+@router.get("/favicon.ico")
+def favicon() -> Response:
+    return Response(status_code=204)
+
+
+def mount_spa(app: Any) -> None:
+    from fastapi.staticfiles import StaticFiles
+
+    if not _static.exists():
+        return
+    app.mount("/assets", StaticFiles(directory=_static / "assets"), name="assets")
+
+    @app.get("/")
+    def spa_index() -> FileResponse:
+        return FileResponse(_static / "index.html")
+
+    @app.get("/{full_path:path}")
+    def spa_catch_all(full_path: str) -> FileResponse:
+        if full_path.startswith("api/") or full_path.startswith("assets/"):
+            from fastapi import HTTPException
+
+            raise HTTPException(status_code=404)
+        return FileResponse(_static / "index.html")
