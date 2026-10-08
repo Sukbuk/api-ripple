@@ -32,8 +32,8 @@ Open http://127.0.0.1:8765 for the weave-shadcn control plane: graph explorer (N
 Optional Neo4j (Enterprise) for graph visualization:
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d neo4j
-# set TAS_NEO4J_PASSWORD in .env
+# set TAS_NEO4J_PASSWORD in .env first; NEO4J_AUTH only applies when the volume is first created
+docker compose --env-file .env -f docker/docker-compose.yml up -d neo4j
 tas-sync graph rebuild
 tas-sync graph push-neo4j
 ```

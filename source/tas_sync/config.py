@@ -55,7 +55,7 @@ class SourcesFile(BaseModel):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="TAS_",
-        env_file=".env",
+        env_file=_repo_root() / ".env",
         extra="ignore",
     )
 

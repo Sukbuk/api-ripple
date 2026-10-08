@@ -7,3 +7,9 @@ Open source solutions that do this are welcome to build upon. Also a dashboard w
 Analyze the project and extend with a local dashboard, node graph visualization, extensible ontology, scrape interval management, and configuration UI (FastAPI + React/Sigma.js, SQLite graph projection).
 
 Web UI revamp: weave-shadcn control plane, Neo4j Enterprise + NVL graph explorer, ontology v2 projection, persisted settings/schedule, and job-based long operations.
+
+Fix `tas-sync graph push-neo4j` AuthError (Neo.ClientError.Security.Unauthorized).
+
+Fix `tas-sync graph push-neo4j` hanging during the edge push (label-less endpoint MATCH caused full node scans).
+
+Fix browser console errors: `/api/graph/overview` 503 and "Failed to decode downloaded font / OTS parsing error" in the web UI.

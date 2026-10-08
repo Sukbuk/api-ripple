@@ -135,6 +135,8 @@ def mount_spa(app: Any) -> None:
     if not _static.exists():
         return
     app.mount("/assets", StaticFiles(directory=_static / "assets"), name="assets")
+    if (_static / "fonts").is_dir():
+        app.mount("/fonts", StaticFiles(directory=_static / "fonts"), name="fonts")
 
     @app.get("/")
     def spa_index() -> FileResponse:
@@ -142,7 +144,7 @@ def mount_spa(app: Any) -> None:
 
     @app.get("/{full_path:path}")
     def spa_catch_all(full_path: str) -> FileResponse:
-        if full_path.startswith("api/") or full_path.startswith("assets/"):
+        if full_path.startswith(("api/", "assets/", "fonts/")):
             from fastapi import HTTPException
 
             raise HTTPException(status_code=404)

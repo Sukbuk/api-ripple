@@ -27,6 +27,7 @@ def _ensure_constraints(session: Any) -> None:
         session.run(
             f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:`{safe}`) REQUIRE n.id IS UNIQUE"
         )
+    session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (n:Entity) REQUIRE n.id IS UNIQUE")
     session.run(
         """
         CREATE FULLTEXT INDEX entityCaptionIndex IF NOT EXISTS
@@ -119,7 +120,7 @@ def push_to_neo4j(settings: Settings | None = None) -> dict[str, Any]:
                             session.run(
                                 f"""
                                 UNWIND $rows AS row
-                                MATCH (a {{id: row.src}}), (b {{id: row.dst}})
+                                MATCH (a:Entity {{id: row.src}}), (b:Entity {{id: row.dst}})
                                 MERGE (a)-[r:`{et}` {{id: row.id}}]->(b)
                                 SET r.props = row.props, r.sync_generation = row.generation
                                 """,
