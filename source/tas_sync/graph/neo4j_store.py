@@ -181,16 +181,31 @@ def run_cypher_read(
     return {"rows": result, "truncated": len(result) >= limit}
 
 
-def graph_overview(settings: Settings | None = None, limit: int = 400) -> dict[str, Any]:
+def graph_overview(
+    settings: Settings | None = None,
+    limit: int = 400,
+    edge_limit: int = 1500,
+) -> dict[str, Any]:
     settings = settings or get_settings()
     lod_types = ("Api", "Resource", "Scope", "AuthContext", "SdkPackage")
     placeholders = ", ".join(f"'{t}'" for t in lod_types)
+    node_cap = max(1, min(int(limit), 2000))
+    edge_cap = max(1, min(int(edge_limit), 5000))
+    # Cap nodes first, then only edges whose endpoints are both in that set.
+    # Without the endpoint filter, a few hundred high-degree nodes can return
+    # tens of thousands of rels and freeze the NVL canvas in the dashboard.
     q = f"""
     MATCH (n)
     WHERE any(l IN labels(n) WHERE l IN [{placeholders}])
-    WITH n LIMIT {int(limit)}
+    WITH n
+    ORDER BY coalesce(n.pagerank, 0) DESC, coalesce(n.caption, n.id)
+    LIMIT {node_cap}
+    WITH collect(n) AS ns
+    UNWIND ns AS n
     OPTIONAL MATCH (n)-[r]->(m)
-    RETURN collect(DISTINCT n) AS nodes, collect(DISTINCT r) AS rels
+    WHERE m IN ns
+    WITH ns, collect(DISTINCT r) AS rels
+    RETURN ns AS nodes, rels[..{edge_cap}] AS rels
     """
     with _driver(settings) as driver:
         with driver.session(database=settings.neo4j_database) as session:

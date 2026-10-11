@@ -13,3 +13,5 @@ Fix `tas-sync graph push-neo4j` AuthError (Neo.ClientError.Security.Unauthorized
 Fix `tas-sync graph push-neo4j` hanging during the edge push (label-less endpoint MATCH caused full node scans).
 
 Fix browser console errors: `/api/graph/overview` 503 and "Failed to decode downloaded font / OTS parsing error" in the web UI.
+
+Fix dashboard controls that appeared dead: cap graph overview edge payload for NVL, wire graph filter tree, sidebar nav click composition, validate toasts.

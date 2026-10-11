@@ -1,4 +1,4 @@
-import { Button, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@adsk/weave-shadcn";
+import { Button, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, notify } from "@adsk/weave-shadcn";
 import { useQuery } from "@tanstack/react-query";
 import { api, postJson } from "@/api/client";
 
@@ -44,7 +44,20 @@ export default function SourcesPage() {
                 <Switch checked={s.enabled} onCheckedChange={(v) => toggle(s.id, v)} />
               </TableCell>
               <TableCell>
-                <Button size="sm" variant="outline" onClick={() => postJson(`/api/sources/${s.id}/validate`, {})}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    postJson<{ ok?: boolean; error?: string | null; status?: number }>(`/api/sources/${s.id}/validate`, {})
+                      .then((res) =>
+                        notify({
+                          title: res.ok ? "Source OK" : "Validation issue",
+                          description: res.error ? String(res.error) : `${s.id} (HTTP ${String(res.status ?? "—")})`,
+                        }),
+                      )
+                      .catch((err) => notify({ title: "Validate failed", description: String(err) }))
+                  }
+                >
                   Validate
                 </Button>
               </TableCell>

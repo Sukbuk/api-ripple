@@ -1,4 +1,3 @@
-# tas-sync dashboard settings (env vars with TAS_ prefix override these values)
 max_concurrency: 8
 requests_per_second: 4.0
 max_retries: 5

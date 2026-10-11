@@ -46,11 +46,11 @@ def api_graph_sqlite(
 
 
 @router.get("/overview")
-def api_graph_overview(limit: int = 400) -> dict[str, Any]:
+def api_graph_overview(limit: int = 400, edge_limit: int = 1500) -> dict[str, Any]:
     health = neo4j_health()
     if not health.get("ok"):
         raise HTTPException(status_code=503, detail=health)
-    return graph_overview(limit=limit)
+    return graph_overview(limit=limit, edge_limit=edge_limit)
 
 
 @router.post("/expand")

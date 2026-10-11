@@ -48,6 +48,7 @@ export default function GraphExplorerPage() {
   const [graph, setGraph] = useState<GraphPayload | null>(null);
   const [ontology, setOntology] = useState<Ontology | null>(null);
   const [selected, setSelected] = useState<string | null>(params.get("focus"));
+  const [typeFilter, setTypeFilter] = useState<string | null>(null);
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,7 +58,7 @@ export default function GraphExplorerPage() {
     setError(null);
     try {
       const [ov, ont] = await Promise.all([
-        api<GraphPayload>("/api/graph/overview"),
+        api<GraphPayload>("/api/graph/overview?limit=200&edge_limit=1200"),
         api<Ontology>("/api/ontology"),
       ]);
       setGraph(ov);
@@ -84,7 +85,36 @@ export default function GraphExplorerPage() {
       .catch(() => setDetail(null));
   }, [selected]);
 
-  const nvl = useMemo(() => (graph ? toNvl(graph, ontology) : { nodes: [], rels: [] }), [graph, ontology]);
+  const displayGraph = useMemo(() => {
+    if (!graph || !typeFilter || !ontology) return graph;
+    const isCategory = Object.values(ontology.node_types).some((t) => t.category === typeFilter);
+    const allowed = new Set(
+      isCategory
+        ? Object.entries(ontology.node_types)
+            .filter(([, meta]) => meta.category === typeFilter)
+            .map(([name]) => name)
+        : [typeFilter],
+    );
+    const nodes = graph.nodes.filter((n) => allowed.has(n.type));
+    const ids = new Set(nodes.map((n) => n.id));
+    const edges = graph.edges.filter((e) => ids.has(e.source) && ids.has(e.target));
+    return { nodes, edges };
+  }, [graph, typeFilter, ontology]);
+
+  const nvl = useMemo(
+    () => (displayGraph ? toNvl(displayGraph, ontology) : { nodes: [], rels: [] }),
+    [displayGraph, ontology],
+  );
+
+  const onNodeClick = useCallback(
+    (node: Node) => {
+      setSelected(node.id);
+      setParams({ focus: node.id });
+    },
+    [setParams],
+  );
+
+  const mouseEventCallbacks = useMemo(() => ({ onNodeClick }), [onNodeClick]);
 
   const typeTree = useMemo(() => {
     if (!ontology) return [];
@@ -144,7 +174,11 @@ export default function GraphExplorerPage() {
           <Card className="h-full border-0 shadow-none">
             <CardHeader><CardTitle>Filters</CardTitle></CardHeader>
             <CardContent>
-              <TreeView nodes={typeTree} />
+              <TreeView
+                nodes={typeTree}
+                selected={typeFilter ?? undefined}
+                onSelect={(id: string) => setTypeFilter(id)}
+              />
             </CardContent>
           </Card>
         </ResizablePanel>
@@ -157,12 +191,7 @@ export default function GraphExplorerPage() {
               <InteractiveNvlWrapper
                 nodes={nvl.nodes}
                 rels={nvl.rels}
-                mouseEventCallbacks={{
-                  onNodeClick: (node) => {
-                    setSelected(node.id);
-                    setParams({ focus: node.id });
-                  },
-                }}
+                mouseEventCallbacks={mouseEventCallbacks}
                 style={{ width: "100%", height: "100%" }}
               />
             )}
