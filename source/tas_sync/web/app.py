@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 
 from tas_sync.config import get_settings
 from tas_sync.store.db import Store
+from tas_sync.web.jobs import event_bus, start_job_worker
 from tas_sync.web.routers.changes_router import router as changes_router
 from tas_sync.web.routers.config_router import router as config_router
 from tas_sync.web.routers.graph_router import cypher_router, ontology_router, router as graph_router
@@ -16,16 +18,27 @@ from tas_sync.web.routers.schedule_router import router as schedule_router
 from tas_sync.web.routers.sources_router import router as sources_router
 from tas_sync.web.routers.system_router import mount_spa, router as system_router
 from tas_sync.web.scheduler import init_scheduler
+from tas_sync.web.security import LocalApiGuardMiddleware, api_token, auth_disabled
 
-app = FastAPI(title="tas-sync dashboard")
 
-
-@app.on_event("startup")
-def _startup() -> None:
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
     settings = get_settings()
-    Store(settings.db_path()).init_schema()
+    store = Store(settings.db_path())
+    store.init_schema()
+    store.recover_on_startup()
+    loop = asyncio.get_running_loop()
+    start_job_worker(loop)
     init_scheduler()
+    if not auth_disabled():
+        print(f"tas-sync API token (use X-TAS-API-Token header): {api_token()}")
+    yield
 
+
+app = FastAPI(title="tas-sync dashboard", lifespan=_lifespan)
+
+_settings = get_settings()
+app.add_middleware(LocalApiGuardMiddleware, bind_host=_settings.ui_bind_host)
 
 app.include_router(config_router)
 app.include_router(sources_router)

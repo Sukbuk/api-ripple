@@ -42,11 +42,19 @@ def api_dashboard() -> dict[str, Any]:
     }
 
 
+@router.get("/system/session")
+def system_session() -> dict[str, Any]:
+    from tas_sync.web.security import api_token, auth_disabled
+
+    if auth_disabled():
+        return {"auth_disabled": True, "token": None}
+    return {"auth_disabled": False, "token": api_token()}
+
+
 @router.get("/system/health")
 def system_health() -> dict[str, Any]:
     settings = get_settings()
     store = Store(settings.db_path())
-    store.init_schema()
     sched = init_scheduler()
     job = sched.get_job("tas-sync-run")
     schedule = get_schedule_state()
@@ -78,10 +86,18 @@ def api_runs(limit: int = 50) -> list[dict[str, Any]]:
 
 @router.post("/runs")
 async def api_trigger_run_legacy() -> dict[str, Any]:
+    from fastapi import HTTPException
+
     from tas_sync.web.jobs import enqueue_job, ensure_worker_started
 
     ensure_worker_started()
-    return await enqueue_job("sync", {})
+    result = await enqueue_job("sync", {})
+    if result.get("status") == "busy":
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "job_active", "job": result.get("job")},
+        )
+    return result
 
 
 @router.get("/ui-prefs/{key}")

@@ -44,16 +44,37 @@ def test_config_schema_and_yaml_roundtrip(tmp_path: Path, monkeypatch) -> None:
 def test_cypher_rejects_writes(monkeypatch) -> None:
     from tas_sync.graph import neo4j_store
 
-    monkeypatch.setattr(
-        neo4j_store,
-        "_driver",
-        lambda _s: (_ for _ in ()).throw(RuntimeError("should not connect")),
-    )
+    class _Session:
+        def execute_read(self, fn):
+            return fn(_Tx())
+
+    class _Tx:
+        def run(self, _q, timeout=30.0):
+            raise RuntimeError("write in read transaction")
+
+    class _Driver:
+        def session(self, database=None):
+            return _SessionCtx()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return None
+
+    class _SessionCtx:
+        def __enter__(self):
+            return _Session()
+
+        def __exit__(self, *_a):
+            return None
+
+    monkeypatch.setattr(neo4j_store, "_driver", lambda _s: _Driver())
     try:
         neo4j_store.run_cypher_read("CREATE (n:Test) RETURN n")
-        assert False, "expected ValueError"
-    except ValueError as exc:
-        assert "read-only" in str(exc).lower()
+        assert False, "expected RuntimeError"
+    except RuntimeError as exc:
+        assert "write" in str(exc).lower()
 
 
 def test_schedule_persisted(tmp_path: Path, monkeypatch) -> None:

@@ -39,19 +39,21 @@ console = Console()
 
 @dataclass
 class RunStats:
+    pages_discovered: int = 0
     pages_total: int = 0
     pages_ok: int = 0
     pages_not_modified: int = 0
     pages_failed: int = 0
+    discovery_failures: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     page_changes: list[PageChangeSet] = field(default_factory=list)
     moc_links: dict[str, list[str]] = field(default_factory=dict)
 
     @property
     def success_ratio(self) -> float:
-        if self.pages_total == 0:
+        if self.pages_discovered == 0:
             return 0.0
-        return (self.pages_ok + self.pages_not_modified) / self.pages_total
+        return (self.pages_ok + self.pages_not_modified) / self.pages_discovered
 
 
 async def _refresh_toc_page(page: DiscoveredPage, settings: Settings) -> DiscoveredPage | None:
@@ -90,9 +92,10 @@ async def discover_sources(
     client: FetchClient,
     settings: Settings,
     source_filter: list[str] | None = None,
-) -> list[DiscoveredPage]:
+) -> tuple[list[DiscoveredPage], list[str]]:
     sf = load_sources(settings)
     pages: list[DiscoveredPage] = []
+    failures: list[str] = []
     for src in enabled_sources(settings):
         if source_filter and src.id not in source_filter:
             continue
@@ -100,11 +103,12 @@ async def discover_sources(
         status, toc, err = await fetch_json(client, url)
         if err or not toc:
             console.print(f"[red]TOC failed[/red] {src.id}: {err or status}")
+            failures.append(src.id)
             continue
         pages.extend(
             discover_from_toc_json(src.id, src.title, sf.portal_base_url, toc)
         )
-    return pages
+    return pages, failures
 
 
 async def _process_page(
@@ -202,8 +206,14 @@ async def run_sync(
     source_filter: list[str] | None = None,
     skip_vault_swap: bool = False,
     progress_callback: Callable[[int, int, str], None] | None = None,
+    job_id: int | None = None,
 ) -> int:
     settings = settings or get_settings()
+    from tas_sync.path_safety import ensure_path_owned
+
+    ensure_path_owned(settings.resolved_data_dir())
+    ensure_path_owned(settings.resolved_staging_dir())
+    ensure_path_owned(settings.resolved_vault_dir())
     settings.resolved_data_dir().mkdir(parents=True, exist_ok=True)
     staging = settings.resolved_staging_dir()
     if staging.exists():
@@ -213,6 +223,8 @@ async def run_sync(
     store = Store(settings.db_path())
     store.init_schema()
     run_id = store.start_run()
+    if job_id is not None:
+        store.update_job(job_id, run_id=run_id)
     sf = load_sources(settings)
 
     stats = RunStats()
@@ -223,13 +235,18 @@ async def run_sync(
         max_retries=settings.max_retries,
     )
 
+    cancelled = False
+    run_finished = False
+    exit_code = 1
+
     try:
-        pages = await discover_sources(client, settings, source_filter)
+        pages, discovery_failures = await discover_sources(client, settings, source_filter)
+        stats.discovery_failures = discovery_failures
+        stats.pages_discovered = len(pages)
         console.print(f"Discovered {len(pages)} pages")
 
         batch_size = settings.max_concurrency * 4
         done = 0
-        cancelled = False
         with Progress() as progress:
             task = progress.add_task("Syncing pages", total=len(pages))
             for i in range(0, len(pages), batch_size):
@@ -327,34 +344,90 @@ async def run_sync(
         _copy_dashboards(settings.repo_root / "vault-templates" / "_Dashboards", staging / "_Dashboards")
         _copy_dashboards(settings.repo_root / "vault-templates" / "_Meta", staging / "_Meta")
 
-        status = "cancelled" if cancelled else ("success" if stats.pages_failed == 0 else "partial")
-        if not skip_vault_swap:
+        if discovery_failures:
+            status = "failed"
+        elif cancelled:
+            status = "cancelled"
+        elif stats.pages_failed == 0:
+            status = "success"
+        else:
+            status = "partial"
+
+        may_swap = (
+            not skip_vault_swap
+            and not cancelled
+            and not discovery_failures
+            and stats.pages_discovered > 0
+        )
+        if may_swap:
             atomic_swap_staging(
                 staging,
                 settings.resolved_vault_dir(),
                 success_ratio=stats.success_ratio,
                 threshold=settings.success_threshold,
             )
+        elif not skip_vault_swap and staging.exists() and cancelled:
+            shutil.rmtree(staging, ignore_errors=True)
 
         store.finish_run(
             run_id,
             status=status,
-            pages_total=stats.pages_total,
+            pages_total=stats.pages_discovered,
             pages_ok=stats.pages_ok,
             pages_not_modified=stats.pages_not_modified,
             pages_failed=stats.pages_failed,
-            summary={"errors": stats.errors[:50], "change_count": len(stats.page_changes)},
+            summary={
+                "errors": stats.errors[:50],
+                "change_count": len(stats.page_changes),
+                "discovery_failures": discovery_failures,
+                "cancelled": cancelled,
+            },
         )
+        run_finished = True
         console.print(
             f"Done run #{run_id}: ok={stats.pages_ok} 304={stats.pages_not_modified} "
             f"failed={stats.pages_failed} ratio={stats.success_ratio:.1%}"
         )
-        if settings.graph_rebuild_after_run:
+        if settings.graph_rebuild_after_run and not cancelled and not discovery_failures:
             from tas_sync.ontology.project import rebuild_graph
 
             rebuild_graph(settings)
-        return 0 if stats.success_ratio >= settings.success_threshold else 1
+        exit_code = 0 if not discovery_failures and stats.success_ratio >= settings.success_threshold else 1
+        return exit_code
+    except Exception as exc:
+        if not run_finished:
+            store.finish_run(
+                run_id,
+                status="failed",
+                pages_total=stats.pages_discovered,
+                pages_ok=stats.pages_ok,
+                pages_not_modified=stats.pages_not_modified,
+                pages_failed=stats.pages_failed,
+                summary={
+                    "errors": stats.errors[:50] + [str(exc)[:200]],
+                    "change_count": len(stats.page_changes),
+                    "discovery_failures": stats.discovery_failures,
+                    "cancelled": cancelled,
+                },
+            )
+            run_finished = True
+        raise
     finally:
+        if not run_finished:
+            store.finish_run(
+                run_id,
+                status="interrupted",
+                pages_total=stats.pages_discovered,
+                pages_ok=stats.pages_ok,
+                pages_not_modified=stats.pages_not_modified,
+                pages_failed=stats.pages_failed,
+                summary={
+                    "errors": stats.errors[:50],
+                    "change_count": len(stats.page_changes),
+                    "discovery_failures": stats.discovery_failures,
+                    "cancelled": cancelled,
+                },
+            )
         await client.aclose()
 
 

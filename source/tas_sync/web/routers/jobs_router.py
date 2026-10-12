@@ -32,13 +32,19 @@ def active_job() -> dict[str, Any]:
     return {"job": job}
 
 
-@router.post("")
+@router.post("", status_code=201)
 async def create_job(body: JobCreate) -> dict[str, Any]:
     ensure_worker_started()
     try:
-        return await enqueue_job(body.kind, body.params)
+        result = await enqueue_job(body.kind, body.params)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if result.get("status") == "busy":
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "job_active", "job": result.get("job")},
+        )
+    return result
 
 
 @router.post("/{job_id}/cancel")

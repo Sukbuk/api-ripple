@@ -42,8 +42,10 @@ def discover(
             max_retries=settings.max_retries,
         )
         try:
-            pages = await discover_sources(client, settings, source)
+            pages, failures = await discover_sources(client, settings, source)
             console.print(f"Discovered {len(pages)} pages")
+            if failures:
+                console.print(f"[yellow]TOC failures[/yellow]: {', '.join(failures)}")
         finally:
             await client.aclose()
 
@@ -107,11 +109,13 @@ def graph_export(
 
 @app.command("serve")
 def serve_cmd(
-    host: str = typer.Option("127.0.0.1"),
+    host: str | None = typer.Option(None, help="Bind host (default: ui_bind_host from settings)"),
     port: int = typer.Option(8765),
 ) -> None:
     """Start the local dashboard and API."""
-    uvicorn.run("tas_sync.web.app:app", host=host, port=port, reload=False)
+    settings = get_settings()
+    bind = host if host is not None else settings.ui_bind_host
+    uvicorn.run("tas_sync.web.app:app", host=bind, port=port, reload=False)
 
 
 if __name__ == "__main__":

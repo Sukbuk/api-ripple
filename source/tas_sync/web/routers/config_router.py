@@ -12,6 +12,7 @@ from tas_sync.config_persist import (
     settings_for_api,
     settings_json_schema,
 )
+from tas_sync.path_safety import env_disables_path_checks, validate_path_updates
 
 router = APIRouter(prefix="/api/config", tags=["config"])
 
@@ -68,6 +69,12 @@ def api_put_config(payload: ConfigUpdatePayload) -> dict[str, str]:
             typed[key] = value
         else:
             typed[key] = value
+    path_updates = {k: str(v) for k, v in typed.items() if k.endswith("_dir")}
+    if path_updates and not env_disables_path_checks():
+        try:
+            validate_path_updates(path_updates)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     save_settings_yaml(typed)
     clear_settings_cache()
     return {"status": "ok"}

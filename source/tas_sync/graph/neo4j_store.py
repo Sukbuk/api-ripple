@@ -167,18 +167,27 @@ def run_cypher_read(
     *,
     settings: Settings | None = None,
     limit: int = 200,
+    timeout_s: float = 30.0,
 ) -> dict[str, Any]:
     settings = settings or get_settings()
-    q = query.strip()
-    lowered = q.lower()
-    forbidden = ("create ", "merge ", "delete ", "detach ", "set ", "remove ", "drop ")
-    if any(tok in lowered for tok in forbidden):
-        raise ValueError("Only read-only Cypher is allowed")
+    q = query.strip().rstrip(";")
+    if not q:
+        raise ValueError("Empty query")
+    cap = max(1, min(int(limit), 1000))
+
+    def _read(tx: Any) -> list[dict[str, Any]]:
+        result = tx.run(q, timeout=timeout_s)
+        rows: list[dict[str, Any]] = []
+        for record in result:
+            if len(rows) >= cap:
+                break
+            rows.append(dict(record))
+        return rows
+
     with _driver(settings) as driver:
         with driver.session(database=settings.neo4j_database) as session:
-            records = list(session.run(q))[:limit]
-            result = [dict(r) for r in records]
-    return {"rows": result, "truncated": len(result) >= limit}
+            records = session.execute_read(_read)
+    return {"rows": records, "truncated": len(records) >= cap}
 
 
 def graph_overview(

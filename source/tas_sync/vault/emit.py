@@ -65,6 +65,9 @@ def atomic_swap_staging(
         vault_dir.rename(backup)
     try:
         staging_dir.rename(vault_dir)
+        from tas_sync.path_safety import ensure_path_owned
+
+        ensure_path_owned(vault_dir)
     except OSError:
         if backup.exists() and not vault_dir.exists():
             backup.rename(vault_dir)

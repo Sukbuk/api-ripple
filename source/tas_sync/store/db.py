@@ -156,8 +156,10 @@ class Store:
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=15.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=15000")
         try:
             yield conn
             conn.commit()
@@ -167,7 +169,21 @@ class Store:
     def init_schema(self) -> None:
         with self.connect() as conn:
             conn.executescript(SCHEMA)
+
+    def recover_on_startup(self) -> None:
+        with self.connect() as conn:
             self._recover_stale_runs(conn)
+            self._recover_stale_jobs(conn)
+
+    def _recover_stale_jobs(self, conn: sqlite3.Connection) -> None:
+        now = utc_now_iso()
+        conn.execute(
+            """
+            UPDATE jobs SET status = 'interrupted', finished_at = ?, message = 'interrupted on startup'
+            WHERE status IN ('queued', 'running') AND finished_at IS NULL
+            """,
+            (now,),
+        )
 
     def _recover_stale_runs(self, conn: sqlite3.Connection) -> None:
         now = utc_now_iso()
@@ -722,42 +738,34 @@ class Store:
         started_at: str | None = None,
         finished_at: str | None = None,
     ) -> None:
+        sets: list[str] = []
+        params: list[Any] = []
+        if status is not None:
+            sets.append("status = ?")
+            params.append(status)
+        if progress is not None:
+            sets.append("progress_json = ?")
+            params.append(json.dumps(progress))
+        if message is not None:
+            sets.append("message = ?")
+            params.append(message)
+        if run_id is not None:
+            sets.append("run_id = ?")
+            params.append(run_id)
+        if cancelled is not None:
+            sets.append("cancelled = ?")
+            params.append(int(cancelled))
+        if started_at is not None:
+            sets.append("started_at = ?")
+            params.append(started_at)
+        if finished_at is not None:
+            sets.append("finished_at = ?")
+            params.append(finished_at)
+        if not sets:
+            return
+        params.append(job_id)
         with self.connect() as conn:
-            row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
-            if not row:
-                return
-            data = dict(row)
-            if status is not None:
-                data["status"] = status
-            if progress is not None:
-                data["progress_json"] = json.dumps(progress)
-            if message is not None:
-                data["message"] = message
-            if run_id is not None:
-                data["run_id"] = run_id
-            if cancelled is not None:
-                data["cancelled"] = int(cancelled)
-            if started_at is not None:
-                data["started_at"] = started_at
-            if finished_at is not None:
-                data["finished_at"] = finished_at
-            conn.execute(
-                """
-                UPDATE jobs SET status = ?, progress_json = ?, message = ?, run_id = ?,
-                    cancelled = ?, started_at = ?, finished_at = ?
-                WHERE id = ?
-                """,
-                (
-                    data["status"],
-                    data["progress_json"],
-                    data["message"],
-                    data["run_id"],
-                    data["cancelled"],
-                    data["started_at"],
-                    data["finished_at"],
-                    job_id,
-                ),
-            )
+            conn.execute(f"UPDATE jobs SET {', '.join(sets)} WHERE id = ?", params)
 
     def get_job(self, job_id: int) -> dict[str, Any] | None:
         with self.connect() as conn:

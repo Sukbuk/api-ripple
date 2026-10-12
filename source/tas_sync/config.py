@@ -97,9 +97,9 @@ class Settings(BaseSettings):
         yaml_path = root / "config" / "settings.yaml"
         return (
             init_settings,
-            YamlSettingsSource(settings_cls, yaml_path),
-            dotenv_settings,
             env_settings,
+            dotenv_settings,
+            YamlSettingsSource(settings_cls, yaml_path),
             file_secret_settings,
         )
 

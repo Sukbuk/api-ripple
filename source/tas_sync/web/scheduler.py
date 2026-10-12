@@ -56,13 +56,8 @@ def get_schedule_state() -> ScheduleState:
     return load_schedule_state()
 
 
-def _job_runner() -> None:
-    try:
-        loop = asyncio.get_running_loop()
-    except RuntimeError:
-        asyncio.run(_enqueue_sync_job())
-        return
-    loop.create_task(_enqueue_sync_job())
+async def _job_runner() -> None:
+    await _enqueue_sync_job()
 
 
 async def _enqueue_sync_job() -> None:
