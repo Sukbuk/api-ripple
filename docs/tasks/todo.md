@@ -18,3 +18,19 @@ Web UI revamp delivered per plan:
 - Verification: `pytest` (6 tests), `cd web && npm run build` succeeds.
 
 Neo4j requires `TAS_NEO4J_PASSWORD` and Enterprise image from `docker compose` before the graph/Cypher views connect.
+
+## Audit, fixes & UI modernisation plan (2026-10-12)
+
+Plan docs: `docs/plan/00-roadmap.md` (index), `01-bug-audit.md`, `02-job-progress-spec.md`, `03-ui-ux-spec.md`.
+Status: planning complete, **awaiting review before implementation**.
+
+- [x] Backend + frontend audit (read-only)
+- [x] Job progress / toast / cancel spec
+- [x] UI/UX modernisation spec (weave-shadcn tokens)
+- [x] Phased roadmap
+- [ ] P0 Safety & correctness foundation
+- [ ] P1 Job progress platform (backend)
+- [ ] P2 Frontend foundation
+- [ ] P3 Shell + Job Tray + toasts + Overview/onboarding
+- [ ] P4 Page upgrades
+- [ ] P5 Data quality, Docker, hardening, docs

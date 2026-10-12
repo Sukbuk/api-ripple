@@ -15,3 +15,5 @@ Fix `tas-sync graph push-neo4j` hanging during the edge push (label-less endpoin
 Fix browser console errors: `/api/graph/overview` 503 and "Failed to decode downloaded font / OTS parsing error" in the web UI.
 
 Fix dashboard controls that appeared dead: cap graph overview edge payload for NVL, wire graph filter tree, sidebar nav click composition, validate toasts.
+
+Analyze the solution and look for potential bugs; plan to fix and improve. Produce comprehensive plans & specs in the docs folder. Add loading/progress UI (and toasts) for all waiting actions such as updating the graph and reparsing. Review the current UI and plan an upgrade to modern standards using weave-shadcn tokens, appealing to new users (skills: ui-skills, ui-ux-designer, ui-ux-pro-max, ui-visual-validator).
