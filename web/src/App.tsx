@@ -8,6 +8,7 @@ import GraphExplorerPage from "@/features/graph/GraphExplorerPage";
 import JobsPage from "@/features/jobs/JobsPage";
 import OntologyPage from "@/features/ontology/OntologyPage";
 import OverviewPage from "@/features/overview/OverviewPage";
+import SearchPage from "@/features/search/SearchPage";
 import SchedulePage from "@/features/schedule/SchedulePage";
 import SettingsPage from "@/features/settings/SettingsPage";
 import SourcesPage from "@/features/sources/SourcesPage";
@@ -32,6 +33,7 @@ export default function App() {
                   <Route path="cypher" element={<CypherPage />} />
                   <Route path="ontology" element={<OntologyPage />} />
                   <Route path="changes" element={<ChangesPage />} />
+                  <Route path="search" element={<SearchPage />} />
                   <Route path="jobs" element={<JobsPage />} />
                   <Route path="schedule" element={<SchedulePage />} />
                   <Route path="sources" element={<SourcesPage />} />

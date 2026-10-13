@@ -1,5 +1,7 @@
 import {
   Banner,
+  BannerDescription,
+  BannerTitle,
   Box,
   Button,
   Card,
@@ -14,28 +16,44 @@ import {
   ResizablePanelGroup,
   SkeletonItem,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   TextLink,
+  Toolbar,
+  ToolbarSection,
   TreeView,
   Typography,
 } from "@adsk/weave-shadcn";
 import { InteractiveNvlWrapper } from "@neo4j-nvl/react";
 import type { Node, Relationship } from "@neo4j-nvl/base";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, api, postJson } from "@/api/client";
 import PageHeader from "@/components/PageHeader";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { useJobAction } from "@/jobs/useJobAction";
 
-type GraphPayload = { nodes: { id: string; type: string; label: string; props?: Record<string, unknown> }[]; edges: { id: string; type: string; source: string; target: string }[] };
+type GraphPayload = {
+  nodes: { id: string; type: string; label: string; props?: Record<string, unknown> }[];
+  edges: { id: string; type: string; source: string; target: string }[];
+};
 type Ontology = { node_types: Record<string, { category: string; color: string; lod: number }> };
 
 function toNvl(data: GraphPayload, ontology: Ontology | null): { nodes: Node[]; rels: Relationship[] } {
-  const nodes: Node[] = data.nodes.map((n) => ({
-    id: n.id,
-    caption: n.label,
-    color: ontology?.node_types[n.type]?.color ?? "#8b949e",
-    size: n.type === "Api" ? 12 : 6,
-  }));
+  const nodes: Node[] = data.nodes.map((n) => {
+    const pr = (n.props?.pagerank ?? n.props?.page_rank) as number | undefined;
+    const size = typeof pr === "number" ? 6 + Math.min(14, pr * 40) : n.type === "Api" ? 12 : 6;
+    return {
+      id: n.id,
+      caption: n.label,
+      color: ontology?.node_types[n.type]?.color ?? "var(--foreground-muted)",
+      size,
+    };
+  });
   const rels: Relationship[] = data.edges.map((e) => ({
     id: e.id,
     from: e.source,
@@ -54,18 +72,33 @@ export default function GraphExplorerPage() {
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [neo4jDown, setNeo4jDown] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<"canvas" | "table">("canvas");
+  const [showLegend, setShowLegend] = useState(true);
+
+  const graphJob = useJobAction("graph_rebuild");
+  const neoJob = useJobAction("neo4j_sync");
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setNeo4jDown(false);
     try {
-      const [ov, ont] = await Promise.all([
-        api<GraphPayload>("/api/graph/overview?limit=200&edge_limit=1200"),
-        api<Ontology>("/api/ontology"),
-      ]);
-      setGraph(ov);
+      const ont = await api<Ontology>("/api/ontology");
       setOntology(ont);
+      try {
+        const ov = await api<GraphPayload>("/api/graph/overview?limit=200&edge_limit=1200");
+        setGraph(ov);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 503) {
+          setNeo4jDown(true);
+          const sqlite = await api<GraphPayload>("/api/graph?limit=250");
+          setGraph(sqlite);
+        } else {
+          throw e;
+        }
+      }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Graph unavailable");
       setGraph(null);
@@ -75,7 +108,7 @@ export default function GraphExplorerPage() {
   }, []);
 
   useEffect(() => {
-    loadOverview();
+    void loadOverview();
   }, [loadOverview]);
 
   useEffect(() => {
@@ -134,7 +167,7 @@ export default function GraphExplorerPage() {
   }, [ontology]);
 
   const expandSelection = async () => {
-    if (!selected) return;
+    if (!selected || neo4jDown) return;
     const more = await postJson<GraphPayload>("/api/graph/expand", {
       ids: [selected],
       direction: "both",
@@ -153,22 +186,36 @@ export default function GraphExplorerPage() {
     setGraph({ nodes: mergedNodes, edges: mergedEdges });
   };
 
+  const neighborsByRelation = useMemo(() => {
+    const raw = detail?.neighbors as { edge_type?: string; label?: string; id?: string }[] | undefined;
+    if (!Array.isArray(raw)) return [];
+    const map = new Map<string, { edge_type?: string; label?: string; id?: string }[]>();
+    for (const n of raw) {
+      const key = n.edge_type ?? "related";
+      const list = map.get(key) ?? [];
+      list.push(n);
+      map.set(key, list);
+    }
+    return [...map.entries()];
+  }, [detail]);
+
   if (loading) {
     return (
       <Stack gap="md">
-        <PageHeader title="Graph" description="Explore the knowledge graph mirror in Neo4j." />
+        <PageHeader title="Graph" description="Explore entities and relationships from synced documentation." />
         <SkeletonItem className="h-96 w-full" />
       </Stack>
     );
   }
-  if (error) {
+
+  if (error && !graph) {
     return (
       <Stack gap="md">
-        <PageHeader title="Graph" description="Explore the knowledge graph mirror in Neo4j." />
+        <PageHeader title="Graph" description="Explore entities and relationships from synced documentation." />
         <EmptyState
-          title="Neo4j graph unavailable"
+          title="Graph unavailable"
           description={error}
-          actions={<Button variant="solid" onClick={loadOverview}>Retry</Button>}
+          actions={<Button variant="solid" onClick={() => void loadOverview()}>Retry</Button>}
         />
       </Stack>
     );
@@ -176,13 +223,58 @@ export default function GraphExplorerPage() {
 
   return (
     <Stack gap="md" className="h-[calc(100vh-8rem)]">
-      <PageHeader title="Graph" description="Explore the knowledge graph mirror in Neo4j." />
-      <Stack direction="row" gap="sm">
-        <Button variant="outline" size="sm" onClick={loadOverview}>Refresh LOD view</Button>
-        <Button variant="outline" size="sm" onClick={expandSelection} disabled={!selected}>
-          Expand selection
-        </Button>
-      </Stack>
+      <PageHeader
+        title="Graph explorer"
+        description="Knowledge graph from stored pages. Neo4j mirror powers layout at scale."
+      />
+      {neo4jDown ? (
+        <Banner variant="warning">
+          <BannerTitle>Neo4j offline — showing SQLite subset</BannerTitle>
+          <BannerDescription>
+            Set `TAS_NEO4J_PASSWORD`, run `docker compose up neo4j`, then publish to Neo4j for the full canvas.
+          </BannerDescription>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/settings">Settings</Link>
+            </Button>
+            <Button size="sm" variant="solid" onClick={() => void neoJob.start()} disabled={neoJob.isStarting}>
+              Publish to Neo4j
+            </Button>
+          </div>
+        </Banner>
+      ) : null}
+      <Toolbar>
+        <ToolbarSection>
+          <Button variant="outline" size="sm" onClick={() => void loadOverview()}>Refresh</Button>
+          <Button variant="outline" size="sm" onClick={() => void expandSelection()} disabled={!selected || neo4jDown}>
+            Expand selection
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setViewMode((m) => (m === "canvas" ? "table" : "canvas"))}>
+            {viewMode === "canvas" ? "Table view" : "Canvas view"}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setShowLegend((v) => !v)}>
+            {showLegend ? "Hide legend" : "Show legend"}
+          </Button>
+        </ToolbarSection>
+        <ToolbarSection>
+          <Button variant="outline" size="sm" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
+            Rebuild graph
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => void neoJob.start()} disabled={neoJob.isStarting}>
+            Publish to Neo4j
+          </Button>
+        </ToolbarSection>
+      </Toolbar>
+      {showLegend && ontology ? (
+        <Stack direction="row" gap="sm" className="flex-wrap text-xs">
+          {Object.entries(ontology.node_types).slice(0, 12).map(([name, meta]) => (
+            <span key={name} className="inline-flex items-center gap-1">
+              <span className="size-2 rounded-full" style={{ background: meta.color }} aria-hidden />
+              {name}
+            </span>
+          ))}
+        </Stack>
+      ) : null}
       <ResizablePanelGroup direction="horizontal" className="min-h-0 flex-1 rounded border">
         <ResizablePanel defaultSize={22} minSize={15}>
           <Card className="h-full border-0 shadow-none">
@@ -198,9 +290,36 @@ export default function GraphExplorerPage() {
         </ResizablePanel>
         <ResizableHandle />
         <ResizablePanel defaultSize={56} minSize={30}>
-          <Box className="h-full min-h-[400px] w-full">
-            {nvl.nodes.length === 0 ? (
-              <Banner title="No nodes" description="Push graph to Neo4j after rebuild." />
+          <Box className="relative h-full min-h-[400px] w-full">
+            {viewMode === "table" ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Label</TableHead>
+                    <TableHead>Type</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(displayGraph?.nodes ?? []).map((n) => (
+                    <TableRow
+                      key={n.id}
+                      className="cursor-pointer"
+                      onClick={() => {
+                        setSelected(n.id);
+                        setParams({ focus: n.id });
+                      }}
+                    >
+                      <TableCell>{n.label}</TableCell>
+                      <TableCell>{n.type}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : nvl.nodes.length === 0 ? (
+              <Banner variant="informational">
+                <BannerTitle>No nodes to display</BannerTitle>
+                <BannerDescription>Run sync and rebuild the knowledge graph, or publish to Neo4j.</BannerDescription>
+              </Banner>
             ) : (
               <InteractiveNvlWrapper
                 nodes={nvl.nodes}
@@ -213,7 +332,7 @@ export default function GraphExplorerPage() {
         </ResizablePanel>
         <ResizableHandle />
         <ResizablePanel defaultSize={22} minSize={15}>
-          <Card className="h-full border-0 shadow-none overflow-auto">
+          <Card className="h-full overflow-auto border-0 shadow-none">
             <CardHeader><CardTitle>Inspector</CardTitle></CardHeader>
             <CardContent>
               {!detail && <Typography variant="body">Select a node</Typography>}
@@ -221,8 +340,30 @@ export default function GraphExplorerPage() {
                 <PropertyEditor>
                   <PropertyEditorGroup title="Entity">
                     <div className="text-sm">{String(detail.label)}</div>
-                    <div className="text-xs text-muted-foreground">{String(detail.entity_type)}</div>
+                    <div className="text-xs text-[var(--foreground-muted)]">{String(detail.entity_type)}</div>
                   </PropertyEditorGroup>
+                  {neighborsByRelation.length > 0 ? (
+                    <PropertyEditorGroup title="Neighbours">
+                      {neighborsByRelation.map(([rel, items]) => (
+                        <div key={rel} className="mb-2">
+                          <div className="text-xs font-medium">{rel}</div>
+                          <ul className="text-xs">
+                            {items.map((n) => (
+                              <li key={n.id}>
+                                <button
+                                  type="button"
+                                  className="text-left underline"
+                                  onClick={() => n.id && onNodeClick({ id: n.id } as Node)}
+                                >
+                                  {n.label ?? n.id}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </PropertyEditorGroup>
+                  ) : null}
                   {detail.props && typeof detail.props === "object" && (
                     <PropertyEditorGroup title="Properties">
                       {Object.entries(detail.props as Record<string, unknown>).map(([k, v]) => (
@@ -233,9 +374,9 @@ export default function GraphExplorerPage() {
                       ))}
                     </PropertyEditorGroup>
                   )}
-                  {typeof detail.portal_url === "string" && detail.portal_url && (
-                    <TextLink href={detail.portal_url as string} external>Open in portal</TextLink>
-                  )}
+                  {typeof detail.portal_url === "string" && detail.portal_url ? (
+                    <TextLink href={detail.portal_url} external>Open in portal</TextLink>
+                  ) : null}
                 </PropertyEditor>
               )}
             </CardContent>

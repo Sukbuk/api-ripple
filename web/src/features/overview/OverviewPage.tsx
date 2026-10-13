@@ -87,10 +87,11 @@ export default function OverviewPage() {
     queryFn: () => api<Record<string, unknown>>("/api/dashboard"),
   });
 
-  const { data: recentChanges } = useQuery({
+  const { data: recentChangesPage } = useQuery({
     queryKey: ["changes", "overview"],
-    queryFn: () => api<ChangeRow[]>("/api/changes?limit=5"),
+    queryFn: () => api<{ items: ChangeRow[] }>("/api/changes?limit=5&offset=0"),
   });
+  const recentChanges = recentChangesPage?.items;
 
   const runs = (data?.runs as RunRow[]) ?? [];
   const byApi = (data?.by_api as { source_id: string; n: number }[]) ?? [];

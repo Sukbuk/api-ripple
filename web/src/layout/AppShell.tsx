@@ -77,9 +77,12 @@ export default function AppShell() {
   const { data: searchHits } = useQuery({
     queryKey: ["palette-search", cmdSearch],
     enabled: cmdOpen && cmdSearch.trim().length >= 2,
-    queryFn: () => api<{ id: string; name?: string; label?: string }[]>(
-      `/api/search?q=${encodeURIComponent(cmdSearch.trim())}&limit=12`,
-    ),
+    queryFn: async () => {
+      const res = await api<{ items: { kind: string; id: string; label: string }[] }>(
+        `/api/search?q=${encodeURIComponent(cmdSearch.trim())}&limit=12`,
+      );
+      return res.items ?? [];
+    },
     staleTime: 10_000,
   });
 
@@ -304,14 +307,14 @@ export default function AppShell() {
             <CommandGroup heading="Entities">
               {(searchHits ?? []).map((hit) => (
                 <CommandItem
-                  key={hit.id}
+                  key={`${hit.kind}-${hit.id}`}
                   onSelect={() => {
                     navigate(`/graph?focus=${encodeURIComponent(hit.id)}`);
                     setCmdOpen(false);
                     setCmdSearch("");
                   }}
                 >
-                  {hit.name ?? hit.label ?? hit.id}
+                  {hit.label} ({hit.kind})
                 </CommandItem>
               ))}
             </CommandGroup>

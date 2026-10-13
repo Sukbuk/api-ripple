@@ -12,6 +12,7 @@ from tas_sync.config_persist import (
     settings_for_api,
     settings_json_schema,
 )
+from tas_sync.graph.neo4j_store import neo4j_health
 from tas_sync.path_safety import env_disables_path_checks, validate_path_updates
 
 router = APIRouter(prefix="/api/config", tags=["config"])
@@ -51,6 +52,11 @@ def api_get_config() -> dict[str, Any]:
 @router.get("/schema")
 def api_config_schema() -> dict[str, Any]:
     return settings_json_schema()
+
+
+@router.post("/neo4j/test")
+def api_neo4j_test() -> dict[str, Any]:
+    return neo4j_health()
 
 
 @router.put("")

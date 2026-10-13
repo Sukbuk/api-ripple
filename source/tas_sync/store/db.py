@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -142,6 +143,28 @@ def utc_now_iso() -> str:
 
 def page_key(source_id: str, cdn_source: str) -> str:
     return hashlib.sha256(f"{source_id}:{cdn_source}".encode()).hexdigest()[:32]
+
+
+def escape_like(raw: str) -> str:
+    """Escape % and _ for SQL LIKE with ESCAPE '\\'."""
+    return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def escape_fts_query(raw: str, max_len: int = 120) -> str:
+    """Tokenize user input for FTS5 MATCH (quoted tokens, operators stripped)."""
+    q = raw.strip()[:max_len]
+    if not q:
+        return ""
+    q = re.sub(r'[*:"()^]', " ", q)
+    tokens = [t for t in q.split() if t]
+    if not tokens:
+        return ""
+    safe = []
+    for t in tokens:
+        t = t.replace('"', "")
+        if t:
+            safe.append(f'"{t}"')
+    return " ".join(safe)
 
 
 def entity_id(entity_type: str, natural_key: dict[str, Any]) -> str:
@@ -404,6 +427,63 @@ class Store:
             ).fetchall()
             return [dict(r) for r in rows]
 
+    def list_changes(
+        self,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        run_id: int | None = None,
+        change_type: str | None = None,
+        source_id: str | None = None,
+        q: str | None = None,
+    ) -> dict[str, Any]:
+        cap = max(1, min(limit, 200))
+        off = max(0, offset)
+        clauses = ["1=1"]
+        params: list[Any] = []
+        if run_id is not None:
+            clauses.append("c.run_id = ?")
+            params.append(run_id)
+        if change_type:
+            clauses.append("c.change_type = ?")
+            params.append(change_type)
+        if source_id:
+            clauses.append("p.source_id = ?")
+            params.append(source_id)
+        if q and q.strip():
+            like = f"%{escape_like(q.strip()[:120])}%"
+            clauses.append("(p.display_name LIKE ? ESCAPE '\\' OR p.page_key LIKE ? ESCAPE '\\' OR c.page_key LIKE ? ESCAPE '\\')")
+            params.extend([like, like, like])
+        where = " AND ".join(clauses)
+        base_from = """
+            FROM changes c
+            LEFT JOIN pages p ON p.page_key = c.page_key
+            LEFT JOIN runs r ON r.id = c.run_id
+        """
+        with self.connect() as conn:
+            total = conn.execute(
+                f"SELECT COUNT(*) AS n {base_from} WHERE {where}",
+                params,
+            ).fetchone()["n"]
+            rows = conn.execute(
+                f"""
+                SELECT c.id, c.run_id, c.page_key, c.change_type, c.detail_json,
+                       p.display_name, p.portal_url, p.source_id,
+                       r.started_at AS run_started_at, r.finished_at AS run_finished_at
+                {base_from}
+                WHERE {where}
+                ORDER BY c.id DESC
+                LIMIT ? OFFSET ?
+                """,
+                (*params, cap, off),
+            ).fetchall()
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            item["detail"] = json.loads(item.pop("detail_json"))
+            items.append(item)
+        return {"items": items, "total": total, "limit": cap, "offset": off}
+
     def clear_graph(self) -> None:
         with self.connect() as conn:
             conn.execute("DELETE FROM edges")
@@ -613,7 +693,15 @@ class Store:
 
     def get_entity(self, eid: str) -> dict[str, Any] | None:
         with self.connect() as conn:
-            row = conn.execute("SELECT * FROM entities WHERE id = ?", (eid,)).fetchone()
+            row = conn.execute(
+                """
+                SELECT e.*, p.portal_url AS portal_url
+                FROM entities e
+                LEFT JOIN pages p ON p.page_key = e.page_key
+                WHERE e.id = ?
+                """,
+                (eid,),
+            ).fetchone()
             if not row:
                 return None
             data = dict(row)
@@ -698,6 +786,10 @@ class Store:
             }
 
     def search_entities(self, query: str, limit: int = 30) -> list[dict[str, Any]]:
+        fts_q = escape_fts_query(query)
+        if not fts_q:
+            return []
+        cap = max(1, min(limit, 100))
         with self.connect() as conn:
             rows = conn.execute(
                 """
@@ -707,7 +799,7 @@ class Store:
                 WHERE entity_fts MATCH ?
                 LIMIT ?
                 """,
-                (query, limit),
+                (fts_q, cap),
             ).fetchall()
             return [
                 {
@@ -719,6 +811,52 @@ class Store:
                 }
                 for r in rows
             ]
+
+    def search_pages(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        q = query.strip()[:120]
+        if not q:
+            return []
+        cap = max(1, min(limit, 50))
+        like = f"%{escape_like(q)}%"
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT page_key, source_id, display_name, portal_url
+                FROM pages
+                WHERE display_name LIKE ? ESCAPE '\\' OR page_key LIKE ? ESCAPE '\\'
+                ORDER BY display_name
+                LIMIT ?
+                """,
+                (like, like, cap),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def search_all(self, query: str, limit: int = 30) -> list[dict[str, Any]]:
+        cap = max(1, min(limit, 100))
+        ent_cap = max(1, min(cap, 60))
+        page_cap = max(1, min(cap - ent_cap, 40))
+        out: list[dict[str, Any]] = []
+        for ent in self.search_entities(query, limit=ent_cap):
+            out.append(
+                {
+                    "kind": "entity",
+                    "id": ent["id"],
+                    "label": ent["label"],
+                    "subtitle": ent["type"],
+                    "page_key": ent.get("page_key"),
+                }
+            )
+        for page in self.search_pages(query, limit=page_cap):
+            out.append(
+                {
+                    "kind": "page",
+                    "id": page["page_key"],
+                    "label": page.get("display_name") or page["page_key"],
+                    "subtitle": page.get("source_id"),
+                    "portal_url": page.get("portal_url"),
+                }
+            )
+        return out[:cap]
 
     def list_latest_snapshots(self) -> list[tuple[str, dict[str, Any]]]:
         with self.connect() as conn:

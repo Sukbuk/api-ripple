@@ -31,7 +31,7 @@ Plan docs: `docs/plan/00-roadmap.md` (index), `01-bug-audit.md`, `02-job-progres
 - [x] P1 Job progress platform (backend)
 - [x] P2 Frontend foundation
 - [x] P3 Shell + Job Tray + toasts + Overview/onboarding
-- [ ] P4 Page upgrades
+- [x] P4 Page upgrades
 - [ ] P5 Data quality, Docker, hardening, docs
 
 ## P0 review (2026-10-12)
@@ -78,3 +78,15 @@ Implemented per `00-roadmap.md` P0 exit criteria:
 - **Overview**: health hero, KPI tiles, recent changes/runs, coverage table, alert banners, first-run `Stepper` checklist (dismiss + reopen from Help).
 - **Notify**: `appNotify()` wrapper for weave Sonner (fixes invalid `notify({…})` calls in job flow).
 - **Verify**: `cd web && npm run typecheck && npm test && npm run build`; static bundle updated under `source/tas_sync/web/static/`.
+
+## P4 review (2026-10-13)
+
+- **Backend**: paginated `GET /api/changes` (filters, run timestamps), `/api/changes/runs`, FTS/LIKE escaping (`escape_fts_query`, `escape_like`), `search_all` on `/api/search`, `portal_url` on entity detail, `POST /api/config/neo4j/test`.
+- **Changes**: URL-synced filters, pagination, grouped by run, detail accordion, portal/graph links.
+- **Search**: new `/search` route (entities + pages).
+- **Sources**: add/delete dialogs, zod id validation, stats table.
+- **Schedule**: interval/cron toggle, zod validation, dirty save/discard, preview banner.
+- **Settings**: tabs (General, Neo4j, Maintenance, About), Neo4j test, job-backed maintenance.
+- **Graph**: SQLite fallback when Neo4j 503, toolbar, legend, table view, neighbour groups in inspector, setup banner.
+- **Cypher**: read-only banner, history (localStorage), Ctrl+Enter, named examples.
+- **Tests**: `tests/test_p4_api.py`; **19** pytest green; `npm run typecheck && npm run build`.

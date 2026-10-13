@@ -6,6 +6,7 @@ import {
   Library,
   ListChecks,
   Network,
+  Search,
   Settings,
   Shapes,
   Terminal,
@@ -39,6 +40,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Explore",
     items: [
       { to: "/graph", label: "Graph", icon: Network },
+      { to: "/search", label: "Search", icon: Search },
       { to: "/cypher", label: "Cypher", icon: Terminal, description: "Advanced — read-only console" },
       { to: "/ontology", label: "Ontology", icon: Shapes, description: "Advanced — schema & types" },
     ],

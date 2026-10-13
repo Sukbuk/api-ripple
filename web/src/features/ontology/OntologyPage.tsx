@@ -25,7 +25,7 @@ export default function OntologyPage() {
     <>
       <PageHeader
         title="Ontology"
-        description={`Entity types projected from documentation (v${data?.version ?? "—"}).`}
+        description={`Advanced — entity types projected from documentation (v${data?.version ?? "—"}).`}
       />
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
         <Stack gap="md">

@@ -72,10 +72,11 @@ def system_health() -> dict[str, Any]:
 
 
 @router.get("/search")
-def api_search(q: str, limit: int = 30) -> list[dict[str, Any]]:
+def api_search(q: str, limit: int = 30) -> dict[str, Any]:
     settings = get_settings()
     store = Store(settings.db_path())
-    return store.search_entities(q, limit=limit)
+    items = store.search_all(q, limit=limit)
+    return {"q": q.strip(), "items": items, "count": len(items)}
 
 
 @router.get("/runs")
