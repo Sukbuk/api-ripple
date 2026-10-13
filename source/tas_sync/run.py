@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import shutil
 from dataclasses import dataclass, field
 from datetime import date
@@ -24,6 +25,7 @@ from tas_sync.sdk.tracker import (
     load_openapi_state,
     save_openapi_state,
 )
+from tas_sync.sync_lock import release_sync_lock, try_acquire_sync_lock
 from tas_sync.store.db import Store, content_hash_bytes, page_key, write_raw_snapshot
 from tas_sync.vault.emit import (
     atomic_swap_staging,
@@ -231,6 +233,10 @@ async def run_sync(
 
     store = Store(settings.db_path())
     store.init_schema()
+    acquired, lock_msg = try_acquire_sync_lock(store, os.getpid())
+    if not acquired:
+        console.print(f"[red]Cannot start sync: {lock_msg}[/red]")
+        return 2
     run_id = store.start_run()
     if job_id is not None:
         store.update_job(job_id, run_id=run_id)
@@ -247,6 +253,7 @@ async def run_sync(
     cancelled = False
     run_finished = False
     exit_code = 1
+    lock_held = acquired
 
     try:
         enabled = enabled_sources(settings)
@@ -316,7 +323,8 @@ async def run_sync(
                 progress.advance(task, advance=len(chunk))
 
         for api_title, links in stats.moc_links.items():
-            slug = api_title.split()[0].lower()
+            parts = api_title.split() if api_title else []
+            slug = parts[0].lower() if parts else "api"
             write_moc(staging, api_title, slug, render_moc_markdown(api_title, slug, links))
 
         if reporter:
@@ -474,6 +482,8 @@ async def run_sync(
                 },
             )
         await client.aclose()
+        if lock_held:
+            release_sync_lock(store, os.getpid())
 
 
 def _copy_dashboards(src: Path, dest: Path) -> None:

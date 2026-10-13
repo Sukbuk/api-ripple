@@ -10,6 +10,25 @@ from tas_sync.config import Settings, get_settings
 from tas_sync.store.db import Store
 
 
+def _scalar_props(props: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, value in props.items():
+        if value is None or isinstance(value, (str, int, float, bool)):
+            out[key] = value
+        elif isinstance(value, (list, dict)):
+            out[key] = json.dumps(value, ensure_ascii=False)
+        else:
+            out[key] = str(value)
+    return out
+
+
+def _graphml_node_attrs(entity_type: str, label: str, props: dict[str, Any]) -> dict[str, Any]:
+    safe = _scalar_props(props)
+    safe.pop("label", None)
+    safe.pop("id", None)
+    return {"label": label, "type": entity_type, **{f"prop_{k}": v for k, v in safe.items()}}
+
+
 def export_graphml(path: Path, settings: Settings | None = None) -> None:
     settings = settings or get_settings()
     store = Store(settings.db_path())
@@ -17,10 +36,16 @@ def export_graphml(path: Path, settings: Settings | None = None) -> None:
     with store.connect() as conn:
         for row in conn.execute("SELECT id, entity_type, label, props_json FROM entities"):
             props = json.loads(row["props_json"])
-            g.add_node(row["id"], label=row["label"], type=row["entity_type"], **props)
+            g.add_node(row["id"], **_graphml_node_attrs(row["entity_type"], row["label"], props))
         for row in conn.execute("SELECT id, edge_type, src_id, dst_id, props_json FROM edges"):
-            props = json.loads(row["props_json"])
-            g.add_edge(row["src_id"], row["dst_id"], id=row["id"], type=row["edge_type"], **props)
+            props = _scalar_props(json.loads(row["props_json"]))
+            g.add_edge(
+                row["src_id"],
+                row["dst_id"],
+                id=row["id"],
+                type=row["edge_type"],
+                **{f"prop_{k}": v for k, v in props.items()},
+            )
     path.parent.mkdir(parents=True, exist_ok=True)
     nx.write_graphml(g, path)
 
@@ -31,18 +56,18 @@ def export_cypher(path: Path, settings: Settings | None = None) -> None:
     lines: list[str] = []
     with store.connect() as conn:
         for row in conn.execute("SELECT id, entity_type, label, props_json FROM entities"):
-            props: dict[str, Any] = json.loads(row["props_json"])
+            props = _scalar_props(json.loads(row["props_json"]))
             props["id"] = row["id"]
             props["label"] = row["label"]
             lines.append(
                 f"MERGE (n:{row['entity_type']} {{id: {json.dumps(row['id'])}}}) "
-                f"SET n += {json.dumps(props)};"
+                f"SET n += {json.dumps(props, ensure_ascii=False)};"
             )
         for row in conn.execute("SELECT edge_type, src_id, dst_id, props_json FROM edges"):
-            props = json.loads(row["props_json"])
+            props = _scalar_props(json.loads(row["props_json"]))
             lines.append(
                 f"MATCH (a {{id: {json.dumps(row['src_id'])}}}), (b {{id: {json.dumps(row['dst_id'])}}}) "
-                f"MERGE (a)-[r:{row['edge_type']}]->(b) SET r += {json.dumps(props)};"
+                f"MERGE (a)-[r:{row['edge_type']}]->(b) SET r += {json.dumps(props, ensure_ascii=False)};"
             )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")

@@ -15,9 +15,38 @@ tas-sync run
 
 ## Docker
 
+From the repo root (set `TAS_NEO4J_PASSWORD` in `.env` for Neo4j):
+
 ```bash
-docker compose -f docker/docker-compose.yml up -d
+docker compose -f docker/docker-compose.yml up -d --build
 ```
+
+If the image build fails with `CERTIFICATE_VERIFY_FAILED` when talking to PyPI (common behind corporate SSL inspection), export your Windows trust chain into `docker/certs/` then rebuild:
+
+```powershell
+.\docker\export-corporate-ca.ps1
+docker compose --env-file .env -f docker/docker-compose.yml up -d --build
+```
+
+See [docker/certs/README.md](docker/certs/README.md).
+
+If Docker cannot reach `files.pythonhosted.org` (common on corporate networks), build wheels on the host then use an offline image install:
+
+```powershell
+.\docker\export-corporate-ca.ps1
+.\docker\prepare-wheelhouse.ps1
+docker compose --env-file .env -f docker/docker-compose.yml up -d --build
+```
+
+| Service | Role |
+|---------|------|
+| `tas-sync` | Weekly cron (`supercronic`) → `tas-sync run` |
+| `dashboard` | Control plane at http://127.0.0.1:8765 |
+| `neo4j` | Graph mirror for NVL + Cypher (Enterprise licence) |
+
+Volumes: `tas-data` (SQLite, raw HTML), `tas-vault` (Obsidian vault). Staging lives at `/vault/.tas-sync-staging` on the vault volume so merges do not require cross-volume renames.
+
+Healthcheck: `tas-sync doctor` inside the cron container.
 
 See [docs/plan/SPEC.md](docs/plan/SPEC.md) for architecture and configuration.
 
@@ -27,12 +56,11 @@ See [docs/plan/SPEC.md](docs/plan/SPEC.md) for architecture and configuration.
 tas-sync serve
 ```
 
-Open http://127.0.0.1:8765 for the weave-shadcn control plane: graph explorer (Neo4j NVL), Cypher console, jobs, schedule, sources, and settings.
+Open http://127.0.0.1:8765 for the weave-shadcn control plane: graph explorer (Neo4j NVL with SQLite fallback), Cypher console, jobs, schedule, sources, and settings.
 
-Optional Neo4j (Enterprise) for graph visualization:
+Optional Neo4j for full graph visualization:
 
 ```bash
-# set TAS_NEO4J_PASSWORD in .env first; NEO4J_AUTH only applies when the volume is first created
 docker compose --env-file .env -f docker/docker-compose.yml up -d neo4j
 tas-sync graph rebuild
 tas-sync graph push-neo4j

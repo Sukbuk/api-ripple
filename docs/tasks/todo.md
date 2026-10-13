@@ -32,7 +32,7 @@ Plan docs: `docs/plan/00-roadmap.md` (index), `01-bug-audit.md`, `02-job-progres
 - [x] P2 Frontend foundation
 - [x] P3 Shell + Job Tray + toasts + Overview/onboarding
 - [x] P4 Page upgrades
-- [ ] P5 Data quality, Docker, hardening, docs
+- [x] P5 Data quality, Docker, hardening, docs
 
 ## P0 review (2026-10-12)
 
@@ -90,3 +90,19 @@ Implemented per `00-roadmap.md` P0 exit criteria:
 - **Graph**: SQLite fallback when Neo4j 503, toolbar, legend, table view, neighbour groups in inspector, setup banner.
 - **Cypher**: read-only banner, history (localStorage), Ctrl+Enter, named examples.
 - **Tests**: `tests/test_p4_api.py`; **19** pytest green; `npm run typecheck && npm run build`.
+
+## P5 review (2026-10-13)
+
+- **Vault (B-M8, B-M17)**: managed-folder merge (`APS`, `_Changes`, `_Dashboards`, `_Meta`); strip `..` in paths; safe MOC slug; YAML via `tojson` (existing).
+- **Projection (B-M15)**: `HAS_FIELD` uses `field_parent_eid` — regression test in `test_p5_hardening.py`.
+- **Exports (B-H9)**: GraphML avoids duplicate `label` attr; Cypher/GraphML scalar-safe props.
+- **Sync lock (B-M18)**: `sync_lock.py` + `app_state`; integrated in `run_sync`.
+- **Docker (B-H3, B-L1–L3)**: `TAS_CONFIG_DIR`, staging on vault volume, non-root user, healthcheck, Neo4j env, optional `dashboard` service.
+- **Docs**: `SPEC.md` (security, jobs, Docker), `README.md`, `AGENTS.md` path fixes.
+- **Tests**: **22** pytest green (includes `test_p5_hardening.py`).
+
+### Deferred (post-P5)
+
+- **B-M16**: Extended semantic diff (scopes, auth_context, normalized content hash) — larger change; track separately.
+- **B-M9**: Raw HTML / snapshot retention policy beyond job_log pruning (14d already in `append_job_log`).
+- **B-M12**: SDK tracker resilience — partial via source id validation; OpenAPI fetch retries not expanded.

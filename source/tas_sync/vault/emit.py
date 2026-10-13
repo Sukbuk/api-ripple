@@ -6,17 +6,31 @@ from pathlib import Path
 
 from tas_sync.parse.models import PageDocument, PageKind
 
+# Tool-owned vault subtrees; user notes and `.obsidian/` at vault root are preserved (B-M8).
+MANAGED_VAULT_TOPLEVEL = ("APS", "_Changes", "_Dashboards", "_Meta")
+
 
 def _sanitize_segment(name: str) -> str:
     cleaned = re.sub(r'[<>:"/\\|?*]', "-", name)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    cleaned = cleaned.replace("..", "")
     return cleaned or "untitled"
 
 
+def _safe_path_parts(parts: list[str]) -> list[str]:
+    out: list[str] = []
+    for p in parts:
+        seg = _sanitize_segment(p)
+        if seg in (".", "..", ""):
+            continue
+        out.append(seg)
+    return out
+
+
 def vault_relative_path(doc: PageDocument) -> Path:
-    api_folder = _sanitize_segment(doc.api_title or doc.api_name)
-    crumbs = [_sanitize_segment(p) for p in doc.breadcrumb if p]
-    file_stem = _sanitize_segment(doc.display_name)
+    api_folder = _sanitize_segment(doc.api_title or doc.api_name or "api")
+    crumbs = _safe_path_parts(list(doc.breadcrumb))
+    file_stem = _sanitize_segment(doc.display_name or "untitled")
     if not crumbs:
         return Path("APS") / api_folder / f"{file_stem}.md"
     if doc.kind == PageKind.CHANGELOG and not any("Change History" in c for c in crumbs):
@@ -39,11 +53,24 @@ def write_note(staging_root: Path, doc: PageDocument, content: str) -> Path:
 
 
 def write_moc(staging_root: Path, api_title: str, api_slug: str, content: str) -> Path:
-    folder = _sanitize_segment(api_title)
+    folder = _sanitize_segment(api_title or "api")
     path = staging_root / "APS" / folder / f"_{_sanitize_segment(api_slug)}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
     return path
+
+
+def merge_managed_vault(staging_dir: Path, vault_dir: Path) -> None:
+    """Copy tool-managed folders into the vault without touching user-owned root files."""
+    vault_dir.mkdir(parents=True, exist_ok=True)
+    for name in MANAGED_VAULT_TOPLEVEL:
+        src = staging_dir / name
+        if not src.is_dir():
+            continue
+        dest = vault_dir / name
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(src, dest)
 
 
 def atomic_swap_staging(
@@ -57,23 +84,11 @@ def atomic_swap_staging(
         raise RuntimeError(
             f"Success ratio {success_ratio:.2%} below threshold {threshold:.2%}; vault not updated"
         )
-    vault_dir.parent.mkdir(parents=True, exist_ok=True)
-    backup = vault_dir.parent / f"{vault_dir.name}.bak"
-    if backup.exists():
-        shutil.rmtree(backup)
-    if vault_dir.exists():
-        vault_dir.rename(backup)
-    try:
-        staging_dir.rename(vault_dir)
-        from tas_sync.path_safety import ensure_path_owned
+    merge_managed_vault(staging_dir, vault_dir)
+    from tas_sync.path_safety import ensure_path_owned
 
-        ensure_path_owned(vault_dir)
-    except OSError:
-        if backup.exists() and not vault_dir.exists():
-            backup.rename(vault_dir)
-        raise
-    if backup.exists():
-        shutil.rmtree(backup, ignore_errors=True)
+    ensure_path_owned(vault_dir)
+    shutil.rmtree(staging_dir, ignore_errors=True)
 
 
 def ensure_dashboard_templates(vault_or_staging: Path) -> None:

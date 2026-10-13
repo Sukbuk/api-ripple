@@ -943,6 +943,10 @@ class Store:
                 (key, json.dumps(value), utc_now_iso()),
             )
 
+    def delete_app_state(self, key: str) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM app_state WHERE key = ?", (key,))
+
     def get_ui_pref(self, key: str) -> Any | None:
         with self.connect() as conn:
             row = conn.execute("SELECT value_json FROM ui_prefs WHERE key = ?", (key,)).fetchone()

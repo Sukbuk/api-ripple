@@ -7,6 +7,7 @@ source/tas_sync/config_persist.py
 source/tas_sync/path_safety.py
 source/tas_sync/reparse.py
 source/tas_sync/run.py
+source/tas_sync/sync_lock.py
 source/tas_sync.egg-info/PKG-INFO
 source/tas_sync.egg-info/SOURCES.txt
 source/tas_sync.egg-info/dependency_links.txt
@@ -42,7 +43,9 @@ source/tas_sync/vault/__init__.py
 source/tas_sync/vault/emit.py
 source/tas_sync/web/__init__.py
 source/tas_sync/web/app.py
+source/tas_sync/web/event_bus.py
 source/tas_sync/web/jobs.py
+source/tas_sync/web/progress.py
 source/tas_sync/web/scheduler.py
 source/tas_sync/web/security.py
 source/tas_sync/web/routers/__init__.py
@@ -56,8 +59,12 @@ source/tas_sync/web/routers/system_router.py
 source/tas_sync/web/static/index.html
 source/tas_sync/web/static/assets/CoseBilkentLayout.worker-DQV9PnDH.js
 source/tas_sync/web/static/assets/HierarchicalLayout.worker-BVFhpWk5.js
-source/tas_sync/web/static/assets/index-DSL_gfWY.css
-source/tas_sync/web/static/assets/index-Y1f-LakO.js
+source/tas_sync/web/static/assets/index-CJ4N_reW.js
+source/tas_sync/web/static/assets/index-Db8yce2A.css
+source/tas_sync/web/static/fonts/README.md
 tests/test_p0_foundation.py
+tests/test_p1_jobs.py
+tests/test_p4_api.py
+tests/test_p5_hardening.py
 tests/test_portal_and_parse.py
 tests/test_web_api.py

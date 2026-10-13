@@ -29,3 +29,8 @@ web/dist/
 web/build/
 web/public/
 weave-shadcn/
+docker/certs/*.crt
+docker/certs/*.pem
+docker/certs/*.cer
+docker/wheelhouse/*.whl
+docker/wheelhouse/.offline-ready

@@ -26,7 +26,16 @@ def reset_api_token_for_tests() -> None:
 
 def auth_disabled() -> bool:
     flag = os.environ.get("TAS_DISABLE_API_AUTH", "").strip().lower()
-    return flag in ("1", "true", "yes")
+    if flag in ("1", "true", "yes"):
+        return True
+    if os.environ.get("TAS_API_TOKEN", "").strip():
+        return False
+    bind = os.environ.get("TAS_UI_BIND_HOST", "").strip()
+    if not bind:
+        from tas_sync.config import get_settings
+
+        bind = get_settings().ui_bind_host
+    return bind.strip().lower() in {"127.0.0.1", "localhost", "::1"}
 
 
 def _allowed_hosts(bind_host: str) -> set[str]:
@@ -60,7 +69,10 @@ def _extract_token(request: Request) -> str | None:
     if auth.lower().startswith("bearer "):
         return auth[7:].strip()
     header = request.headers.get("x-tas-api-token")
-    return header.strip() if header else None
+    if header:
+        return header.strip()
+    query = request.query_params.get("token")
+    return query.strip() if query else None
 
 
 class LocalApiGuardMiddleware(BaseHTTPMiddleware):

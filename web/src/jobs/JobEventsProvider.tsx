@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { api } from "@/api/client";
+import { api, getApiToken } from "@/api/client";
 import {
   appendJobLogLine,
   getJobEventsState,
@@ -63,7 +63,11 @@ export default function JobEventsProvider({ children }: { children: React.ReactN
   }, []);
 
   useEffect(() => {
-    const es = new EventSource("/api/events");
+    const token = getApiToken();
+    const eventsUrl = token
+      ? `/api/events?token=${encodeURIComponent(token)}`
+      : "/api/events";
+    const es = new EventSource(eventsUrl);
 
     const handleTerminal = async (jobId: number, status: string, kind?: string) => {
       const job = await loadJob(jobId);

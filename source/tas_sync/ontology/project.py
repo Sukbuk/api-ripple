@@ -193,11 +193,11 @@ class GraphBuilder:
                     {},
                 )
             if param.parent_path and param.parent_path in by_path:
-                parent_eid = by_path[param.parent_path]
+                field_parent_eid = by_path[param.parent_path]
                 self.add_edge(
-                    edge_id("HAS_FIELD", parent_eid, p_eid, {}),
+                    edge_id("HAS_FIELD", field_parent_eid, p_eid, {}),
                     "HAS_FIELD",
-                    parent_eid,
+                    field_parent_eid,
                     p_eid,
                     pk,
                     {},
