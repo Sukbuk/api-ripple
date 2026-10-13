@@ -8,3 +8,15 @@ export function useActiveJob() {
 export function useJobEventsConnected() {
   return useSyncExternalStore(subscribeJobEvents, () => getJobEventsState().connected);
 }
+
+export function useLastTerminalJob() {
+  return useSyncExternalStore(subscribeJobEvents, () => getJobEventsState().lastTerminalJob);
+}
+
+export function useJobLogTail(jobId: number | undefined): string[] {
+  return useSyncExternalStore(subscribeJobEvents, () => {
+    const tail = getJobEventsState().logTail;
+    if (!jobId || tail.jobId !== jobId) return [];
+    return tail.lines;
+  });
+}

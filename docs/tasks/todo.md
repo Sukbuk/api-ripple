@@ -30,7 +30,7 @@ Plan docs: `docs/plan/00-roadmap.md` (index), `01-bug-audit.md`, `02-job-progres
 - [x] P0 Safety & correctness foundation
 - [x] P1 Job progress platform (backend)
 - [x] P2 Frontend foundation
-- [ ] P3 Shell + Job Tray + toasts + Overview/onboarding
+- [x] P3 Shell + Job Tray + toasts + Overview/onboarding
 - [ ] P4 Page upgrades
 - [ ] P5 Data quality, Docker, hardening, docs
 
@@ -70,3 +70,11 @@ Implemented per `00-roadmap.md` P0 exit criteria:
 - **Tooling**: Vitest (`client.test.ts`), Playwright placeholder (`web/e2e/README.md`), `tsconfig.app.json` fix, removed unused `recharts` / NVL interaction-handlers deps.
 - **Fonts**: `public/fonts/README.md` + CSS fallback until Artifakt woff2 files are added.
 - **Verify**: `cd web && npm test && npm run build` (2 vitest, static bundle updated).
+
+## P3 review (2026-10-13)
+
+- **Shell**: grouped icon sidebar (Monitor / Explore / Configure), collapse + mobile drawer, TopNav breadcrumbs, command palette with `/api/search`, job tray (`Alt+J`), help drawer, connection banner, Status dots.
+- **Jobs UX**: tray flyout (phases, progress, log tail, cancel), SSE-driven store patches, terminal toasts with dedupe, document title % while running, Jobs table + status filter + detail sheet (logs, retry, cancel).
+- **Overview**: health hero, KPI tiles, recent changes/runs, coverage table, alert banners, first-run `Stepper` checklist (dismiss + reopen from Help).
+- **Notify**: `appNotify()` wrapper for weave Sonner (fixes invalid `notify({…})` calls in job flow).
+- **Verify**: `cd web && npm run typecheck && npm test && npm run build`; static bundle updated under `source/tas_sync/web/static/`.

@@ -1,26 +1,55 @@
-import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@adsk/weave-shadcn";
+import {
+  Badge,
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Timestamp,
+} from "@adsk/weave-shadcn";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ApiError, api, postEmpty } from "@/api/client";
+import JobDetailSheet from "@/components/JobDetailSheet";
 import PageHeader from "@/components/PageHeader";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { notify } from "@adsk/weave-shadcn";
-
-type JobRow = {
-  id: number;
-  kind: string;
-  status: string;
-  message?: string;
-  phase_key?: string;
-};
+import { appNotify } from "@/lib/notifyApp";
+import { jobKindLabel, jobPhaseLabel, formatJobProgress } from "@/jobs/jobLabels";
+import { setOpenJobDetailId } from "@/jobs/jobToastBridge";
+import type { ActiveJob } from "@/jobs/jobEventsStore";
 
 export default function JobsPage() {
   useDocumentTitle("Jobs");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const jobParam = searchParams.get("job");
+  const selectedId = jobParam ? Number(jobParam) : null;
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  const queryPath = useMemo(() => {
+    const base = "/api/jobs?limit=50";
+    if (statusFilter === "all") return base;
+    return `${base}&status=${encodeURIComponent(statusFilter)}`;
+  }, [statusFilter]);
+
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["jobs"],
-    queryFn: () => api<JobRow[]>("/api/jobs"),
+    queryKey: ["jobs", statusFilter],
+    queryFn: () => api<ActiveJob[]>(queryPath),
     refetchInterval: 3000,
   });
+
+  useEffect(() => {
+    setOpenJobDetailId(selectedId && Number.isFinite(selectedId) ? selectedId : undefined);
+    return () => setOpenJobDetailId(undefined);
+  }, [selectedId]);
 
   const cancel = async (id: number) => {
     try {
@@ -28,13 +57,40 @@ export default function JobsPage() {
       void refetch();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Cancel failed";
-      notify({ variant: "error", title: "Cancel failed", description: msg });
+      appNotify({ variant: "error", title: "Cancel failed", description: msg });
     }
+  };
+
+  const openJob = (id: number) => {
+    setSearchParams({ job: String(id) });
+  };
+
+  const closeJob = () => {
+    setSearchParams({});
   };
 
   return (
     <>
-      <PageHeader title="Jobs" description="Background tasks and progress for sync, graph, and exports." />
+      <PageHeader
+        title="Jobs"
+        description="Background tasks for sync, graph rebuild, Neo4j publish, and exports."
+        actions={(
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-40" aria-label="Filter by status">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="running">Running</SelectItem>
+              <SelectItem value="queued">Queued</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="partial">Partial</SelectItem>
+              <SelectItem value="failed">Failed</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+      />
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
         <Table>
           <TableHeader>
@@ -43,19 +99,29 @@ export default function JobsPage() {
               <TableHead>Kind</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Phase</TableHead>
-              <TableHead>Message</TableHead>
+              <TableHead>Progress</TableHead>
+              <TableHead>Started</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
             {(data ?? []).map((j) => (
-              <TableRow key={j.id}>
+              <TableRow
+                key={j.id}
+                className="cursor-pointer"
+                onClick={() => openJob(j.id)}
+              >
                 <TableCell>{j.id}</TableCell>
-                <TableCell>{j.kind}</TableCell>
-                <TableCell>{j.status}</TableCell>
-                <TableCell>{j.phase_key ?? "—"}</TableCell>
-                <TableCell>{j.message ?? ""}</TableCell>
+                <TableCell>{jobKindLabel(j.kind)}</TableCell>
                 <TableCell>
+                  <Badge variant="outline">{j.status}</Badge>
+                </TableCell>
+                <TableCell>{jobPhaseLabel(j.phase_key)}</TableCell>
+                <TableCell>{formatJobProgress(j.progress) || j.message || "—"}</TableCell>
+                <TableCell>
+                  {j.started_at ? <Timestamp date={j.started_at} /> : "—"}
+                </TableCell>
+                <TableCell onClick={(e: MouseEvent) => e.stopPropagation()}>
                   {(j.status === "running" || j.status === "queued") && (
                     <Button size="sm" variant="outline" onClick={() => void cancel(j.id)}>
                       Cancel
@@ -67,6 +133,15 @@ export default function JobsPage() {
           </TableBody>
         </Table>
       </StateBoundary>
+
+      <JobDetailSheet
+        jobId={selectedId && Number.isFinite(selectedId) ? selectedId : null}
+        open={selectedId != null && Number.isFinite(selectedId)}
+        onOpenChange={(open) => {
+          if (!open) closeJob();
+        }}
+        onClosed={closeJob}
+      />
     </>
   );
 }

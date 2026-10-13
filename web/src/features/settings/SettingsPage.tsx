@@ -1,4 +1,5 @@
-import { Button, FormControl, Input, Stack, notify } from "@adsk/weave-shadcn";
+import { Button, FormControl, Input, Stack } from "@adsk/weave-shadcn";
+import { appNotify } from "@/lib/notifyApp";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
@@ -34,11 +35,11 @@ export default function SettingsPage() {
   const save = async () => {
     try {
       await putJson("/api/config", form);
-      notify({ title: "Saved", description: "Settings updated." });
+      appNotify({ title: "Saved", description: "Settings updated." });
       void refetch();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Save failed";
-      notify({ variant: "error", title: "Could not save settings", description: msg });
+      appNotify({ variant: "error", title: "Could not save settings", description: msg });
     }
   };
 

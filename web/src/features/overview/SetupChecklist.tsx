@@ -1,0 +1,146 @@
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Stack,
+  Stepper,
+  StepperPanel,
+  Typography,
+} from "@adsk/weave-shadcn";
+import { Link } from "react-router-dom";
+import { useJobAction } from "@/jobs/useJobAction";
+
+const STORAGE_KEY = "tas-sync-onboarding-dismissed";
+
+type SetupChecklistProps = {
+  vaultDir?: string;
+  hasCompletedSync: boolean;
+  onDismiss?: () => void;
+};
+
+export function isOnboardingDismissed(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function dismissOnboarding(): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
+export function resetOnboardingDismissed(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export default function SetupChecklist({
+  vaultDir,
+  hasCompletedSync,
+  onDismiss,
+}: SetupChecklistProps) {
+  const syncJob = useJobAction("sync");
+
+  if (hasCompletedSync || isOnboardingDismissed()) return null;
+
+  const steps = [
+    {
+      id: "sources",
+      title: "Choose sources",
+      content: (
+        <Stack gap="sm">
+          <Typography variant="body" className="text-[var(--foreground-muted)]">
+            Enable the APS doc sources you want to track. ACC, Data Management, and Model Derivative are good defaults.
+          </Typography>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/sources">Open sources</Link>
+          </Button>
+        </Stack>
+      ),
+    },
+    {
+      id: "vault",
+      title: "Check vault location",
+      content: (
+        <Stack gap="sm">
+          <Typography variant="body" className="text-[var(--foreground-muted)]">
+            Synced Markdown is stored locally{vaultDir ? ` at ${vaultDir}` : ""}. Open the folder in Obsidian when ready.
+          </Typography>
+        </Stack>
+      ),
+    },
+    {
+      id: "sync",
+      title: "Run first sync",
+      content: (
+        <Stack gap="sm">
+          <Typography variant="body" className="text-[var(--foreground-muted)]">
+            First run typically takes 10–20 minutes for a few sources. Progress appears in the job tray.
+          </Typography>
+          <Button
+            variant="solid"
+            size="sm"
+            onClick={() => void syncJob.start()}
+            disabled={syncJob.isStarting}
+            aria-busy={syncJob.isStarting}
+          >
+            Run sync
+          </Button>
+        </Stack>
+      ),
+    },
+    {
+      id: "explore",
+      title: "Explore (optional)",
+      content: (
+        <Stack gap="sm">
+          <Typography variant="body" className="text-[var(--foreground-muted)]">
+            Rebuild the knowledge graph after sync. Neo4j is optional for Cypher — skip if you only need the vault.
+          </Typography>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/graph">Open graph explorer</Link>
+          </Button>
+        </Stack>
+      ),
+    },
+  ];
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <CardTitle>Get started</CardTitle>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            dismissOnboarding();
+            onDismiss?.();
+          }}
+        >
+          Dismiss
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <Stepper steps={steps.map((s) => ({ id: s.id, label: s.title }))} defaultStep={0}>
+          {(ctx: { activeStep: number }) => (
+            <StepperPanel activeStep={ctx.activeStep}>
+              {steps.map((s) => (
+                <div key={s.id}>{s.content}</div>
+              ))}
+            </StepperPanel>
+          )}
+        </Stepper>
+      </CardContent>
+    </Card>
+  );
+}

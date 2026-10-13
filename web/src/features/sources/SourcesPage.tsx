@@ -1,4 +1,5 @@
-import { Button, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, notify } from "@adsk/weave-shadcn";
+import { Button, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@adsk/weave-shadcn";
+import { appNotify } from "@/lib/notifyApp";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, api, postJson } from "@/api/client";
 import PageHeader from "@/components/PageHeader";
@@ -28,7 +29,7 @@ export default function SourcesPage() {
       void refetch();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Update failed";
-      notify({ variant: "error", title: "Could not update source", description: msg });
+      appNotify({ variant: "error", title: "Could not update source", description: msg });
     }
   };
 
@@ -69,7 +70,7 @@ export default function SourcesPage() {
                           {},
                         )
                           .then((res) =>
-                            notify({
+                            appNotify({
                               title: res.ok ? "Source OK" : "Validation issue",
                               description: res.error
                                 ? String(res.error)
@@ -78,7 +79,7 @@ export default function SourcesPage() {
                           )
                           .catch((err) => {
                             const msg = err instanceof ApiError ? err.message : "Validate failed";
-                            notify({ variant: "error", title: "Validate failed", description: msg });
+                            appNotify({ variant: "error", title: "Validate failed", description: msg });
                           })
                       }
                     >

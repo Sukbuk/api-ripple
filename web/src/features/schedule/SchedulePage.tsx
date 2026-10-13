@@ -1,4 +1,5 @@
-import { Button, Input, Stack, Switch, Typography, notify } from "@adsk/weave-shadcn";
+import { Button, Input, Stack, Switch, Typography } from "@adsk/weave-shadcn";
+import { appNotify } from "@/lib/notifyApp";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
@@ -38,11 +39,11 @@ export default function SchedulePage() {
   const save = async () => {
     try {
       await putJson("/api/schedule", state);
-      notify({ title: "Saved", description: "Schedule updated." });
+      appNotify({ title: "Saved", description: "Schedule updated." });
       void refetch();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Save failed";
-      notify({ variant: "error", title: "Could not save schedule", description: msg });
+      appNotify({ variant: "error", title: "Could not save schedule", description: msg });
     }
   };
 
@@ -56,7 +57,7 @@ export default function SchedulePage() {
       setPreview(res.next_runs);
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Preview failed";
-      notify({ variant: "error", title: "Preview failed", description: msg });
+      appNotify({ variant: "error", title: "Preview failed", description: msg });
     }
   };
 
