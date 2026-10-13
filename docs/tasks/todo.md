@@ -29,7 +29,7 @@ Plan docs: `docs/plan/00-roadmap.md` (index), `01-bug-audit.md`, `02-job-progres
 - [x] Phased roadmap
 - [x] P0 Safety & correctness foundation
 - [x] P1 Job progress platform (backend)
-- [ ] P2 Frontend foundation
+- [x] P2 Frontend foundation
 - [ ] P3 Shell + Job Tray + toasts + Overview/onboarding
 - [ ] P4 Page upgrades
 - [ ] P5 Data quality, Docker, hardening, docs
@@ -59,3 +59,14 @@ Implemented per `00-roadmap.md` P0 exit criteria:
 - **Routed long ops**: `POST /api/graph/rebuild`, `GET /api/export/{fmt}` (202 enqueue or serve cached file).
 - **Pipeline**: sync phases + emit-on-fetch-failure; reparse/neo4j/export/rebuild wired to reporter; Neo4j keyset push, `:Entity` labels, `pagerank`/`degree`, scoped prune, cached driver.
 - **Tests**: `tests/test_p1_jobs.py`; **16** pytest tests green.
+
+## P2 review (2026-10-13)
+
+- **API layer**: `ApiError`, session token via `/api/system/session`, shared `createQueryClient()` (15s staleTime, no 4xx retry).
+- **Jobs UX**: `JobEventsProvider` (SSE v2 listeners + query invalidation), `useJobAction` (409 handling + toasts), `useActiveJob`.
+- **Shell**: theme menu + `applyToDocument`, localStorage first-paint script, skip link, removed duplicate SSE toasts.
+- **Layout**: `PageHeader`, `StateBoundary`, `RouteErrorBoundary`, `NotFoundPage`, per-route `document.title`.
+- **Pages**: all routes use shared patterns; mutations surface errors via `ApiError` + `notify`.
+- **Tooling**: Vitest (`client.test.ts`), Playwright placeholder (`web/e2e/README.md`), `tsconfig.app.json` fix, removed unused `recharts` / NVL interaction-handlers deps.
+- **Fonts**: `public/fonts/README.md` + CSS fallback until Artifakt woff2 files are added.
+- **Verify**: `cd web && npm test && npm run build` (2 vitest, static bundle updated).

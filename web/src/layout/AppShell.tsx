@@ -16,14 +16,16 @@ import {
   Stack,
   StatusBar,
   StatusBarItem,
-  ThemeProvider,
   TopNav,
   Typography,
-  notify,
 } from "@adsk/weave-shadcn";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { api, postJson } from "@/api/client";
+import { api } from "@/api/client";
+import { useJobEventsConnected } from "@/jobs/useActiveJob";
+import { useJobAction } from "@/jobs/useJobAction";
+import SkipLink from "@/components/SkipLink";
+import ThemeMenu from "@/theme/ThemeMenu";
 
 const NAV = [
   { to: "/", label: "Overview" },
@@ -42,6 +44,10 @@ export default function AppShell() {
   const location = useLocation();
   const [cmdOpen, setCmdOpen] = useState(false);
   const [health, setHealth] = useState<Record<string, unknown> | null>(null);
+  const sseConnected = useJobEventsConnected();
+  const syncJob = useJobAction("sync");
+  const graphJob = useJobAction("graph_rebuild");
+  const neoJob = useJobAction("neo4j_sync");
 
   const refreshHealth = useCallback(() => {
     api<Record<string, unknown>>("/api/system/health").then(setHealth).catch(() => setHealth(null));
@@ -64,34 +70,17 @@ export default function AppShell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  useEffect(() => {
-    const es = new EventSource("/api/events");
-    es.onmessage = (ev) => {
-      try {
-        const data = JSON.parse(ev.data) as { type?: string; kind?: string };
-        if (data.type?.startsWith("job_")) {
-          notify({ title: data.type, description: data.kind ?? "" });
-          refreshHealth();
-        }
-      } catch {
-        /* ignore */
-      }
-    };
-    return () => es.close();
-  }, [refreshHealth]);
-
-  const runJob = async (kind: string) => {
-    await postJson("/api/jobs", { kind, params: {} });
-    notify({ title: "Job queued", description: kind });
-    refreshHealth();
-  };
-
   const neo = health?.neo4j as { ok?: boolean } | undefined;
   const sched = health?.scheduler as { next_run?: string; enabled?: boolean } | undefined;
   const active = health?.active_job as { kind?: string; status?: string } | null | undefined;
 
+  const runSync = () => void syncJob.start();
+  const runGraph = () => void graphJob.start();
+  const runNeo = () => void neoJob.start();
+
   return (
-    <ThemeProvider defaultTheme="light-gray-medium">
+    <>
+      <SkipLink />
       <NotificationToaster />
       <Box className="flex h-full min-h-screen flex-col">
         <TopNav productName="tas-sync" />
@@ -99,10 +88,10 @@ export default function AppShell() {
           <Sidebar
             className="shrink-0"
             activeItemId={location.pathname}
-            onItemSelect={(id) => navigate(id)}
+            onItemSelect={(id: string) => navigate(id)}
           >
             <SidebarHeader>
-              <Typography variant="label">Control plane</Typography>
+              <Typography variant="label">Navigation</Typography>
             </SidebarHeader>
             <SidebarContent>
               {NAV.map((item) => (
@@ -113,14 +102,28 @@ export default function AppShell() {
             </SidebarContent>
             <SidebarFooter>
               <Stack gap="sm">
-                <Button variant="solid" size="sm" onClick={() => runJob("sync")}>Run sync</Button>
-                <Button variant="outline" size="sm" onClick={() => runJob("graph_rebuild")}>
+                <Button
+                  variant="solid"
+                  size="sm"
+                  onClick={runSync}
+                  disabled={syncJob.isStarting}
+                  aria-busy={syncJob.isStarting}
+                >
+                  Run sync
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={runGraph}
+                  disabled={graphJob.isStarting}
+                >
                   Rebuild graph
                 </Button>
+                <ThemeMenu />
               </Stack>
             </SidebarFooter>
           </Sidebar>
-          <Box className="min-w-0 flex-1 overflow-auto p-4">
+          <Box id="main" className="min-w-0 flex-1 overflow-auto p-4" role="main">
             <Outlet />
           </Box>
         </Box>
@@ -128,6 +131,7 @@ export default function AppShell() {
           <StatusBarItem>
             Job: {active ? `${active.kind} (${active.status})` : "idle"}
           </StatusBarItem>
+          <StatusBarItem>API events: {sseConnected ? "live" : "reconnecting"}</StatusBarItem>
           <StatusBarItem>Neo4j: {neo?.ok ? "connected" : "offline"}</StatusBarItem>
           <StatusBarItem>
             Schedule: {sched?.enabled ? sched.next_run ?? "enabled" : "off"}
@@ -135,7 +139,7 @@ export default function AppShell() {
         </StatusBar>
       </Box>
       <CommandDialog open={cmdOpen} onOpenChange={setCmdOpen}>
-        <CommandInput placeholder="Search or run action…" />
+        <CommandInput placeholder="Search or run action… (Ctrl+K)" />
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>
           <CommandGroup heading="Navigate">
@@ -146,16 +150,12 @@ export default function AppShell() {
             ))}
           </CommandGroup>
           <CommandGroup heading="Actions">
-            <CommandItem onSelect={() => { runJob("sync"); setCmdOpen(false); }}>Run sync</CommandItem>
-            <CommandItem onSelect={() => { runJob("graph_rebuild"); setCmdOpen(false); }}>
-              Rebuild graph
-            </CommandItem>
-            <CommandItem onSelect={() => { runJob("neo4j_sync"); setCmdOpen(false); }}>
-              Push to Neo4j
-            </CommandItem>
+            <CommandItem onSelect={() => { runSync(); setCmdOpen(false); }}>Run sync</CommandItem>
+            <CommandItem onSelect={() => { runGraph(); setCmdOpen(false); }}>Rebuild graph</CommandItem>
+            <CommandItem onSelect={() => { runNeo(); setCmdOpen(false); }}>Push to Neo4j</CommandItem>
           </CommandGroup>
         </CommandList>
       </CommandDialog>
-    </ThemeProvider>
+    </>
   );
 }

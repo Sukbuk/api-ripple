@@ -1,25 +1,51 @@
-import { Button, Card, CardContent, CardHeader, CardTitle, Stack, Textarea, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@adsk/weave-shadcn";
+import {
+  Banner,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Textarea,
+} from "@adsk/weave-shadcn";
 import { useState } from "react";
-import { postJson } from "@/api/client";
+import type { ChangeEvent } from "react";
+import { ApiError, postJson } from "@/api/client";
+import PageHeader from "@/components/PageHeader";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const EXAMPLES = [
-  "MATCH (n:Scope) RETURN n.caption AS scope LIMIT 25",
-  "MATCH (a:Api)-[:HAS_RESOURCE]->(r:Resource) RETURN a.caption, r.caption LIMIT 20",
+  { label: "Scopes sample", query: "MATCH (n:Scope) RETURN n.caption AS scope LIMIT 25" },
+  {
+    label: "API resources",
+    query: "MATCH (a:Api)-[:HAS_RESOURCE]->(r:Resource) RETURN a.caption, r.caption LIMIT 20",
+  },
 ];
 
 export default function CypherPage() {
-  const [query, setQuery] = useState(EXAMPLES[0]);
+  useDocumentTitle("Cypher");
+  const [query, setQuery] = useState(EXAMPLES[0].query);
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
 
   const run = async () => {
     setError(null);
+    setRunning(true);
     try {
       const res = await postJson<{ rows: Record<string, unknown>[] }>("/api/cypher", { query });
       setRows(res.rows);
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof ApiError ? `${e.message}${e.hint ? ` — ${e.hint}` : ""}` : "Query failed");
       setRows([]);
+    } finally {
+      setRunning(false);
     }
   };
 
@@ -27,18 +53,26 @@ export default function CypherPage() {
 
   return (
     <Stack gap="md">
+      <PageHeader
+        title="Cypher"
+        description="Read-only Neo4j console for power users."
+      />
       <Card>
-        <CardHeader><CardTitle>Cypher console (read-only)</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Query</CardTitle></CardHeader>
         <CardContent>
           <Stack gap="sm">
-            <Textarea value={query} onChange={(e) => setQuery(e.target.value)} rows={6} />
-            <Stack direction="row" gap="sm">
-              <Button variant="solid" onClick={run}>Run</Button>
+            <Textarea value={query} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setQuery(e.target.value)} rows={6} />
+            <Stack direction="row" gap="sm" className="flex-wrap">
+              <Button variant="solid" onClick={() => void run()} disabled={running} aria-busy={running}>
+                Run
+              </Button>
               {EXAMPLES.map((ex) => (
-                <Button key={ex} variant="outline" size="sm" onClick={() => setQuery(ex)}>Example</Button>
+                <Button key={ex.label} variant="outline" size="sm" onClick={() => setQuery(ex.query)}>
+                  {ex.label}
+                </Button>
               ))}
             </Stack>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error ? <Banner variant="error" title="Query failed" description={error} /> : null}
           </Stack>
         </CardContent>
       </Card>

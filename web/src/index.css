@@ -6,3 +6,10 @@ body,
   height: 100%;
   margin: 0;
 }
+
+/* Weave references /fonts/*.woff2 — place Artifakt files in public/fonts (see public/fonts/README.md). */
+@font-face {
+  font-family: "Artifakt Element";
+  src: local("Segoe UI"), local("Helvetica Neue"), local("Arial");
+  font-display: swap;
+}

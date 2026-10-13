@@ -3,9 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>tas-sync</title>
-    <script type="module" crossorigin src="/assets/index-Y1f-LakO.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DSL_gfWY.css">
+    <title>TAS Sync</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("tas-sync-theme");
+          if (t === "dark-gray-medium") document.documentElement.classList.add("dark");
+        } catch (e) { /* ignore */ }
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-9E2BI7ZY.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-TaOU8sBV.css">
   </head>
   <body>
     <div id="root"></div>

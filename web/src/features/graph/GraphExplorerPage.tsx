@@ -22,7 +22,9 @@ import { InteractiveNvlWrapper } from "@neo4j-nvl/react";
 import type { Node, Relationship } from "@neo4j-nvl/base";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, postJson } from "@/api/client";
+import { ApiError, api, postJson } from "@/api/client";
+import PageHeader from "@/components/PageHeader";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 type GraphPayload = { nodes: { id: string; type: string; label: string; props?: Record<string, unknown> }[]; edges: { id: string; type: string; source: string; target: string }[] };
 type Ontology = { node_types: Record<string, { category: string; color: string; lod: number }> };
@@ -44,6 +46,7 @@ function toNvl(data: GraphPayload, ontology: Ontology | null): { nodes: Node[]; 
 }
 
 export default function GraphExplorerPage() {
+  useDocumentTitle("Graph");
   const [params, setParams] = useSearchParams();
   const [graph, setGraph] = useState<GraphPayload | null>(null);
   const [ontology, setOntology] = useState<Ontology | null>(null);
@@ -64,7 +67,7 @@ export default function GraphExplorerPage() {
       setGraph(ov);
       setOntology(ont);
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof ApiError ? e.message : "Graph unavailable");
       setGraph(null);
     } finally {
       setLoading(false);
@@ -150,19 +153,30 @@ export default function GraphExplorerPage() {
     setGraph({ nodes: mergedNodes, edges: mergedEdges });
   };
 
-  if (loading) return <SkeletonItem className="h-96 w-full" />;
+  if (loading) {
+    return (
+      <Stack gap="md">
+        <PageHeader title="Graph" description="Explore the knowledge graph mirror in Neo4j." />
+        <SkeletonItem className="h-96 w-full" />
+      </Stack>
+    );
+  }
   if (error) {
     return (
-      <EmptyState
-        title="Neo4j graph unavailable"
-        description={error}
-        actions={<Button variant="solid" onClick={loadOverview}>Retry</Button>}
-      />
+      <Stack gap="md">
+        <PageHeader title="Graph" description="Explore the knowledge graph mirror in Neo4j." />
+        <EmptyState
+          title="Neo4j graph unavailable"
+          description={error}
+          actions={<Button variant="solid" onClick={loadOverview}>Retry</Button>}
+        />
+      </Stack>
     );
   }
 
   return (
     <Stack gap="md" className="h-[calc(100vh-8rem)]">
+      <PageHeader title="Graph" description="Explore the knowledge graph mirror in Neo4j." />
       <Stack direction="row" gap="sm">
         <Button variant="outline" size="sm" onClick={loadOverview}>Refresh LOD view</Button>
         <Button variant="outline" size="sm" onClick={expandSelection} disabled={!selected}>

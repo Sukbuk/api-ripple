@@ -21,3 +21,5 @@ Analyze the solution and look for potential bugs; plan to fix and improve. Produ
 @docs/plan/ implement next steps in plan @docs/tasks/todo.md — P0 Safety & correctness foundation.
 
 continue with P1 @docs/tasks/todo.md @docs/
+
+continue with p2
