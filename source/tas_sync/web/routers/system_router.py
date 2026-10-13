@@ -113,9 +113,12 @@ def put_pref(key: str, body: dict[str, Any]) -> dict[str, str]:
     return {"status": "ok"}
 
 
-@router.get("/export/{fmt}")
-def api_export(fmt: str) -> FileResponse:
-    from tas_sync.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
+@router.get("/export/{fmt}", response_model=None)
+async def api_export(fmt: str):
+    from fastapi import HTTPException
+    from fastapi.responses import JSONResponse
+
+    from tas_sync.web.jobs import enqueue_job, ensure_worker_started
 
     settings = get_settings()
     out = settings.resolved_data_dir() / "exports"
@@ -126,18 +129,17 @@ def api_export(fmt: str) -> FileResponse:
         "cypher": out / "graph.cypher",
     }
     if fmt not in paths:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=404)
-    if fmt == "graphml":
-        export_graphml(paths[fmt], settings)
-    elif fmt == "jsonld":
-        export_jsonld(paths[fmt], settings)
-    elif fmt == "turtle":
-        export_turtle(paths[fmt], settings)
-    else:
-        export_cypher(paths[fmt], settings)
-    return FileResponse(paths[fmt])
+    if paths[fmt].is_file():
+        return FileResponse(paths[fmt])
+    ensure_worker_started()
+    result = await enqueue_job("export", {"format": fmt})
+    if result.get("status") == "busy":
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "job_active", "job": result.get("job")},
+        )
+    return JSONResponse(status_code=202, content=result)
 
 
 @router.get("/favicon.ico")

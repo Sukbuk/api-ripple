@@ -472,20 +472,35 @@ def _apply_graph_metrics(builder: GraphBuilder) -> None:
         builder.entities[eid] = (etype, label, pk, props)
 
 
-def rebuild_graph(settings: Settings | None = None) -> int:
+def rebuild_graph(
+    settings: Settings | None = None,
+    *,
+    reporter: Any | None = None,
+    push_neo4j: bool | None = None,
+) -> int:
     settings = settings or get_settings()
     store = Store(settings.db_path())
     store.init_schema()
-    store.clear_graph()
+    snapshots = list(store.list_latest_snapshots())
+    total = len(snapshots)
+    if reporter:
+        reporter.phase("project", index=0, count=5, label="Projecting pages", total=total, unit="pages")
     index = store.portal_path_index()
     builder = GraphBuilder(index, sdk_member_limit=settings.sdk_member_limit)
     count = 0
-    for pk, model in store.list_latest_snapshots():
+    for pk, model in snapshots:
+        if reporter:
+            reporter.check_cancel()
         doc = PageDocument.model_validate(model)
         builder.project_document(pk, doc)
         count += 1
+        if reporter:
+            reporter.advance(1)
     builder.resolve_crossrefs()
     _wire_change_edges(builder, store)
+    if reporter:
+        reporter.phase("metrics", index=1, count=5, label="Computing PageRank", unit="step")
+        reporter.check_cancel()
     _apply_graph_metrics(builder)
 
     entity_rows = [
@@ -496,9 +511,29 @@ def rebuild_graph(settings: Settings | None = None) -> int:
         (eid, etype, src, dst, pk, props)
         for eid, (etype, src, dst, pk, props) in builder.edges.items()
     ]
-    store.bulk_load_graph(entity_rows, edge_rows)
-    store.rebuild_entity_fts()
+    if reporter:
+        reporter.phase("load", index=2, count=5, label="Loading graph", unit="step")
+        reporter.check_cancel()
+    store.replace_graph(entity_rows, edge_rows)
+    if reporter:
+        reporter.phase("index", index=3, count=5, label="Search index ready", unit="step")
+        reporter.advance(1)
     store.set_app_state("ontology_version", ONTOLOGY_VERSION)
+    do_neo4j = push_neo4j if push_neo4j is not None else settings.neo4j_auto_sync
+    if do_neo4j:
+        if reporter:
+            reporter.phase("neo4j", index=4, count=5, label="Neo4j sync", unit="step")
+        if not settings.neo4j_password:
+            if reporter:
+                reporter.log("warning", "Neo4j password not set; skipping push")
+                reporter.advance(1, message="Neo4j skipped")
+        else:
+            from tas_sync.graph.neo4j_store import push_to_neo4j
+
+            if reporter:
+                push_to_neo4j(settings, reporter=reporter)
+            else:
+                push_to_neo4j(settings)
     console.print(
         f"Graph rebuilt from {count} snapshots "
         f"({len(entity_rows)} entities, {len(edge_rows)} edges)"

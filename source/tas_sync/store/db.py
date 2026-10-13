@@ -123,6 +123,16 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
+
+CREATE TABLE IF NOT EXISTS job_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER NOT NULL,
+    ts TEXT NOT NULL,
+    level TEXT NOT NULL,
+    message TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_job_logs_job ON job_logs(job_id, id);
 """
 
 
@@ -169,6 +179,31 @@ class Store:
     def init_schema(self) -> None:
         with self.connect() as conn:
             conn.executescript(SCHEMA)
+            self._migrate_schema(conn)
+
+    def _migrate_schema(self, conn: sqlite3.Connection) -> None:
+        job_cols = {r[1] for r in conn.execute("PRAGMA table_info(jobs)")}
+        for name, typedef in (
+            ("phase_key", "TEXT"),
+            ("phase_index", "INTEGER"),
+            ("phase_count", "INTEGER"),
+            ("error_json", "TEXT"),
+            ("result_json", "TEXT"),
+        ):
+            if name not in job_cols:
+                conn.execute(f"ALTER TABLE jobs ADD COLUMN {name} {typedef}")
+
+    @staticmethod
+    def _hydrate_job_row(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        item["params"] = json.loads(item.pop("params_json"))
+        item["progress"] = json.loads(item.pop("progress_json") or "{}")
+        item["cancelled"] = bool(item.get("cancelled"))
+        err = item.pop("error_json", None)
+        res = item.pop("result_json", None)
+        item["error"] = json.loads(err) if isinstance(err, str) and err else None
+        item["result"] = json.loads(res) if isinstance(res, str) and res else None
+        return item
 
     def recover_on_startup(self) -> None:
         with self.connect() as conn:
@@ -423,6 +458,80 @@ class Store:
                 SELECT id, label, substr(props_json, 1, 8000) FROM entities
                 """
             )
+
+    def replace_graph(
+        self,
+        entities: list[tuple[str, str, str, str | None, dict[str, Any]]],
+        edges: list[tuple[str, str, str, str, str | None, dict[str, Any]]],
+    ) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            entity_first_seen = {
+                r["id"]: r["first_seen"]
+                for r in conn.execute("SELECT id, first_seen FROM entities").fetchall()
+            }
+            edge_first_seen = {
+                r["id"]: r["first_seen"] for r in conn.execute("SELECT id, first_seen FROM edges").fetchall()
+            }
+            conn.execute("DELETE FROM edges")
+            conn.execute("DELETE FROM entities")
+            conn.execute("DELETE FROM entity_fts")
+            if entities:
+                conn.executemany(
+                    """
+                    INSERT INTO entities (id, entity_type, label, page_key, props_json, first_seen, last_changed)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    [
+                        (
+                            eid,
+                            etype,
+                            label,
+                            page_key,
+                            json.dumps(props),
+                            entity_first_seen.get(eid, now),
+                            now,
+                        )
+                        for eid, etype, label, page_key, props in entities
+                    ],
+                )
+            if edges:
+                conn.executemany(
+                    """
+                    INSERT INTO edges (id, edge_type, src_id, dst_id, page_key, props_json, first_seen, last_changed)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    [
+                        (
+                            eid,
+                            etype,
+                            src,
+                            dst,
+                            page_key,
+                            json.dumps(props),
+                            edge_first_seen.get(eid, now),
+                            now,
+                        )
+                        for eid, etype, src, dst, page_key, props in edges
+                    ],
+                )
+            conn.execute(
+                """
+                INSERT INTO entity_fts (entity_id, label, body)
+                SELECT id, label, substr(props_json, 1, 8000) FROM entities
+                """
+            )
+
+    def count_pages(self) -> int:
+        with self.connect() as conn:
+            row = conn.execute("SELECT COUNT(*) AS n FROM pages").fetchone()
+            return int(row["n"]) if row else 0
+
+    def count_graph_rows(self) -> tuple[int, int]:
+        with self.connect() as conn:
+            entities = int(conn.execute("SELECT COUNT(*) AS n FROM entities").fetchone()["n"])
+            edges = int(conn.execute("SELECT COUNT(*) AS n FROM edges").fetchone()["n"])
+            return entities, edges
 
     def bulk_load_graph(
         self,
@@ -737,6 +846,11 @@ class Store:
         cancelled: bool | None = None,
         started_at: str | None = None,
         finished_at: str | None = None,
+        phase_key: str | None = None,
+        phase_index: int | None = None,
+        phase_count: int | None = None,
+        error_json: dict[str, Any] | None = None,
+        result_json: dict[str, Any] | None = None,
     ) -> None:
         sets: list[str] = []
         params: list[Any] = []
@@ -761,37 +875,81 @@ class Store:
         if finished_at is not None:
             sets.append("finished_at = ?")
             params.append(finished_at)
+        if phase_key is not None:
+            sets.append("phase_key = ?")
+            params.append(phase_key)
+        if phase_index is not None:
+            sets.append("phase_index = ?")
+            params.append(phase_index)
+        if phase_count is not None:
+            sets.append("phase_count = ?")
+            params.append(phase_count)
+        if error_json is not None:
+            sets.append("error_json = ?")
+            params.append(json.dumps(error_json))
+        if result_json is not None:
+            sets.append("result_json = ?")
+            params.append(json.dumps(result_json))
         if not sets:
             return
         params.append(job_id)
         with self.connect() as conn:
             conn.execute(f"UPDATE jobs SET {', '.join(sets)} WHERE id = ?", params)
 
+    def append_job_log(self, job_id: int, level: str, message: str) -> int:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            cur = conn.execute(
+                "INSERT INTO job_logs (job_id, ts, level, message) VALUES (?, ?, ?, ?)",
+                (job_id, now, level, message[:2000]),
+            )
+            log_id = int(cur.lastrowid)
+            conn.execute(
+                """
+                DELETE FROM job_logs WHERE job_id = ? AND id NOT IN (
+                    SELECT id FROM job_logs WHERE job_id = ? ORDER BY id DESC LIMIT 5000
+                )
+                """,
+                (job_id, job_id),
+            )
+            conn.execute(
+                "DELETE FROM job_logs WHERE ts < datetime('now', '-14 days')",
+            )
+            return log_id
+
+    def list_job_logs(self, job_id: int, after_id: int = 0, limit: int = 200) -> list[dict[str, Any]]:
+        cap = max(1, min(limit, 500))
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, job_id, ts, level, message FROM job_logs
+                WHERE job_id = ? AND id > ? ORDER BY id ASC LIMIT ?
+                """,
+                (job_id, after_id, cap),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
     def get_job(self, job_id: int) -> dict[str, Any] | None:
         with self.connect() as conn:
             row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
             if not row:
                 return None
-            item = dict(row)
-            item["params"] = json.loads(item.pop("params_json"))
-            item["progress"] = json.loads(item.pop("progress_json"))
-            item["cancelled"] = bool(item["cancelled"])
-            return item
+            return self._hydrate_job_row(row)
 
-    def list_jobs(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_jobs(self, limit: int = 50, status: str | None = None) -> list[dict[str, Any]]:
+        cap = max(1, min(limit, 100))
         with self.connect() as conn:
-            rows = conn.execute(
-                "SELECT * FROM jobs ORDER BY id DESC LIMIT ?",
-                (limit,),
-            ).fetchall()
-            out: list[dict[str, Any]] = []
-            for row in rows:
-                item = dict(row)
-                item["params"] = json.loads(item.pop("params_json"))
-                item["progress"] = json.loads(item.pop("progress_json"))
-                item["cancelled"] = bool(item["cancelled"])
-                out.append(item)
-            return out
+            if status:
+                rows = conn.execute(
+                    "SELECT * FROM jobs WHERE status = ? ORDER BY id DESC LIMIT ?",
+                    (status, cap),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM jobs ORDER BY id DESC LIMIT ?",
+                    (cap,),
+                ).fetchall()
+            return [self._hydrate_job_row(row) for row in rows]
 
     def is_job_cancelled(self, job_id: int) -> bool:
         with self.connect() as conn:
@@ -812,11 +970,7 @@ class Store:
             ).fetchone()
             if not row:
                 return None
-            item = dict(row)
-            item["params"] = json.loads(item.pop("params_json"))
-            item["progress"] = json.loads(item.pop("progress_json"))
-            item["cancelled"] = bool(item["cancelled"])
-            return item
+            return self._hydrate_job_row(row)
 
 
 def content_hash_bytes(data: bytes) -> str:

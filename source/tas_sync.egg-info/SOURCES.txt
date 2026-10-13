@@ -4,6 +4,7 @@ source/tas_sync/__init__.py
 source/tas_sync/cli.py
 source/tas_sync/config.py
 source/tas_sync/config_persist.py
+source/tas_sync/path_safety.py
 source/tas_sync/reparse.py
 source/tas_sync/run.py
 source/tas_sync.egg-info/PKG-INFO
@@ -43,6 +44,7 @@ source/tas_sync/web/__init__.py
 source/tas_sync/web/app.py
 source/tas_sync/web/jobs.py
 source/tas_sync/web/scheduler.py
+source/tas_sync/web/security.py
 source/tas_sync/web/routers/__init__.py
 source/tas_sync/web/routers/changes_router.py
 source/tas_sync/web/routers/config_router.py
@@ -55,6 +57,7 @@ source/tas_sync/web/static/index.html
 source/tas_sync/web/static/assets/CoseBilkentLayout.worker-DQV9PnDH.js
 source/tas_sync/web/static/assets/HierarchicalLayout.worker-BVFhpWk5.js
 source/tas_sync/web/static/assets/index-DSL_gfWY.css
-source/tas_sync/web/static/assets/index-NhR6iFsn.js
+source/tas_sync/web/static/assets/index-Y1f-LakO.js
+tests/test_p0_foundation.py
 tests/test_portal_and_parse.py
 tests/test_web_api.py

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from rich.console import Console
 from rich.progress import Progress
@@ -40,7 +41,12 @@ def _raw_path(settings: Settings, content_hash: str) -> Path | None:
     return path if path.exists() else None
 
 
-def reparse_all(settings: Settings | None = None, *, limit: int | None = None) -> int:
+def reparse_all(
+    settings: Settings | None = None,
+    *,
+    limit: int | None = None,
+    reporter: Any | None = None,
+) -> int:
     settings = settings or get_settings()
     store = Store(settings.db_path())
     store.init_schema()
@@ -59,37 +65,55 @@ def reparse_all(settings: Settings | None = None, *, limit: int | None = None) -
     if limit is not None:
         page_rows = page_rows[:limit]
 
+    total = len(page_rows)
+    if reporter:
+        reporter.phase("reparse", index=0, count=1, label="Reparsing pages", total=total, unit="pages")
+
     updated = 0
     failed = 0
-    with Progress() as progress:
-        task = progress.add_task("Reparsing", total=len(page_rows))
-        for row in page_rows:
-            raw = _raw_path(settings, row["content_hash"])
-            if raw is None:
-                failed += 1
+
+    def _one_row(row) -> None:
+        nonlocal updated, failed
+        if reporter:
+            reporter.check_cancel()
+        raw = _raw_path(settings, row["content_hash"])
+        if raw is None:
+            failed += 1
+            if reporter:
+                reporter.advance(1)
+            return
+        html = raw.read_bytes()
+        page = _discovered_from_row(row)
+        doc = parse_html_page(page, html)
+        key = page_key(page.source_id, page.cdn_source)
+        digest = content_hash_bytes(html)
+        previous = store.latest_snapshot(key)
+        diff_documents(page_key=key, previous=previous, current=doc)
+        store.save_snapshot(key, digest, doc.model_snapshot())
+        store.upsert_page(
+            key,
+            source_id=page.source_id,
+            cdn_source=page.cdn_source,
+            portal_url=page.portal_url,
+            display_name=page.display_name,
+            etag=row["etag"],
+            last_modified=row["last_modified"],
+            content_hash=digest,
+            content_changed=row["content_hash"] != digest,
+        )
+        updated += 1
+        if reporter:
+            reporter.advance(1)
+
+    if reporter is None:
+        with Progress() as progress:
+            task = progress.add_task("Reparsing", total=total)
+            for row in page_rows:
+                _one_row(row)
                 progress.advance(task)
-                continue
-            html = raw.read_bytes()
-            page = _discovered_from_row(row)
-            doc = parse_html_page(page, html)
-            key = page_key(page.source_id, page.cdn_source)
-            digest = content_hash_bytes(html)
-            previous = store.latest_snapshot(key)
-            diff_documents(page_key=key, previous=previous, current=doc)
-            store.save_snapshot(key, digest, doc.model_snapshot())
-            store.upsert_page(
-                key,
-                source_id=page.source_id,
-                cdn_source=page.cdn_source,
-                portal_url=page.portal_url,
-                display_name=page.display_name,
-                etag=row["etag"],
-                last_modified=row["last_modified"],
-                content_hash=digest,
-                content_changed=row["content_hash"] != digest,
-            )
-            updated += 1
-            progress.advance(task)
+    else:
+        for row in page_rows:
+            _one_row(row)
 
     console.print(f"Reparse done: updated={updated} failed={failed}")
     return 1 if failed else 0

@@ -15,8 +15,8 @@ from tas_sync.graph.neo4j_store import (
     run_cypher_read,
     shortest_path,
 )
-from tas_sync.ontology.project import rebuild_graph
 from tas_sync.store.db import Store
+from tas_sync.web.jobs import enqueue_job, ensure_worker_started
 
 router = APIRouter(prefix="/api/graph", tags=["graph"])
 
@@ -77,10 +77,16 @@ def api_path(from_id: str, to_id: str, max_hops: int = 6) -> dict[str, Any]:
     return shortest_path(from_id, to_id, max_hops=max_hops)
 
 
-@router.post("/rebuild")
-def api_graph_rebuild() -> dict[str, str]:
-    rebuild_graph()
-    return {"status": "ok"}
+@router.post("/rebuild", status_code=201)
+async def api_graph_rebuild() -> dict[str, Any]:
+    ensure_worker_started()
+    result = await enqueue_job("graph_rebuild", {})
+    if result.get("status") == "busy":
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "job_active", "job": result.get("job")},
+        )
+    return result
 
 
 @router.get("/entity/{entity_id}")

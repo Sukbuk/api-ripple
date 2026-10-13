@@ -10,15 +10,22 @@ from tas_sync.ontology.schema import EDGE_TYPES, NODE_TYPES
 from tas_sync.store.db import Store
 
 BATCH_SIZE = 500
+_cached_driver: Any = None
+_cached_driver_key: tuple[str, str, str] | None = None
 
 
 def _driver(settings: Settings):
     from neo4j import GraphDatabase
 
+    global _cached_driver, _cached_driver_key
     password = settings.neo4j_password or ""
     if not password:
         raise RuntimeError("Neo4j password not set (TAS_NEO4J_PASSWORD)")
-    return GraphDatabase.driver(settings.neo4j_uri, auth=(settings.neo4j_user, password))
+    key = (settings.neo4j_uri, settings.neo4j_user, password)
+    if _cached_driver is None or _cached_driver_key != key:
+        _cached_driver = GraphDatabase.driver(settings.neo4j_uri, auth=(settings.neo4j_user, password))
+        _cached_driver_key = key
+    return _cached_driver
 
 
 def _ensure_constraints(session: Any) -> None:
@@ -36,107 +43,155 @@ def _ensure_constraints(session: Any) -> None:
     )
 
 
-def push_to_neo4j(settings: Settings | None = None) -> dict[str, Any]:
+def push_to_neo4j(
+    settings: Settings | None = None,
+    *,
+    reporter: Any | None = None,
+    cancel_check: Any | None = None,
+) -> dict[str, Any]:
     settings = settings or get_settings()
     store = Store(settings.db_path())
+    entity_total, edge_total = store.count_graph_rows()
     generation = str(uuid.uuid4())
     nodes_written = 0
     edges_written = 0
-    with _driver(settings) as driver:
-        with driver.session(database=settings.neo4j_database) as session:
-            _ensure_constraints(session)
-            with store.connect() as conn:
-                offset = 0
-                while True:
-                    rows = conn.execute(
-                        """
-                        SELECT id, entity_type, label, page_key, props_json
-                        FROM entities ORDER BY id LIMIT ? OFFSET ?
-                        """,
-                        (BATCH_SIZE, offset),
-                    ).fetchall()
-                    if not rows:
-                        break
-                    batch = []
-                    for row in rows:
-                        label = row["entity_type"]
-                        if label not in NODE_TYPES:
-                            continue
-                        props = json.loads(row["props_json"])
-                        batch.append(
-                            {
-                                "id": row["id"],
-                                "label": label,
-                                "caption": row["label"],
-                                "page_key": row["page_key"],
-                                "props": json.dumps(props),
-                                "generation": generation,
-                            }
-                        )
-                    if batch:
-                        for entity_type in {b["label"] for b in batch}:
-                            subset = [b for b in batch if b["label"] == entity_type]
-                            session.run(
+
+    def _cancelled() -> bool:
+        return bool(cancel_check and cancel_check())
+
+    if reporter:
+        reporter.phase("connect", index=0, count=5, label="Connecting to Neo4j", unit="step")
+    driver = _driver(settings)
+    if reporter:
+        reporter.advance(1)
+        reporter.phase("constraints", index=1, count=5, label="Ensuring constraints", unit="step")
+    with driver.session(database=settings.neo4j_database) as session:
+        _ensure_constraints(session)
+        if reporter:
+            reporter.advance(1)
+            reporter.phase("nodes", index=2, count=5, label="Writing nodes", total=entity_total, unit="entities")
+        with store.connect() as conn:
+            last_id = ""
+            while True:
+                if _cancelled() and reporter:
+                    from tas_sync.web.progress import JobCancelled
+
+                    raise JobCancelled()
+                rows = conn.execute(
+                    """
+                    SELECT id, entity_type, label, page_key, props_json
+                    FROM entities WHERE id > ? ORDER BY id LIMIT ?
+                    """,
+                    (last_id, BATCH_SIZE),
+                ).fetchall()
+                if not rows:
+                    break
+                batch = []
+                for row in rows:
+                    label = row["entity_type"]
+                    if label not in NODE_TYPES:
+                        continue
+                    props = json.loads(row["props_json"])
+                    batch.append(
+                        {
+                            "id": row["id"],
+                            "label": label,
+                            "caption": row["label"],
+                            "page_key": row["page_key"],
+                            "props": json.dumps(props),
+                            "generation": generation,
+                            "pagerank": float(props.get("pagerank") or 0.0),
+                            "degree": int(props.get("degree") or 0),
+                        }
+                    )
+                if batch:
+                    for entity_type in {b["label"] for b in batch}:
+                        subset = [b for b in batch if b["label"] == entity_type]
+                        session.execute_write(
+                            lambda tx, et=entity_type, rows=subset: tx.run(
                                 f"""
                                 UNWIND $rows AS row
-                                MERGE (n:`{entity_type}` {{id: row.id}})
+                                MERGE (n:`{et}` {{id: row.id}})
                                 SET n:Entity, n.caption = row.caption, n.page_key = row.page_key,
-                                    n.props = row.props, n.sync_generation = row.generation
+                                    n.props = row.props, n.sync_generation = row.generation,
+                                    n.pagerank = row.pagerank, n.degree = row.degree
                                 """,
-                                rows=subset,
+                                rows=rows,
                             )
-                        nodes_written += len(batch)
-                    offset += BATCH_SIZE
-
-                offset = 0
-                while True:
-                    rows = conn.execute(
-                        """
-                        SELECT id, edge_type, src_id, dst_id, props_json
-                        FROM edges ORDER BY id LIMIT ? OFFSET ?
-                        """,
-                        (BATCH_SIZE, offset),
-                    ).fetchall()
-                    if not rows:
-                        break
-                    batch = []
-                    for row in rows:
-                        et = row["edge_type"]
-                        if et not in EDGE_TYPES:
-                            continue
-                        batch.append(
-                            {
-                                "id": row["id"],
-                                "type": et,
-                                "src": row["src_id"],
-                                "dst": row["dst_id"],
-                                "props": row["props_json"],
-                                "generation": generation,
-                            }
                         )
-                    if batch:
-                        for et in {b["type"] for b in batch}:
-                            subset = [b for b in batch if b["type"] == et]
-                            session.run(
+                    nodes_written += len(batch)
+                    if reporter:
+                        reporter.advance(len(batch))
+                last_id = rows[-1]["id"]
+
+        if reporter:
+            reporter.phase("edges", index=3, count=5, label="Writing edges", total=edge_total, unit="edges")
+        with store.connect() as conn:
+            last_id = ""
+            while True:
+                if _cancelled() and reporter:
+                    from tas_sync.web.progress import JobCancelled
+
+                    raise JobCancelled()
+                rows = conn.execute(
+                    """
+                    SELECT id, edge_type, src_id, dst_id, props_json
+                    FROM edges WHERE id > ? ORDER BY id LIMIT ?
+                    """,
+                    (last_id, BATCH_SIZE),
+                ).fetchall()
+                if not rows:
+                    break
+                batch = []
+                for row in rows:
+                    et = row["edge_type"]
+                    if et not in EDGE_TYPES:
+                        continue
+                    batch.append(
+                        {
+                            "id": row["id"],
+                            "type": et,
+                            "src": row["src_id"],
+                            "dst": row["dst_id"],
+                            "props": row["props_json"],
+                            "generation": generation,
+                        }
+                    )
+                if batch:
+                    for et in {b["type"] for b in batch}:
+                        subset = [b for b in batch if b["type"] == et]
+                        session.execute_write(
+                            lambda tx, edge_t=et, rows=subset: tx.run(
                                 f"""
                                 UNWIND $rows AS row
                                 MATCH (a:Entity {{id: row.src}}), (b:Entity {{id: row.dst}})
-                                MERGE (a)-[r:`{et}` {{id: row.id}}]->(b)
+                                MERGE (a)-[r:`{edge_t}` {{id: row.id}}]->(b)
                                 SET r.props = row.props, r.sync_generation = row.generation
                                 """,
-                                rows=subset,
+                                rows=rows,
                             )
-                        edges_written += len(batch)
-                    offset += BATCH_SIZE
+                        )
+                    edges_written += len(batch)
+                    if reporter:
+                        reporter.advance(len(batch))
+                last_id = rows[-1]["id"]
 
-            session.run(
-                "MATCH (n) WHERE n.sync_generation <> $gen DETACH DELETE n",
+        if reporter:
+            reporter.phase("prune", index=4, count=5, label="Pruning stale nodes", unit="step")
+        session.execute_write(
+            lambda tx: tx.run(
+                "MATCH (n:Entity) WHERE n.sync_generation <> $gen DETACH DELETE n",
                 gen=generation,
             )
-            session.run(
-                "MATCH ()-[r]->() WHERE r.sync_generation <> $gen DELETE r",
+        )
+        session.execute_write(
+            lambda tx: tx.run(
+                "MATCH (:Entity)-[r]->(:Entity) WHERE r.sync_generation <> $gen DELETE r",
                 gen=generation,
             )
+        )
+        if reporter:
+            reporter.advance(1)
     return {
         "nodes_written": nodes_written,
         "edges_written": edges_written,
@@ -264,7 +319,7 @@ def expand_neighborhood(
         rel = "<-[r]-"
     q = f"""
     UNWIND $ids AS eid
-    MATCH (n {{id: eid}})
+    MATCH (n:Entity {{id: eid}})
     OPTIONAL MATCH (n){rel}(m)
     WITH collect(DISTINCT n) + collect(DISTINCT m) AS nodes, collect(DISTINCT r) AS rels
     RETURN nodes, rels
@@ -278,9 +333,9 @@ def expand_neighborhood(
 
 def neighborhood(entity_id: str, depth: int = 1, settings: Settings | None = None) -> dict[str, Any]:
     settings = settings or get_settings()
-    depth = max(1, min(depth, 3))
+    depth = max(1, min(depth, 6))
     q = f"""
-    MATCH (n {{id: $eid}})
+    MATCH (n:Entity {{id: $eid}})
     CALL {{
       WITH n
       MATCH path = (n)-[*1..{depth}]-(m)
@@ -325,9 +380,10 @@ def shortest_path(
     settings: Settings | None = None,
 ) -> dict[str, Any]:
     settings = settings or get_settings()
+    hops = max(1, min(int(max_hops), 6))
     q = f"""
-    MATCH (a {{id: $from}}), (b {{id: $to}})
-    MATCH p = shortestPath((a)-[*..{max_hops}]-(b))
+    MATCH (a:Entity {{id: $from}}), (b:Entity {{id: $to}})
+    MATCH p = shortestPath((a)-[*..{hops}]-(b))
     RETURN p
     """
     with _driver(settings) as driver:

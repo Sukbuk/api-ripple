@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import threading
-from dataclasses import dataclass, field
-from typing import Any, AsyncIterator
+from typing import Any
 
 from tas_sync.config import get_settings
 from tas_sync.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
@@ -12,67 +10,56 @@ from tas_sync.ontology.project import rebuild_graph
 from tas_sync.reparse import reparse_all
 from tas_sync.run import run_sync
 from tas_sync.store.db import Store, utc_now_iso
+from tas_sync.web.event_bus import JobEvent, event_bus
+from tas_sync.web.progress import JobCancelled, ProgressReporter
 
 JOB_KINDS = frozenset({"sync", "reparse", "graph_rebuild", "neo4j_sync", "export"})
 
-
-class JobCancelled(Exception):
-    """Raised when a cooperative cancel is detected in a worker thread."""
-
-
-@dataclass
-class JobEvent:
-    type: str
-    job_id: int | None = None
-    payload: dict[str, Any] = field(default_factory=dict)
-
-    def to_sse(self) -> str:
-        return f"data: {json.dumps({'type': self.type, 'job_id': self.job_id, **self.payload})}\n\n"
-
-
-class EventBus:
-    def __init__(self) -> None:
-        self._subscribers: list[asyncio.Queue[JobEvent]] = []
-        self._lock = asyncio.Lock()
-
-    async def subscribe(self) -> AsyncIterator[JobEvent]:
-        queue: asyncio.Queue[JobEvent] = asyncio.Queue()
-        async with self._lock:
-            self._subscribers.append(queue)
-        try:
-            while True:
-                event = await queue.get()
-                yield event
-        finally:
-            async with self._lock:
-                if queue in self._subscribers:
-                    self._subscribers.remove(queue)
-
-    async def publish(self, event: JobEvent) -> None:
-        async with self._lock:
-            subs = list(self._subscribers)
-        for q in subs:
-            await q.put(event)
-
-    def publish_threadsafe(self, loop: asyncio.AbstractEventLoop, event: JobEvent) -> None:
-        asyncio.run_coroutine_threadsafe(self.publish(event), loop)
-
-
-event_bus = EventBus()
+_cancel_tokens: dict[int, threading.Event] = {}
 _job_lock = asyncio.Lock()
 _worker_task: asyncio.Task[None] | None = None
 _main_loop: asyncio.AbstractEventLoop | None = None
-_cancel_tokens: dict[int, threading.Event] = {}
 
 
 def _store() -> Store:
-    settings = get_settings()
-    return Store(settings.db_path())
+    return Store(get_settings().db_path())
 
 
-def _check_cancel(job_id: int, token: threading.Event, store: Store) -> None:
-    if token.is_set() or store.is_job_cancelled(job_id):
-        raise JobCancelled()
+def _error(code: str, message: str, hint: str = "", retryable: bool = True) -> dict[str, Any]:
+    return {"code": code, "message": message, "hint": hint, "retryable": retryable}
+
+
+def _finish_job(
+    store: Store,
+    loop: asyncio.AbstractEventLoop,
+    job_id: int,
+    kind: str,
+    *,
+    status: str,
+    result: dict[str, Any] | None = None,
+    error: dict[str, Any] | None = None,
+    message: str = "done",
+) -> None:
+    store.update_job(
+        job_id,
+        status=status,
+        finished_at=utc_now_iso(),
+        message=message,
+        result_json=result or {},
+        error_json=error,
+    )
+    event_name = {
+        "completed": "job_completed",
+        "partial": "job_partial",
+        "failed": "job_failed",
+        "cancelled": "job_cancelled",
+    }.get(status, "job_completed")
+    payload: dict[str, Any] = {"kind": kind}
+    if result:
+        payload["result"] = result
+    if error:
+        payload["error"] = error
+    event_bus.publish_threadsafe(loop, JobEvent(event_name, job_id, payload))
 
 
 def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
@@ -84,100 +71,128 @@ def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
     params = job["params"]
     token = threading.Event()
     _cancel_tokens[job_id] = token
+    reporter = ProgressReporter(
+        job_id=job_id,
+        store=store,
+        loop=loop,
+        bus=event_bus,
+        cancel_event=token,
+    )
     store.update_job(job_id, status="running", started_at=utc_now_iso(), message=f"Running {kind}")
-    event_bus.publish_threadsafe(loop, JobEvent("job_updated", job_id, {"status": "running", "kind": kind}))
+    event_bus.publish_threadsafe(loop, JobEvent("job_started", job_id, {"kind": kind, "status": "running"}))
+    exit_code = 0
+    result: dict[str, Any] = {}
     try:
-        _check_cancel(job_id, token, store)
+        reporter.check_cancel()
         if kind == "sync":
             sources = params.get("sources")
 
             def _progress(done: int, total: int, message: str) -> None:
+                reporter.advance(0, message=message)
                 store.update_job(
                     job_id,
-                    progress={"pages_done": done, "pages_total": total, "message": message},
-                    message=message,
+                    progress={
+                        "done": done,
+                        "total": total,
+                        "unit": "pages",
+                        "pct": round(100.0 * done / total, 1) if total else None,
+                        "message": message,
+                    },
                 )
-                _check_cancel(job_id, token, store)
 
-            code = asyncio.run(
+            exit_code = asyncio.run(
                 run_sync(
                     source_filter=sources,
                     progress_callback=_progress,
                     job_id=job_id,
+                    reporter=reporter,
                 )
             )
-            store.update_job(job_id, progress={"exit_code": code})
+            result = {"exit_code": exit_code}
         elif kind == "reparse":
             limit = params.get("limit")
-            _check_cancel(job_id, token, store)
-            code = reparse_all(limit=limit)
-            store.update_job(job_id, progress={"exit_code": code})
+            exit_code = reparse_all(limit=limit, reporter=reporter)
+            result = {"exit_code": exit_code}
         elif kind == "graph_rebuild":
-            _check_cancel(job_id, token, store)
-            code = rebuild_graph()
-            settings = get_settings()
-            if settings.neo4j_auto_sync:
-                from tas_sync.graph.neo4j_store import push_to_neo4j
-
-                _check_cancel(job_id, token, store)
-                push_to_neo4j()
-            store.update_job(job_id, progress={"exit_code": code})
+            exit_code = rebuild_graph(reporter=reporter, push_neo4j=None)
+            result = {"exit_code": exit_code}
         elif kind == "neo4j_sync":
             from tas_sync.graph.neo4j_store import push_to_neo4j
 
-            stats = push_to_neo4j()
-            store.update_job(job_id, progress=stats)
+            stats = push_to_neo4j(reporter=reporter, cancel_check=token.is_set)
+            result = stats
         elif kind == "export":
             settings = get_settings()
             fmt = params.get("format", "graphml")
+            reporter.phase("collect", index=0, count=2, label="Collecting graph", unit="step")
+            entities, edges = store.count_graph_rows()
+            reporter.advance(1, message=f"Collecting {entities} entities, {edges} edges")
+            reporter.phase("write", index=1, count=2, label="Writing export", unit="step")
             out = settings.resolved_data_dir() / "exports"
             out.mkdir(parents=True, exist_ok=True)
-            if fmt == "graphml":
-                export_graphml(out / "graph.graphml", settings)
-            elif fmt == "jsonld":
-                export_jsonld(out / "graph.jsonld", settings)
-            elif fmt == "turtle":
-                export_turtle(out / "graph.ttl", settings)
-            elif fmt == "cypher":
-                export_cypher(out / "graph.cypher", settings)
-            else:
+            path_map = {
+                "graphml": out / "graph.graphml",
+                "jsonld": out / "graph.jsonld",
+                "turtle": out / "graph.ttl",
+                "cypher": out / "graph.cypher",
+            }
+            if fmt not in path_map:
                 raise ValueError(f"Unknown export format: {fmt}")
-            store.update_job(job_id, progress={"path": str(out), "format": fmt})
+            target = path_map[fmt]
+            if fmt == "graphml":
+                export_graphml(target, settings)
+            elif fmt == "jsonld":
+                export_jsonld(target, settings)
+            elif fmt == "turtle":
+                export_turtle(target, settings)
+            elif fmt == "cypher":
+                export_cypher(target, settings)
+            reporter.advance(1, message=f"Wrote {target.name}")
+            result = {"path": str(target), "format": fmt}
         else:
             raise ValueError(f"Unknown job kind: {kind}")
-        store.update_job(job_id, status="completed", finished_at=utc_now_iso(), message="done")
-        event_bus.publish_threadsafe(loop, JobEvent("job_completed", job_id, {"kind": kind}))
+
+        reporter.publish_data_changed(_data_resources(kind))
+        if exit_code == 0:
+            _finish_job(store, loop, job_id, kind, status="completed", result=result)
+        else:
+            _finish_job(
+                store,
+                loop,
+                job_id,
+                kind,
+                status="partial",
+                result=result,
+                error=_error("job_partial", "Job finished with errors", "Review logs and retry."),
+                message="partial",
+            )
     except JobCancelled:
-        store.update_job(job_id, status="cancelled", finished_at=utc_now_iso(), message="cancelled")
-        event_bus.publish_threadsafe(loop, JobEvent("job_cancelled", job_id, {"kind": kind}))
-    except Exception as exc:  # noqa: BLE001 — job runner must record any failure
-        store.update_job(
-            job_id,
-            status="failed",
-            finished_at=utc_now_iso(),
-            message=str(exc)[:500],
-        )
-        event_bus.publish_threadsafe(
-            loop,
-            JobEvent("job_failed", job_id, {"kind": kind, "error": str(exc)[:200]}),
-        )
+        _finish_job(store, loop, job_id, kind, status="cancelled", message="cancelled")
+    except Exception as exc:  # noqa: BLE001
+        err = _error("job_failed", str(exc)[:500], hint="See job logs for details.")
+        _finish_job(store, loop, job_id, kind, status="failed", error=err, message=str(exc)[:200])
     finally:
         _cancel_tokens.pop(job_id, None)
+
+
+def _data_resources(kind: str) -> list[str]:
+    if kind == "sync":
+        return ["runs", "changes", "stats", "sources"]
+    if kind in ("graph_rebuild", "neo4j_sync", "export"):
+        return ["graph", "ontology", "health"]
+    if kind == "reparse":
+        return ["graph", "ontology"]
+    return []
 
 
 async def _run_job(job_id: int) -> None:
     loop = _main_loop or asyncio.get_running_loop()
     try:
         await asyncio.to_thread(_execute_job, job_id, loop)
-    except Exception as exc:  # noqa: BLE001 — keep worker alive
+    except Exception as exc:  # noqa: BLE001
         store = _store()
-        store.update_job(
-            job_id,
-            status="failed",
-            finished_at=utc_now_iso(),
-            message=f"worker error: {exc}"[:500],
-        )
-        await event_bus.publish(JobEvent("job_failed", job_id, {"error": str(exc)[:200]}))
+        err = _error("worker_error", str(exc)[:500])
+        _finish_job(store, loop, job_id, "unknown", status="failed", error=err)
 
 
 async def _worker_loop() -> None:
@@ -188,7 +203,7 @@ async def _worker_loop() -> None:
             if active and active["status"] == "queued":
                 async with _job_lock:
                     await _run_job(int(active["id"]))
-        except Exception:  # noqa: BLE001 — worker must survive transient DB errors
+        except Exception:  # noqa: BLE001
             pass
         await asyncio.sleep(0.5)
 

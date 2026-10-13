@@ -161,6 +161,14 @@ async def _process_page(
         if result.error or result.status_code != 200:
             stats.pages_failed += 1
             stats.errors.append(f"{page.cdn_source}: {result.error or result.status_code}")
+            snap = store.latest_snapshot(key)
+            if snap:
+                doc = PageDocument.model_validate(snap)
+                md = _render_md(store, key, doc)
+                write_note(staging_root, doc, md)
+                api_title = doc.api_title or doc.api_name
+                rel = vault_relative_path(doc).as_posix()
+                stats.moc_links.setdefault(api_title, []).append(rel)
             return True
 
     digest = content_hash_bytes(result.body)
@@ -207,6 +215,7 @@ async def run_sync(
     skip_vault_swap: bool = False,
     progress_callback: Callable[[int, int, str], None] | None = None,
     job_id: int | None = None,
+    reporter: Any | None = None,
 ) -> int:
     settings = settings or get_settings()
     from tas_sync.path_safety import ensure_path_owned
@@ -240,9 +249,29 @@ async def run_sync(
     exit_code = 1
 
     try:
+        enabled = enabled_sources(settings)
+        if reporter:
+            reporter.phase(
+                "discover",
+                index=0,
+                count=5,
+                label="Discovering sources",
+                total=max(1, len(enabled)),
+                unit="sources",
+            )
         pages, discovery_failures = await discover_sources(client, settings, source_filter)
         stats.discovery_failures = discovery_failures
         stats.pages_discovered = len(pages)
+        if reporter:
+            reporter.advance(max(0, len(enabled) - len(discovery_failures)), message="Discovery complete")
+            reporter.phase(
+                "fetch",
+                index=1,
+                count=5,
+                label="Fetching pages",
+                total=max(1, len(pages)),
+                unit="pages",
+            )
         console.print(f"Discovered {len(pages)} pages")
 
         batch_size = settings.max_concurrency * 4
@@ -273,6 +302,8 @@ async def run_sync(
                     cancelled = True
                     break
                 done += len(chunk)
+                if reporter:
+                    reporter.advance(len(chunk), message=f"Synced {done}/{len(pages)}")
                 if progress_callback:
                     progress_callback(done, len(pages), f"Synced {done}/{len(pages)}")
                 store.update_run_progress(
@@ -288,6 +319,8 @@ async def run_sync(
             slug = api_title.split()[0].lower()
             write_moc(staging, api_title, slug, render_moc_markdown(api_title, slug, links))
 
+        if reporter:
+            reporter.phase("sdk", index=2, count=5, label="SDK & OpenAPI digests", unit="step")
         tracker = SdkTracker(github_token=settings.github_token)
         releases = tracker.fetch_recent_releases()
         package_versions = tracker.fetch_package_versions()
@@ -344,6 +377,10 @@ async def run_sync(
         _copy_dashboards(settings.repo_root / "vault-templates" / "_Dashboards", staging / "_Dashboards")
         _copy_dashboards(settings.repo_root / "vault-templates" / "_Meta", staging / "_Meta")
 
+        if reporter:
+            reporter.advance(1, message="SDK digest complete")
+            reporter.phase("swap", index=3, count=5, label="Vault swap", unit="step")
+
         if discovery_failures:
             status = "failed"
         elif cancelled:
@@ -366,8 +403,12 @@ async def run_sync(
                 success_ratio=stats.success_ratio,
                 threshold=settings.success_threshold,
             )
+            if reporter:
+                reporter.advance(1, message="Vault updated")
         elif not skip_vault_swap and staging.exists() and cancelled:
             shutil.rmtree(staging, ignore_errors=True)
+        elif reporter and not may_swap:
+            reporter.log("info", "Vault swap skipped")
 
         store.finish_run(
             run_id,
@@ -391,7 +432,11 @@ async def run_sync(
         if settings.graph_rebuild_after_run and not cancelled and not discovery_failures:
             from tas_sync.ontology.project import rebuild_graph
 
-            rebuild_graph(settings)
+            if reporter:
+                reporter.phase("graph", index=4, count=5, label="Graph rebuild", unit="step")
+            rebuild_graph(settings, reporter=reporter, push_neo4j=False)
+            if reporter:
+                reporter.advance(1, message="Graph rebuilt")
         exit_code = 0 if not discovery_failures and stats.success_ratio >= settings.success_threshold else 1
         return exit_code
     except Exception as exc:

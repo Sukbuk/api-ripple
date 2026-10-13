@@ -28,7 +28,7 @@ Plan docs: `docs/plan/00-roadmap.md` (index), `01-bug-audit.md`, `02-job-progres
 - [x] UI/UX modernisation spec (weave-shadcn tokens)
 - [x] Phased roadmap
 - [x] P0 Safety & correctness foundation
-- [ ] P1 Job progress platform (backend)
+- [x] P1 Job progress platform (backend)
 - [ ] P2 Frontend foundation
 - [ ] P3 Shell + Job Tray + toasts + Overview/onboarding
 - [ ] P4 Page upgrades
@@ -49,3 +49,13 @@ Implemented per `00-roadmap.md` P0 exit criteria:
 - **Tests**: `tests/test_p0_foundation.py` + updated API tests; **11** pytest tests green.
 
 **Note**: Frontend still treats job POST as always success (F-H1) — addressed in P2/P3.
+
+## P1 review (2026-10-13)
+
+- **ProgressReporter** (`web/progress.py`): phases, throttled progress, logs, cancel checks, `data_changed` events.
+- **Schema**: `phase_*`, `error`/`result` JSON, `job_logs` table; `replace_graph()` transactional load preserving `first_seen`.
+- **SSE v2** (`web/event_bus.py`): typed `event:` lines, `id:` replay ring (500), 15s heartbeat, snapshot on connect.
+- **Jobs API**: `GET /jobs?status=`, `GET /jobs/{id}/logs?after=`, cancel → `202` / `409`; terminal statuses include `partial`.
+- **Routed long ops**: `POST /api/graph/rebuild`, `GET /api/export/{fmt}` (202 enqueue or serve cached file).
+- **Pipeline**: sync phases + emit-on-fetch-failure; reparse/neo4j/export/rebuild wired to reporter; Neo4j keyset push, `:Entity` labels, `pagerank`/`degree`, scoped prune, cached driver.
+- **Tests**: `tests/test_p1_jobs.py`; **16** pytest tests green.
