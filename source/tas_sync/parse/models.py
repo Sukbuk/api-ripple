@@ -62,6 +62,7 @@ class SdkMember(BaseModel):
 class HttpEndpoint(BaseModel):
     method: str = ""
     title: str = ""
+    description: str = ""
     resource_url: str = ""
     auth_context: str = ""
     data_format: str = ""

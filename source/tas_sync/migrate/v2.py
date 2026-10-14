@@ -49,9 +49,14 @@ def run_migration_v2(*, dry_run: bool = False) -> int:
         page_count = conn.execute("SELECT COUNT(*) AS n FROM pages").fetchone()["n"]
         snap_count = conn.execute("SELECT COUNT(*) AS n FROM snapshots").fetchone()["n"]
 
-    console.print(f"Pages: {page_count}, snapshots: {snap_count}")
+    with store.connect() as conn:
+        reg = conn.execute("SELECT COUNT(*) AS n FROM page_registry").fetchone()["n"]
+    console.print(
+        f"Pages: {page_count}, snapshots: {snap_count}, existing page_registry rows: {reg}"
+    )
     if dry_run:
         console.print("[yellow]Dry run — no backup or writes[/yellow]")
+        console.print("Would backfill page_id + documents + page_versions from latest snapshots.")
         return 0
 
     if not settings.db_path().is_file():

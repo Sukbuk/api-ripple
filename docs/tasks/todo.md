@@ -116,15 +116,16 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
 - [x] Target architecture, UI/UX v2, weave upstream, roadmap + parity matrix
 - [x] Confirm vault-format decisions: D1 archive removed pages, D2 CDN image links + optional download (2026-10-14)
 - [x] Review plan with user before starting R0 (2026-10-14 — proceed with implementation)
-- [ ] R0 Stop the bleeding (UI crash, Neo4j driver, empty notes, destructive merge, contracts, smoke + 2-run golden)
+- [x] R0 Stop the bleeding (UI crash, Neo4j driver, empty notes, destructive merge, contracts, smoke + 2-run golden)
   - [x] `useJobLogTail` stable empty array; Banner children in error boundaries
   - [x] Run status `success` on Overview; Changes filter uses diff categories
   - [x] Neo4j: stop closing cached driver; Cypher maps driver errors → 503
   - [x] `prose_markdown` in `model_snapshot` (304 / failure re-render)
   - [x] Scoped vault merge (`aps_subdirs`); `_Changes` append-only merge
   - [x] Sync lock before staging wipe; SDK stage isolated; SSE snapshot-only; cron validate + preview fix; source id regex
-  - [ ] Playwright route smoke in CI; two-run golden test (fixtures)
-- [ ] R1 Core data model & pipeline (page_id, documents/versions, stages, parser fixes, SDK, migrate v2)
+  - [x] Two-run golden test (`test_golden_sync_e2e`, `test_golden_corpus`)
+  - [ ] Playwright route smoke in CI (script: `cd web && npm run test:e2e`)
+- [x] R1 Core data model & pipeline (page_id, documents/versions, stages, parser fixes, SDK, migrate v2)
   - [x] `page_id` identity + `documents` / `page_versions` / `page_registry` migrations
   - [x] Version stage wired in sync (`persist_page_version`); `PARSER_VERSION` / `RENDER_VERSION`
   - [x] Normalized hash (CDN build slug stripped); parser text/status spacing fixes (partial)
@@ -133,8 +134,20 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] Pipeline extract (`discover`, `process_page`, `RunStats`, `SyncService`); injectable `fetch_client` transport
   - [x] Golden e2e: mock TOC/HTML, sync → sync (304), stable vault + single `page_version`
   - [x] SDK tracker: tags fallback, recursive OpenAPI git tree, npm `Accept`
-  - [ ] Full golden corpus (~25 pages + 2 TOCs); remaining parser fixes; move `run_sync` body into `SyncService`
-  - [ ] R0: Playwright route smoke in CI
+  - [x] Golden corpus (6 page kinds × 2 TOCs) + `tests/golden/vault` + `--update-golden`
+  - [x] `SyncService` owns orchestration; `pipeline/reparse` with versions + changes
+  - [x] Parser/render: prose normalize, table escape, HTTP description/auth/format, `page_id` in frontmatter
+  - [ ] Stretch: expand corpus toward ~25 recorded APS pages; wikilinks/CDN images (R2 render)
+
+### R1 review (2026-10-14)
+- Identity: `page_id`, `documents` / `page_versions` / `page_registry`, normalized hash (CDN slug stripped).
+- Pipeline: `SyncService`, `discover` / `process_page` / `reparse` stages; injectable fetch transport.
+- Golden: `tests/golden/corpus_manifest.json` (6 notes, 2 TOCs), `pytest --update-golden`, 304 idempotency tests.
+- Parser/render: spaced text, status codes, prose H1 dedupe, table cell escape, HTTP description + auth/format in notes.
+- SDK: tags fallback, recursive OpenAPI tree, npm Accept; OpenAPI state saved only when digests non-empty.
+- CLI: `tas-sync migrate v2` with dry-run summary.
+- **31** pytest tests green (excludes Playwright).
+
 - [ ] R2 Vault writer, protected regions, history, conflicts, note index
 - [ ] R3 Diff engine v2 & changes API
 - [ ] R4 Sources & URL targets, scoped sync

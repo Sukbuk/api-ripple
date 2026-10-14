@@ -9,16 +9,19 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from tas_sync.diff.engine import PageChangeSet
 from tas_sync.parse.models import PageDocument, PageKind
+from tas_sync.render.escape import escape_md_cell
 
 
 def _template_env() -> Environment:
     tpl_dir = Path(__file__).resolve().parent / "templates"
-    return Environment(
+    env = Environment(
         loader=FileSystemLoader(str(tpl_dir)),
         autoescape=select_autoescape(enabled_extensions=()),
         trim_blocks=True,
         lstrip_blocks=True,
     )
+    env.filters["esc"] = escape_md_cell
+    return env
 
 
 def _tags(doc: PageDocument) -> list[str]:
