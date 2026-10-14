@@ -5,6 +5,7 @@ import threading
 from typing import Any
 
 from tas_sync.config import get_settings
+from tas_sync.features import allowed_job_kinds
 from tas_sync.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
 from tas_sync.ontology.project import rebuild_graph
 from tas_sync.reparse import reparse_all
@@ -14,7 +15,8 @@ from tas_sync.store.db import Store, utc_now_iso
 from tas_sync.web.event_bus import JobEvent, event_bus
 from tas_sync.web.progress import JobCancelled, ProgressReporter
 
-JOB_KINDS = frozenset({"sync", "reparse", "graph_rebuild", "neo4j_sync", "export"})
+def JOB_KINDS() -> frozenset[str]:
+    return allowed_job_kinds()
 
 _cancel_tokens: dict[int, threading.Event] = {}
 _job_lock = asyncio.Lock()
@@ -228,7 +230,8 @@ def ensure_worker_started() -> None:
 
 
 async def enqueue_job(kind: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-    if kind not in JOB_KINDS:
+    kinds = JOB_KINDS()
+    if kind not in kinds:
         raise ValueError(f"Invalid job kind: {kind}")
     store = _store()
     if store.active_job():

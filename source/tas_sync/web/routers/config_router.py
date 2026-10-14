@@ -30,6 +30,9 @@ class ConfigUpdatePayload(BaseModel):
     neo4j_database: str | None = None
     neo4j_auto_sync: bool | None = None
     ui_bind_host: str | None = None
+    feature_graph: bool | None = None
+    feature_neo4j: bool | None = None
+    job_log_retention_days: int | None = Field(default=None, ge=1, le=365)
     config_dir: str | None = None
     data_dir: str | None = None
     vault_dir: str | None = None

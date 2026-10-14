@@ -9,6 +9,7 @@ export const SourcesPage = lazy(() => import("@/features/sources/SourcesPage"));
 export const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 export const VaultWorkspacePage = lazy(() => import("@/features/vault/VaultWorkspacePage"));
 
+export const LinksPage = lazy(() => import("@/features/links/LinksPage"));
 export const GraphExplorerPage = lazy(() => import("@/features/graph/GraphExplorerPage"));
 export const CypherPage = lazy(() => import("@/features/cypher/CypherPage"));
 export const OntologyPage = lazy(() => import("@/features/ontology/OntologyPage"));

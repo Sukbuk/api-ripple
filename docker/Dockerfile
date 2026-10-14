@@ -1,4 +1,15 @@
 # syntax=docker/dockerfile:1
+
+# --- Web UI (Vite → source/tas_sync/web/static) ---
+FROM node:22-bookworm-slim AS web-build
+WORKDIR /web
+COPY web/package.json web/package-lock.json /web/
+COPY web/vendor /web/vendor
+RUN npm ci
+COPY web /web
+RUN npm run build
+
+# --- Python app ---
 FROM python:3.13-slim
 
 WORKDIR /app
@@ -6,7 +17,6 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates openssl \
     && rm -rf /var/lib/apt/lists/*
 
-# Optional roots in docker/certs/ (corp SSL inspection). See docker/certs/README.md
 COPY docker/install-ca-certs.sh /tmp/install-ca-certs.sh
 COPY docker/certs/ /tmp/custom-ca/
 RUN sed -i 's/\r$//' /tmp/install-ca-certs.sh \
@@ -27,8 +37,8 @@ COPY pyproject.toml README.md /app/
 COPY config /app/config
 COPY source /app/source
 COPY vault-templates /app/vault-templates
+COPY --from=web-build /source/tas_sync/web/static /app/source/tas_sync/web/static
 
-# Offline install when docker/wheelhouse/*.whl exists (corp PyPI); else online pip with trusted-host.
 COPY docker/wheelhouse/ /wheelhouse/
 RUN if [ -f /wheelhouse/.offline-ready ]; then \
       pip install --no-index --find-links=/wheelhouse --no-cache-dir "setuptools>=68" \

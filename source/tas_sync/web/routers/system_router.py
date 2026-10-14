@@ -7,7 +7,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse, Response
 
 from tas_sync.config import enabled_sources, get_settings
-from tas_sync.graph.neo4j_store import neo4j_health
+from tas_sync.features import graph_enabled, neo4j_enabled
 from tas_sync.ontology.schema import ONTOLOGY_VERSION
 from tas_sync.store.db import Store
 from tas_sync.web.scheduler import get_schedule_state, init_scheduler
@@ -66,8 +66,29 @@ def system_health() -> dict[str, Any]:
             "enabled": schedule.enabled,
             "next_run": job.next_run_time.isoformat() if job and job.next_run_time else None,
         },
-        "neo4j": neo4j_health(),
+        "neo4j": _neo4j_health_payload(),
+        "features": {
+            "graph": graph_enabled(settings),
+            "neo4j": neo4j_enabled(settings),
+        },
         "active_job": store.active_job(),
+    }
+
+
+def _neo4j_health_payload() -> dict[str, Any]:
+    if not neo4j_enabled():
+        return {"ok": False, "disabled": True}
+    from tas_sync.graph.neo4j_store import neo4j_health
+
+    return neo4j_health()
+
+
+@router.get("/system/features")
+def system_features() -> dict[str, Any]:
+    settings = get_settings()
+    return {
+        "graph": graph_enabled(settings),
+        "neo4j": neo4j_enabled(settings),
     }
 
 
@@ -119,6 +140,8 @@ async def api_export(fmt: str):
     from fastapi import HTTPException
     from fastapi.responses import JSONResponse
 
+    if not graph_enabled():
+        raise HTTPException(status_code=404, detail="Graph plugin disabled")
     from tas_sync.web.jobs import enqueue_job, ensure_worker_started
 
     settings = get_settings()
@@ -149,9 +172,35 @@ def favicon() -> Response:
 
 
 def mount_spa(app: Any) -> None:
+    from fastapi import HTTPException
+    from fastapi.responses import HTMLResponse
     from fastapi.staticfiles import StaticFiles
 
-    if not _static.exists():
+    if getattr(app.state, "spa_mounted", False):
+        return
+    app.state.spa_mounted = True
+
+    if not _static.exists() or not (_static / "index.html").is_file():
+        @app.get("/")
+        def spa_missing() -> HTMLResponse:
+            return HTMLResponse(
+                content=(
+                    "<!DOCTYPE html><html><body style='font-family:system-ui;padding:2rem'>"
+                    "<h1>tas-sync dashboard</h1>"
+                    "<p>The web UI bundle is not installed. Build it with:</p>"
+                    "<pre>cd web &amp;&amp; npm install &amp;&amp; npm run build</pre>"
+                    "<p>Or use the Docker <code>dashboard</code> service (multi-stage image builds the UI).</p>"
+                    "</body></html>"
+                ),
+                status_code=503,
+            )
+
+        @app.get("/{full_path:path}")
+        def spa_missing_catch(full_path: str) -> HTMLResponse:
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404)
+            return spa_missing()
+
         return
     app.mount("/assets", StaticFiles(directory=_static / "assets"), name="assets")
     if (_static / "fonts").is_dir():

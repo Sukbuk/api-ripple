@@ -83,6 +83,11 @@ class Settings(BaseSettings):
 
     ui_bind_host: str = "127.0.0.1"
 
+    feature_graph: bool = True
+    feature_neo4j: bool = False
+
+    job_log_retention_days: int = 14
+
     github_token: str | None = None
 
     @classmethod

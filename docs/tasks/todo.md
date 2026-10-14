@@ -202,8 +202,15 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] Overview v2: breaking summary, vault card, conflicts tile; onboarding URL step
   - [x] Settings: Vault / Features / Editor tabs; job sheet links to run changes
   - [ ] Stretch: CodeMirror merge diff, resizable 3-pane vault, scope editor sheet, vault search/quick-open
-- [ ] R8 Explore module (graph plugin, Links view)
-- [ ] R9 Packaging, CI, Docker, docs
+- [x] R8 Explore module (graph plugin, Links view)
+  - [x] `tas_sync/plugins/graph` registers graph/ontology routers when `feature_graph` / `TAS_FEATURE_GRAPH`
+  - [x] Cypher only when `feature_neo4j`; job kinds gated; `/api/system/features`
+  - [x] Core **Links** view (`/api/links`, `/links` UI) on `note_links`
+- [x] R9 Packaging, CI, Docker, docs
+  - [x] `source/tas_sync/web/static` gitignored; multi-stage Docker builds web UI
+  - [x] `tas-sync serve` + SPA mount message when bundle missing
+  - [x] GitHub Actions: pytest, ruff, web build, OpenAPI drift, Docker build
+  - [x] Job log retention on startup; README/SPEC v2 pointer
 
 ### Review (plan stage)
 Audit found the core product broken despite P0–P5 "done": ~70% empty notes after repeat runs, scoped sync wipes other APIs, change history deleted each run, every UI route crashes (React #185), Neo4j driver closed after first call. Root process cause: no end-to-end vault test and no route-render test. v2 makes the vault contract + golden tests the first deliverable (R0/R1).

@@ -73,8 +73,12 @@ tas-sync reparse
 tas-sync graph rebuild
 ```
 
-Rebuild the web UI after frontend changes:
+Rebuild the web UI after frontend changes (output is **gitignored**; Docker builds it in the image):
 
 ```bash
 cd web && npm install && npm run build
 ```
+
+Feature flags (`config/settings.yaml` or env): `TAS_FEATURE_GRAPH`, `TAS_FEATURE_NEO4J`. When graph is off, Explore hides Graph/Ontology/exports; **Links** (wikilinks) stays on.
+
+CI: GitHub Actions runs pytest, ruff, web typecheck/test/build, OpenAPI drift check, and Docker build (see `.github/workflows/ci.yml`).

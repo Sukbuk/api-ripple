@@ -50,7 +50,8 @@ import JobTray from "@/components/JobTray";
 import SkipLink from "@/components/SkipLink";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useJobDocumentTitle } from "@/hooks/useJobDocumentTitle";
-import { ALL_NAV_ITEMS, NAV_GROUPS, navItemForPath } from "@/layout/navConfig";
+import { useFeatures } from "@/hooks/useFeatures";
+import { ALL_NAV_ITEMS, navGroupsForFeatures, navItemForPath } from "@/layout/navConfig";
 import { registerJobToastNavigation } from "@/jobs/jobToastBridge";
 import { useJobAction } from "@/jobs/useJobAction";
 import { resetOnboardingDismissed } from "@/features/overview/SetupChecklist";
@@ -73,6 +74,8 @@ export default function AppShell() {
   const graphJob = useJobAction("graph_rebuild");
   const neoJob = useJobAction("neo4j_sync");
 
+  const features = useFeatures();
+  const navGroups = useMemo(() => navGroupsForFeatures(features), [features]);
   const currentNav = navItemForPath(location.pathname);
   useJobDocumentTitle(currentNav?.label);
 
@@ -135,7 +138,7 @@ export default function AppShell() {
 
   const renderNav = (onNavigate?: () => void) => (
     <>
-      {NAV_GROUPS.map((group) => (
+      {navGroups.map((group) => (
         <SidebarGroup key={group.id} label={group.label}>
           {group.items.map((item) => {
             const Icon = item.icon;

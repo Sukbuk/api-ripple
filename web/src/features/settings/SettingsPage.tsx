@@ -2,6 +2,7 @@ import {
   Button,
   FormControl,
   Input,
+  Switch,
   Stack,
   Tabs,
   TabsContent,
@@ -38,6 +39,8 @@ export default function SettingsPage() {
     neo4j_uri: "",
     neo4j_user: "",
     neo4j_database: "",
+    feature_graph: true,
+    feature_neo4j: false,
   });
   const [editorPrefs, setEditorPrefs] = useState({ wrap: true, fontSize: 14, autosave: true });
   const [neoTest, setNeoTest] = useState<string | null>(null);
@@ -53,6 +56,8 @@ export default function SettingsPage() {
       neo4j_uri: String(s.neo4j_uri ?? ""),
       neo4j_user: String(s.neo4j_user ?? ""),
       neo4j_database: String(s.neo4j_database ?? ""),
+      feature_graph: Boolean(s.feature_graph ?? true),
+      feature_neo4j: Boolean(s.feature_neo4j ?? false),
     });
   }, [data]);
 
@@ -149,9 +154,24 @@ export default function SettingsPage() {
             </Stack>
           </TabsContent>
           <TabsContent value="features">
-            <Stack gap="md" className="pt-4 text-sm text-[var(--foreground-muted)]">
-              <p>Graph explorer, Cypher, and Neo4j export remain under Explore. Feature flags per plugin ship in R8.</p>
-              <p>Use Maintenance to rebuild the graph or publish to Neo4j when those services are enabled.</p>
+            <Stack gap="md" className="pt-4">
+              <FormControl label="Knowledge graph (SQLite projection)" helperText="Explore → Graph, Ontology, exports">
+                <Switch
+                  checked={form.feature_graph}
+                  onCheckedChange={(v: boolean) => setForm({ ...form, feature_graph: v })}
+                />
+              </FormControl>
+              <FormControl label="Neo4j + Cypher console" helperText="Requires Neo4j service and password">
+                <Switch
+                  checked={form.feature_neo4j}
+                  onCheckedChange={(v: boolean) => setForm({ ...form, feature_neo4j: v })}
+                  disabled={!form.feature_graph}
+                />
+              </FormControl>
+              <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
+                Restart the dashboard after changing feature flags. Links view stays available without the graph plugin.
+              </Typography>
+              <Button variant="solid" onClick={() => void save()}>Save</Button>
             </Stack>
           </TabsContent>
           <TabsContent value="editor">

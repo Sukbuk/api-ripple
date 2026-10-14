@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 const routes = [
   "/",
   "/vault",
+  "/links",
   "/graph",
   "/cypher",
   "/ontology",

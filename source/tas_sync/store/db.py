@@ -1480,6 +1480,30 @@ class Store:
                 (note_path, title, kind, mtime),
             )
 
+    def list_note_links(self, note_path: str, *, direction: str = "out", limit: int = 100) -> list[str]:
+        cap = max(1, min(limit, 500))
+        with self.connect() as conn:
+            if direction == "in":
+                rows = conn.execute(
+                    "SELECT src FROM note_links WHERE dst = ? ORDER BY src LIMIT ?",
+                    (note_path, cap),
+                ).fetchall()
+                return [r["src"] for r in rows]
+            rows = conn.execute(
+                "SELECT dst FROM note_links WHERE src = ? ORDER BY dst LIMIT ?",
+                (note_path, cap),
+            ).fetchall()
+            return [r["dst"] for r in rows]
+
+    def list_link_edges(self, limit: int = 500) -> list[dict[str, str]]:
+        cap = max(1, min(limit, 5000))
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT src, dst FROM note_links ORDER BY src, dst LIMIT ?",
+                (cap,),
+            ).fetchall()
+        return [{"src": r["src"], "dst": r["dst"]} for r in rows]
+
     def replace_note_links(self, src: str, destinations: list[str]) -> None:
         with self.connect() as conn:
             conn.execute("DELETE FROM note_links WHERE src = ?", (src,))

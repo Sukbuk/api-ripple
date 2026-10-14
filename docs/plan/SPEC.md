@@ -37,6 +37,10 @@ Environment prefix: `TAS_` (see `source/tas_sync/config.py`).
 - GitHub releases for APS SDK repos
 - Content digests of files in `autodesk-platform-services/aps-sdk-openapi`
 
+## v2 plan
+
+Authoritative v2 architecture and roadmap: `docs/plan/v2/` (supersedes `docs/plan/00–03` for IA, vault contract, and packaging). Legacy P0–P5 notes remain for history.
+
 ## Deployment
 
 Docker image with `supercronic` runs `tas-sync run` weekly (see `docker/`).

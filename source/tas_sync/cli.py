@@ -125,8 +125,15 @@ def serve_cmd(
     port: int = typer.Option(8765),
 ) -> None:
     """Start the local dashboard and API."""
+    from pathlib import Path
+
     settings = get_settings()
     bind = host if host is not None else settings.ui_bind_host
+    static_index = Path(__file__).resolve().parent / "web" / "static" / "index.html"
+    if not static_index.is_file():
+        console.print(
+            "[yellow]Web UI bundle missing[/yellow] — run: [bold]cd web && npm install && npm run build[/bold]"
+        )
     uvicorn.run("tas_sync.web.app:app", host=bind, port=port, reload=False)
 
 

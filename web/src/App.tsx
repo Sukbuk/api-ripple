@@ -10,6 +10,7 @@ import {
   ChangesPage,
   CypherPage,
   GraphExplorerPage,
+  LinksPage,
   JobsPage,
   OntologyPage,
   OverviewPage,
@@ -43,6 +44,7 @@ export default function App() {
                   <Route element={<AppShell />}>
                     <Route index element={<OverviewPage />} />
                     <Route path="vault/*" element={<VaultWorkspacePage />} />
+                    <Route path="links" element={<LinksPage />} />
                     <Route path="graph" element={<GraphExplorerPage />} />
                     <Route path="cypher" element={<CypherPage />} />
                     <Route path="ontology" element={<OntologyPage />} />
