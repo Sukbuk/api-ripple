@@ -130,7 +130,11 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] Normalized hash (CDN build slug stripped); parser text/status spacing fixes (partial)
   - [x] `tas-sync migrate v2` backfill from snapshots; vault contract doc `15-vault-contract-v2.md`
   - [x] Golden scaffold + idempotent version test (`test_golden_sync.py`)
-  - [ ] Full golden corpus (~25 pages + 2 TOCs); `pipeline/` stages + `SyncService`; remaining parser/SDK fixes
+  - [x] Pipeline extract (`discover`, `process_page`, `RunStats`, `SyncService`); injectable `fetch_client` transport
+  - [x] Golden e2e: mock TOC/HTML, sync → sync (304), stable vault + single `page_version`
+  - [x] SDK tracker: tags fallback, recursive OpenAPI git tree, npm `Accept`
+  - [ ] Full golden corpus (~25 pages + 2 TOCs); remaining parser fixes; move `run_sync` body into `SyncService`
+  - [ ] R0: Playwright route smoke in CI
 - [ ] R2 Vault writer, protected regions, history, conflicts, note index
 - [ ] R3 Diff engine v2 & changes API
 - [ ] R4 Sources & URL targets, scoped sync

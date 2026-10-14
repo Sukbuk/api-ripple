@@ -45,16 +45,21 @@ class FetchClient:
         max_concurrency: int,
         requests_per_second: float,
         max_retries: int,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._max_retries = max_retries
         self._semaphore = asyncio.Semaphore(max_concurrency)
         self._limiter = RateLimiter(requests_per_second)
-        self._client = httpx.AsyncClient(
-            http2=True,
-            timeout=httpx.Timeout(60.0, connect=30.0),
-            headers={"User-Agent": user_agent},
-            follow_redirects=True,
-        )
+        client_kwargs: dict[str, Any] = {
+            "timeout": httpx.Timeout(60.0, connect=30.0),
+            "headers": {"User-Agent": user_agent},
+            "follow_redirects": True,
+        }
+        if transport is not None:
+            client_kwargs["transport"] = transport
+        else:
+            client_kwargs["http2"] = True
+        self._client = httpx.AsyncClient(**client_kwargs)
 
     async def aclose(self) -> None:
         await self._client.aclose()
