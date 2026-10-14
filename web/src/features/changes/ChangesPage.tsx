@@ -138,9 +138,14 @@ export default function ChangesPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All types</SelectItem>
-              <SelectItem value="added">Added</SelectItem>
-              <SelectItem value="modified">Modified</SelectItem>
-              <SelectItem value="removed">Removed</SelectItem>
+              <SelectItem value="page">Page</SelectItem>
+              <SelectItem value="endpoint">Endpoint</SelectItem>
+              <SelectItem value="status">Status code</SelectItem>
+              <SelectItem value="scope">Scope</SelectItem>
+              <SelectItem value="param">Parameter</SelectItem>
+              <SelectItem value="body">Body</SelectItem>
+              <SelectItem value="sample">Sample</SelectItem>
+              <SelectItem value="prose">Prose</SelectItem>
             </SelectContent>
           </Select>
           <Select value={runId || "all"} onValueChange={(v: string) => setFilter("run_id", v === "all" ? "" : v)}>

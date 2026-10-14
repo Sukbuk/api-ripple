@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from tas_sync.web.scheduler import (
@@ -40,6 +40,21 @@ def api_get_schedule() -> dict[str, Any]:
     }
 
 
+def _validate_schedule(state: ScheduleState) -> None:
+    from apscheduler.triggers.cron import CronTrigger
+    from apscheduler.triggers.interval import IntervalTrigger
+
+    if state.mode == "cron":
+        try:
+            CronTrigger.from_crontab(state.cron)
+        except Exception as exc:  # noqa: BLE001 — surface invalid cron to client
+            raise HTTPException(status_code=400, detail=f"Invalid cron expression: {exc}") from exc
+    else:
+        if state.interval_minutes < 1:
+            raise HTTPException(status_code=400, detail="interval_minutes must be at least 1")
+        IntervalTrigger(minutes=state.interval_minutes)
+
+
 @router.put("")
 def api_put_schedule(payload: SchedulePayload) -> dict[str, Any]:
     state = ScheduleState(
@@ -48,6 +63,7 @@ def api_put_schedule(payload: SchedulePayload) -> dict[str, Any]:
         cron=payload.cron,
         enabled=payload.enabled,
     )
+    _validate_schedule(state)
     return apply_schedule(state)
 
 
@@ -57,4 +73,11 @@ def api_schedule_preview(
     cron: str | None = None,
     interval_minutes: int = 60,
 ) -> dict[str, Any]:
+    if mode == "cron" and cron:
+        try:
+            from apscheduler.triggers.cron import CronTrigger
+
+            CronTrigger.from_crontab(cron)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=400, detail=f"Invalid cron expression: {exc}") from exc
     return preview_schedule(cron=cron, mode=mode, interval_minutes=interval_minutes)

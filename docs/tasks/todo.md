@@ -115,8 +115,15 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
 - [x] Second-opinion audit (backend vs real data, UI runtime, weave-shadcn, Alexandrie reference)
 - [x] Target architecture, UI/UX v2, weave upstream, roadmap + parity matrix
 - [x] Confirm vault-format decisions: D1 archive removed pages, D2 CDN image links + optional download (2026-10-14)
-- [ ] Review plan with user before starting R0
+- [x] Review plan with user before starting R0 (2026-10-14 — proceed with implementation)
 - [ ] R0 Stop the bleeding (UI crash, Neo4j driver, empty notes, destructive merge, contracts, smoke + 2-run golden)
+  - [x] `useJobLogTail` stable empty array; Banner children in error boundaries
+  - [x] Run status `success` on Overview; Changes filter uses diff categories
+  - [x] Neo4j: stop closing cached driver; Cypher maps driver errors → 503
+  - [x] `prose_markdown` in `model_snapshot` (304 / failure re-render)
+  - [x] Scoped vault merge (`aps_subdirs`); `_Changes` append-only merge
+  - [x] Sync lock before staging wipe; SDK stage isolated; SSE snapshot-only; cron validate + preview fix; source id regex
+  - [ ] Playwright route smoke in CI; two-run golden test (fixtures)
 - [ ] R1 Core data model & pipeline (page_id, documents/versions, stages, parser fixes, SDK, migrate v2)
 - [ ] R2 Vault writer, protected regions, history, conflicts, note index
 - [ ] R3 Diff engine v2 & changes API

@@ -13,7 +13,7 @@ from tas_sync.store.db import Store
 
 router = APIRouter(prefix="/api/sources", tags=["sources"])
 
-_SOURCE_ID_RE = re.compile(r"^[a-z0-9_]+$")
+_SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
 
 class SourceCreate(BaseModel):
@@ -29,7 +29,7 @@ class SourcePatch(BaseModel):
 
 def _validate_source_id(source_id: str) -> None:
     if not _SOURCE_ID_RE.match(source_id):
-        raise HTTPException(status_code=400, detail="id must match ^[a-z0-9_]+$")
+        raise HTTPException(status_code=400, detail="id must match ^[a-z0-9][a-z0-9._-]*$")
 
 
 @router.get("")

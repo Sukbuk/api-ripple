@@ -96,8 +96,9 @@ export default function OverviewPage() {
   const runs = (data?.runs as RunRow[]) ?? [];
   const byApi = (data?.by_api as { source_id: string; n: number }[]) ?? [];
   const rebuildNeeded = Boolean(data?.rebuild_needed);
-  const hasCompletedSync = runs.some((r) => r.status === "completed");
-  const lastSuccess = runs.find((r) => r.status === "completed");
+  const isSuccessfulRun = (status: string) => status === "success" || status === "completed";
+  const hasCompletedSync = runs.some((r) => isSuccessfulRun(r.status));
+  const lastSuccess = runs.find((r) => isSuccessfulRun(r.status));
   const lastRun = runs[0];
   const vaultDir = health?.vault_dir as string | undefined;
   const neo = health?.neo4j as { ok?: boolean } | undefined;

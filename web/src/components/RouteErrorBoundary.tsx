@@ -21,7 +21,12 @@ export default class RouteErrorBoundary extends Component<Props, State> {
       return (
         <Stack gap="md" className="max-w-lg p-4">
           <Typography variant="heading" as="h1">Page error</Typography>
-          <Banner variant="error" title="This page crashed" description={this.state.error.message} />
+          <Banner variant="error">
+            <Stack gap="xs">
+              <Typography variant="heading" as="p">This page crashed</Typography>
+              <Typography variant="body">{this.state.error.message}</Typography>
+            </Stack>
+          </Banner>
           <Button variant="outline" onClick={() => this.setState({ error: null })}>Try again</Button>
           <Button variant="ghost" asChild>
             <Link to="/">Back to Overview</Link>

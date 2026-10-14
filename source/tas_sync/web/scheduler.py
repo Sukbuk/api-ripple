@@ -111,20 +111,24 @@ def preview_schedule(cron: str | None = None, mode: str = "cron", interval_minut
     times: list[str] = []
     if mode == "cron" and cron:
         trigger = CronTrigger.from_crontab(cron)
-        ref = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)
+        prev = None
         for _ in range(5):
-            ref = trigger.get_next_fire_time(None, ref)
-            if ref is None:
+            nxt = trigger.get_next_fire_time(prev, now)
+            if nxt is None:
                 break
-            times.append(ref.isoformat())
+            times.append(nxt.isoformat())
+            prev = nxt
         return {"mode": mode, "cron": cron, "description": f"Cron: {cron}", "next_runs": times}
     trigger = IntervalTrigger(minutes=max(1, interval_minutes))
-    ref = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    prev = None
     for _ in range(5):
-        ref = trigger.get_next_fire_time(None, ref)
-        if ref is None:
+        nxt = trigger.get_next_fire_time(prev, now)
+        if nxt is None:
             break
-        times.append(ref.isoformat())
+        times.append(nxt.isoformat())
+        prev = nxt
     return {
         "mode": "interval",
         "interval_minutes": interval_minutes,

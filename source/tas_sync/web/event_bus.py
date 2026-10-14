@@ -42,6 +42,8 @@ class EventBus:
         return event
 
     def replay_after(self, last_id: int) -> list[str]:
+        if last_id < 0:
+            return []
         return [line for eid, line in self._ring if eid > last_id]
 
     def snapshot_sse(self, job: dict[str, Any] | None) -> str:

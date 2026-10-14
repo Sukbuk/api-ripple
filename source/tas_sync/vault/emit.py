@@ -60,14 +60,51 @@ def write_moc(staging_root: Path, api_title: str, api_slug: str, content: str) -
     return path
 
 
-def merge_managed_vault(staging_dir: Path, vault_dir: Path) -> None:
-    """Copy tool-managed folders into the vault without touching user-owned root files."""
+def _merge_tree_files(src_root: Path, dest_root: Path) -> None:
+    """Copy files from src into dest, preserving existing siblings (append-only merge)."""
+    dest_root.mkdir(parents=True, exist_ok=True)
+    for path in src_root.rglob("*"):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(src_root)
+        dest = dest_root / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, dest)
+
+
+def merge_managed_vault(
+    staging_dir: Path,
+    vault_dir: Path,
+    *,
+    aps_subdirs: set[str] | None = None,
+) -> None:
+    """Copy tool-managed folders into the vault without touching user-owned root files.
+
+    When ``aps_subdirs`` is set (scoped sync), only those top-level folders under ``APS/``
+    are replaced; other API trees are left intact. ``_Changes`` is always merged
+    file-by-file so prior digests are never deleted.
+    """
     vault_dir.mkdir(parents=True, exist_ok=True)
     for name in MANAGED_VAULT_TOPLEVEL:
         src = staging_dir / name
         if not src.is_dir():
             continue
         dest = vault_dir / name
+        if name == "_Changes":
+            _merge_tree_files(src, dest)
+            continue
+        if name == "APS":
+            if aps_subdirs:
+                dest.mkdir(parents=True, exist_ok=True)
+                for sub in aps_subdirs:
+                    src_sub = src / sub
+                    if not src_sub.is_dir():
+                        continue
+                    dest_sub = dest / sub
+                    if dest_sub.exists():
+                        shutil.rmtree(dest_sub)
+                    shutil.copytree(src_sub, dest_sub)
+                continue
         if dest.exists():
             shutil.rmtree(dest)
         shutil.copytree(src, dest)
@@ -79,12 +116,13 @@ def atomic_swap_staging(
     *,
     success_ratio: float,
     threshold: float,
+    aps_subdirs: set[str] | None = None,
 ) -> None:
     if success_ratio < threshold:
         raise RuntimeError(
             f"Success ratio {success_ratio:.2%} below threshold {threshold:.2%}; vault not updated"
         )
-    merge_managed_vault(staging_dir, vault_dir)
+    merge_managed_vault(staging_dir, vault_dir, aps_subdirs=aps_subdirs)
     from tas_sync.path_safety import ensure_path_owned
 
     ensure_path_owned(vault_dir)

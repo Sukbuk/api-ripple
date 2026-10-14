@@ -1,4 +1,4 @@
-import { Banner, Button, SkeletonItem, Stack } from "@adsk/weave-shadcn";
+import { Banner, Button, SkeletonItem, Stack, Typography } from "@adsk/weave-shadcn";
 import type { ReactNode } from "react";
 import { ApiError } from "@/api/client";
 
@@ -44,7 +44,12 @@ export default function StateBoundary({
     const { title, description } = errorMessage(error);
     return (
       <Stack gap="sm">
-        <Banner variant="error" title={title} description={description} />
+        <Banner variant="error">
+          <Stack gap="xs">
+            <Typography variant="heading" as="p">{title}</Typography>
+            <Typography variant="body">{description}</Typography>
+          </Stack>
+        </Banner>
         {onRetry ? (
           <Button variant="outline" size="sm" onClick={onRetry}>Retry</Button>
         ) : null}

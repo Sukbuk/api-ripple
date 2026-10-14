@@ -205,14 +205,14 @@ def neo4j_health(settings: Settings | None = None) -> dict[str, Any]:
     if not settings.neo4j_password:
         return {"ok": False, "error": "password_not_configured"}
     try:
-        with _driver(settings) as driver:
-            with driver.session(database=settings.neo4j_database) as session:
-                row = session.run("RETURN 1 AS n").single()
-                count = session.run("MATCH (n) RETURN count(n) AS c").single()
-                return {
-                    "ok": bool(row and row["n"] == 1),
-                    "nodes": int(count["c"]) if count else 0,
-                }
+        driver = _driver(settings)
+        with driver.session(database=settings.neo4j_database) as session:
+            row = session.run("RETURN 1 AS n").single()
+            count = session.run("MATCH (n) RETURN count(n) AS c").single()
+            return {
+                "ok": bool(row and row["n"] == 1),
+                "nodes": int(count["c"]) if count else 0,
+            }
     except Exception as exc:  # noqa: BLE001 — health probe
         return {"ok": False, "error": str(exc)[:200]}
 
@@ -239,9 +239,9 @@ def run_cypher_read(
             rows.append(dict(record))
         return rows
 
-    with _driver(settings) as driver:
-        with driver.session(database=settings.neo4j_database) as session:
-            records = session.execute_read(_read)
+    driver = _driver(settings)
+    with driver.session(database=settings.neo4j_database) as session:
+        records = session.execute_read(_read)
     return {"rows": records, "truncated": len(records) >= cap}
 
 
@@ -271,9 +271,9 @@ def graph_overview(
     WITH ns, collect(DISTINCT r) AS rels
     RETURN ns AS nodes, rels[..{edge_cap}] AS rels
     """
-    with _driver(settings) as driver:
-        with driver.session(database=settings.neo4j_database) as session:
-            rec = session.run(q).single()
+    driver = _driver(settings)
+    with driver.session(database=settings.neo4j_database) as session:
+        rec = session.run(q).single()
     nodes_out = []
     edges_out = []
     if rec:
@@ -325,9 +325,9 @@ def expand_neighborhood(
     RETURN nodes, rels
     LIMIT {int(limit)}
     """
-    with _driver(settings) as driver:
-        with driver.session(database=settings.neo4j_database) as session:
-            rec = session.run(q, ids=entity_ids).single()
+    driver = _driver(settings)
+    with driver.session(database=settings.neo4j_database) as session:
+        rec = session.run(q, ids=entity_ids).single()
     return _pack_graph_record(rec)
 
 
@@ -343,9 +343,9 @@ def neighborhood(entity_id: str, depth: int = 1, settings: Settings | None = Non
     }}
     RETURN collect(DISTINCT ns) AS node_lists, collect(DISTINCT rs) AS rel_lists
     """
-    with _driver(settings) as driver:
-        with driver.session(database=settings.neo4j_database) as session:
-            rec = session.run(q, eid=entity_id).single()
+    driver = _driver(settings)
+    with driver.session(database=settings.neo4j_database) as session:
+        rec = session.run(q, eid=entity_id).single()
     nodes: dict[str, dict[str, Any]] = {}
     edges: list[dict[str, Any]] = []
     if rec:
@@ -386,9 +386,9 @@ def shortest_path(
     MATCH p = shortestPath((a)-[*..{hops}]-(b))
     RETURN p
     """
-    with _driver(settings) as driver:
-        with driver.session(database=settings.neo4j_database) as session:
-            rec = session.run(q, **{"from": from_id, "to": to_id}).single()
+    driver = _driver(settings)
+    with driver.session(database=settings.neo4j_database) as session:
+        rec = session.run(q, **{"from": from_id, "to": to_id}).single()
     if not rec or not rec["p"]:
         return {"nodes": [], "edges": []}
     path = rec["p"]
@@ -420,9 +420,9 @@ def meta_graph(settings: Settings | None = None) -> dict[str, Any]:
     WITH lbl WHERE lbl <> 'Entity'
     RETURN lbl AS type, count(*) AS count
     """
-    with _driver(settings) as driver:
-        with driver.session(database=settings.neo4j_database) as session:
-            rows = list(session.run(q))
+    driver = _driver(settings)
+    with driver.session(database=settings.neo4j_database) as session:
+        rows = list(session.run(q))
     nodes = [{"id": f"type:{r['type']}", "type": "OntologyType", "label": r["type"], "count": r["count"]} for r in rows]
     edges = []
     for et, spec in EDGE_TYPES.items():

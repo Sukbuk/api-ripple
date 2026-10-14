@@ -13,10 +13,12 @@ export function useLastTerminalJob() {
   return useSyncExternalStore(subscribeJobEvents, () => getJobEventsState().lastTerminalJob);
 }
 
+const EMPTY_LOG_TAIL: string[] = [];
+
 export function useJobLogTail(jobId: number | undefined): string[] {
   return useSyncExternalStore(subscribeJobEvents, () => {
     const tail = getJobEventsState().logTail;
-    if (!jobId || tail.jobId !== jobId) return [];
+    if (!jobId || tail.jobId !== jobId) return EMPTY_LOG_TAIL;
     return tail.lines;
   });
 }

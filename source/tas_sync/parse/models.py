@@ -101,5 +101,6 @@ class PageDocument(BaseModel):
         return value
 
     def model_snapshot(self) -> dict[str, Any]:
-        data = self.model_dump(mode="json", exclude={"prose_html", "prose_markdown"})
+        # prose_markdown must be stored so 304 / fetch-failure paths can re-render notes.
+        data = self.model_dump(mode="json", exclude={"prose_html"})
         return data

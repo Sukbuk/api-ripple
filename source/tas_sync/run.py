@@ -28,6 +28,7 @@ from tas_sync.sdk.tracker import (
 from tas_sync.sync_lock import release_sync_lock, try_acquire_sync_lock
 from tas_sync.store.db import Store, content_hash_bytes, page_key, write_raw_snapshot
 from tas_sync.vault.emit import (
+    _sanitize_segment,
     atomic_swap_staging,
     ensure_dashboard_templates,
     note_path,
@@ -226,10 +227,6 @@ async def run_sync(
     ensure_path_owned(settings.resolved_staging_dir())
     ensure_path_owned(settings.resolved_vault_dir())
     settings.resolved_data_dir().mkdir(parents=True, exist_ok=True)
-    staging = settings.resolved_staging_dir()
-    if staging.exists():
-        shutil.rmtree(staging)
-    staging.mkdir(parents=True)
 
     store = Store(settings.db_path())
     store.init_schema()
@@ -237,6 +234,11 @@ async def run_sync(
     if not acquired:
         console.print(f"[red]Cannot start sync: {lock_msg}[/red]")
         return 2
+
+    staging = settings.resolved_staging_dir()
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
     run_id = store.start_run()
     if job_id is not None:
         store.update_job(job_id, run_id=run_id)
@@ -329,19 +331,28 @@ async def run_sync(
 
         if reporter:
             reporter.phase("sdk", index=2, count=5, label="SDK & OpenAPI digests", unit="step")
-        tracker = SdkTracker(github_token=settings.github_token)
-        releases = tracker.fetch_recent_releases()
-        package_versions = tracker.fetch_package_versions()
-        openapi_state_path = settings.resolved_data_dir() / "openapi_digests.json"
-        prev_openapi = load_openapi_state(openapi_state_path)
-        current_openapi = fetch_openapi_file_digests(tracker)
-        openapi_changes = tracker.summarize_openapi_changes(prev_openapi, current_openapi)
-        save_openapi_state(openapi_state_path, current_openapi)
         sdk_summary: dict[str, Any] = {
-            "releases": releases,
-            "package_versions": package_versions,
-            "openapi_changes": openapi_changes,
+            "releases": [],
+            "package_versions": [],
+            "openapi_changes": [],
         }
+        try:
+            tracker = SdkTracker(github_token=settings.github_token)
+            sdk_summary["releases"] = tracker.fetch_recent_releases()
+            sdk_summary["package_versions"] = tracker.fetch_package_versions()
+            openapi_state_path = settings.resolved_data_dir() / "openapi_digests.json"
+            prev_openapi = load_openapi_state(openapi_state_path)
+            current_openapi = fetch_openapi_file_digests(tracker)
+            sdk_summary["openapi_changes"] = tracker.summarize_openapi_changes(
+                prev_openapi, current_openapi
+            )
+            save_openapi_state(openapi_state_path, current_openapi)
+        except Exception as exc:  # noqa: BLE001 — SDK digest must not fail the sync run
+            msg = str(exc)[:200]
+            stats.errors.append(f"sdk_digest: {msg}")
+            console.print(f"[yellow]SDK digest skipped: {msg}[/yellow]")
+            if reporter:
+                reporter.log("warning", f"SDK digest skipped: {msg}")
 
         today = date.today()
         digest_md = render_digest_markdown(today, run_id, stats.page_changes, sdk_summary)
@@ -405,11 +416,20 @@ async def run_sync(
             and stats.pages_discovered > 0
         )
         if may_swap:
+            aps_subdirs: set[str] | None = None
+            if source_filter:
+                enabled_by_id = {s.id: s for s in enabled_sources(settings)}
+                aps_subdirs = {
+                    _sanitize_segment(enabled_by_id[sid].title)
+                    for sid in source_filter
+                    if sid in enabled_by_id
+                }
             atomic_swap_staging(
                 staging,
                 settings.resolved_vault_dir(),
                 success_ratio=stats.success_ratio,
                 threshold=settings.success_threshold,
+                aps_subdirs=aps_subdirs,
             )
             if reporter:
                 reporter.advance(1, message="Vault updated")
