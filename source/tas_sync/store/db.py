@@ -1252,6 +1252,137 @@ class Store:
                 ).fetchone()
             return dict(row) if row else None
 
+    def get_vault_manifest(self, note_path: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT note_path, page_id, owner, generated_sha, written_at FROM vault_manifest WHERE note_path = ?",
+                (note_path,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def get_vault_manifest_by_page_id(self, page_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT note_path, page_id, owner, generated_sha, written_at
+                FROM vault_manifest WHERE page_id = ? ORDER BY written_at DESC LIMIT 1
+                """,
+                (page_id,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def upsert_vault_manifest(
+        self,
+        note_path: str,
+        *,
+        page_id: str | None,
+        owner: str,
+        generated_sha: str | None,
+    ) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO vault_manifest (note_path, page_id, owner, generated_sha, written_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(note_path) DO UPDATE SET
+                    page_id = excluded.page_id,
+                    owner = excluded.owner,
+                    generated_sha = excluded.generated_sha,
+                    written_at = excluded.written_at
+                """,
+                (note_path, page_id, owner, generated_sha, now),
+            )
+
+    def delete_vault_manifest(self, note_path: str) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM vault_manifest WHERE note_path = ?", (note_path,))
+
+    def list_tool_manifest_rows(
+        self, scope_source_ids: set[str] | None
+    ) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            if scope_source_ids:
+                placeholders = ",".join("?" for _ in scope_source_ids)
+                rows = conn.execute(
+                    f"""
+                    SELECT m.note_path, m.page_id, m.owner, m.generated_sha, m.written_at
+                    FROM vault_manifest m
+                    INNER JOIN page_registry r ON r.page_id = m.page_id
+                    WHERE m.owner = 'tool' AND r.source_id IN ({placeholders})
+                    """,
+                    tuple(scope_source_ids),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT note_path, page_id, owner, generated_sha, written_at FROM vault_manifest WHERE owner = 'tool'"
+                ).fetchall()
+            return [dict(r) for r in rows]
+
+    def record_vault_conflict(
+        self,
+        note_path: str,
+        *,
+        page_id: str | None,
+        saved_path: str,
+    ) -> int:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO vault_conflicts (note_path, page_id, detected_at, saved_path, resolved)
+                VALUES (?, ?, ?, ?, 0)
+                """,
+                (note_path, page_id, now, saved_path),
+            )
+            return int(cur.lastrowid)
+
+    def update_page_registry_status(self, page_id: str, status: str) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            conn.execute(
+                "UPDATE page_registry SET status = ?, updated_at = ? WHERE page_id = ?",
+                (status, now, page_id),
+            )
+
+    def upsert_note_index(
+        self,
+        note_path: str,
+        *,
+        title: str,
+        kind: str,
+        mtime: float,
+    ) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO note_index (note_path, title, kind, mtime)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(note_path) DO UPDATE SET
+                    title = excluded.title,
+                    kind = excluded.kind,
+                    mtime = excluded.mtime
+                """,
+                (note_path, title, kind, mtime),
+            )
+
+    def replace_note_links(self, src: str, destinations: list[str]) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM note_links WHERE src = ?", (src,))
+            for dst in destinations:
+                conn.execute(
+                    "INSERT OR IGNORE INTO note_links (src, dst) VALUES (?, ?)",
+                    (src, dst),
+                )
+
+    def upsert_note_fts(self, note_path: str, title: str, body: str) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM note_fts WHERE note_path = ?", (note_path,))
+            conn.execute(
+                "INSERT INTO note_fts (note_path, title, body) VALUES (?, ?, ?)",
+                (note_path, title, body),
+            )
+
 
 def content_hash_bytes(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()

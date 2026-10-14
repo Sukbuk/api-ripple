@@ -3,8 +3,13 @@ from __future__ import annotations
 import re
 import shutil
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from tas_sync.parse.models import PageDocument, PageKind
+
+if TYPE_CHECKING:
+    from tas_sync.store.db import Store
+    from tas_sync.vault.writer import VaultPlan
 
 # Tool-owned vault subtrees; user notes and `.obsidian/` at vault root are preserved (B-M8).
 MANAGED_VAULT_TOPLEVEL = ("APS", "_Changes", "_Dashboards", "_Meta")
@@ -117,16 +122,42 @@ def atomic_swap_staging(
     success_ratio: float,
     threshold: float,
     aps_subdirs: set[str] | None = None,
-) -> None:
+    store: "Store | None" = None,
+    run_id: int | None = None,
+    seen_page_ids: set[str] | None = None,
+    discovery_complete: bool = False,
+    scope_source_ids: set[str] | None = None,
+    plan_only: bool = False,
+) -> "VaultPlan | None":
+    from tas_sync.vault.writer import VaultPlan, apply_staging_to_vault
+
     if success_ratio < threshold:
         raise RuntimeError(
             f"Success ratio {success_ratio:.2%} below threshold {threshold:.2%}; vault not updated"
         )
-    merge_managed_vault(staging_dir, vault_dir, aps_subdirs=aps_subdirs)
+    if store is not None:
+        plan = apply_staging_to_vault(
+            staging_dir,
+            vault_dir,
+            store,
+            seen_page_ids=seen_page_ids or set(),
+            discovery_complete=discovery_complete,
+            scope_source_ids=scope_source_ids,
+            aps_subdirs=aps_subdirs,
+            run_id=run_id,
+            plan_only=plan_only,
+        )
+        if plan_only:
+            return plan
+    else:
+        merge_managed_vault(staging_dir, vault_dir, aps_subdirs=aps_subdirs)
+        plan = None
     from tas_sync.path_safety import ensure_path_owned
 
     ensure_path_owned(vault_dir)
-    shutil.rmtree(staging_dir, ignore_errors=True)
+    if not plan_only:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+    return plan
 
 
 def ensure_dashboard_templates(vault_or_staging: Path) -> None:

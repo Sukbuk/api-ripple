@@ -148,7 +148,20 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
 - CLI: `tas-sync migrate v2` with dry-run summary.
 - **31** pytest tests green (excludes Playwright).
 
-- [ ] R2 Vault writer, protected regions, history, conflicts, note index
+### R2 review (2026-10-14)
+- Vault apply replaces scoped `rmtree` for `APS/` with per-file manifest writes (`os.replace`).
+- Protected regions on apply; user region preserved; generated drift → `_Meta/Conflicts/` + `vault_conflicts` row.
+- Archive to `_Archive/APS/…` when full discovery complete and page missing from run.
+- **46** pytest tests green (excludes Playwright).
+
+- [x] R2 Vault writer, protected regions, history, conflicts, note index
+  - [x] Migration `003_vault_writer.sql` (manifest, conflicts, note_index/fts/links)
+  - [x] `vault/regions.py` protected markers + frontmatter merge + drift SHA
+  - [x] `vault/writer.py` VaultPlan/apply (atomic writes, archive, move, skip user-owned)
+  - [x] Sync wires manifest apply via `atomic_swap_staging` + `synced_page_ids`
+  - [x] `vault/indexer.py` + Store upserts for FTS/links
+  - [x] `tests/test_r2_vault_writer.py` (R2 exit scenarios)
+  - [ ] File watcher (`watchfiles`) for out-of-band edits; CLI `--plan` preview
 - [ ] R3 Diff engine v2 & changes API
 - [ ] R4 Sources & URL targets, scoped sync
 - [ ] R5 weave-shadcn 1.1.0 (parallel)

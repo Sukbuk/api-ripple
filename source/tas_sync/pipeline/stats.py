@@ -16,6 +16,7 @@ class RunStats:
     errors: list[str] = field(default_factory=list)
     page_changes: list[PageChangeSet] = field(default_factory=list)
     moc_links: dict[str, list[str]] = field(default_factory=dict)
+    synced_page_ids: set[str] = field(default_factory=set)
 
     @property
     def success_ratio(self) -> float:

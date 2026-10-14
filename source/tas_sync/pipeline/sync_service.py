@@ -267,12 +267,25 @@ class SyncService:
                     aps_subdirs = from_sync or aps_folder_names_for_source_filter(
                         settings, source_filter
                     )
+                scope_ids: set[str] | None = None
+                if source_filter:
+                    scope_ids = {s.id for s in enabled if s.id in source_filter}
+                discovery_complete = (
+                    not discovery_failures
+                    and source_filter is None
+                    and stats.pages_failed == 0
+                )
                 atomic_swap_staging(
                     staging,
                     settings.resolved_vault_dir(),
                     success_ratio=stats.success_ratio,
                     threshold=settings.success_threshold,
                     aps_subdirs=aps_subdirs,
+                    store=store,
+                    run_id=run_id,
+                    seen_page_ids=set(stats.synced_page_ids),
+                    discovery_complete=discovery_complete,
+                    scope_source_ids=scope_ids,
                 )
                 if reporter:
                     reporter.advance(1, message="Vault updated")

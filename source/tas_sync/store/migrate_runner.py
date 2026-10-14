@@ -10,6 +10,7 @@ MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 # version -> sql filename
 MIGRATION_FILES: dict[int, str] = {
     2: "002_v2_documents.sql",
+    3: "003_vault_writer.sql",
 }
 
 

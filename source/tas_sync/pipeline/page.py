@@ -98,6 +98,7 @@ async def process_page(
             )
             api_title = doc.api_title or doc.api_name
             stats.moc_links.setdefault(api_title, []).append(rel)
+            stats.synced_page_ids.add(pid)
         return True
 
     if result.error or result.status_code != 200:
@@ -129,6 +130,7 @@ async def process_page(
                 )
                 api_title = doc.api_title or doc.api_name
                 stats.moc_links.setdefault(api_title, []).append(rel)
+                stats.synced_page_ids.add(pid)
             return True
 
     digest = content_hash_bytes(result.body)
@@ -177,4 +179,5 @@ async def process_page(
     api_title = doc.api_title or doc.api_name
     stats.moc_links.setdefault(api_title, []).append(rel)
     stats.pages_ok += 1
+    stats.synced_page_ids.add(pid)
     return True
