@@ -106,3 +106,26 @@ Implemented per `00-roadmap.md` P0 exit criteria:
 - **B-M16**: Extended semantic diff (scopes, auth_context, normalized content hash) — larger change; track separately.
 - **B-M9**: Raw HTML / snapshot retention policy beyond job_log pruning (14d already in `append_job_log`).
 - **B-M12**: SDK tracker resilience — partial via source id validation; OpenAPI fetch retries not expanded.
+
+## v2 overhaul plan (2026-10-14)
+
+Plan docs: `docs/plan/v2/` (README index, 10 second opinion, 11 architecture, 12 UI/UX, 13 weave-shadcn upstream, 14 roadmap).
+Decisions: protected-region editing · APS URL sync at any granularity · graph kept but optional · fix weave-shadcn upstream.
+
+- [x] Second-opinion audit (backend vs real data, UI runtime, weave-shadcn, Alexandrie reference)
+- [x] Target architecture, UI/UX v2, weave upstream, roadmap + parity matrix
+- [x] Confirm vault-format decisions: D1 archive removed pages, D2 CDN image links + optional download (2026-10-14)
+- [ ] Review plan with user before starting R0
+- [ ] R0 Stop the bleeding (UI crash, Neo4j driver, empty notes, destructive merge, contracts, smoke + 2-run golden)
+- [ ] R1 Core data model & pipeline (page_id, documents/versions, stages, parser fixes, SDK, migrate v2)
+- [ ] R2 Vault writer, protected regions, history, conflicts, note index
+- [ ] R3 Diff engine v2 & changes API
+- [ ] R4 Sources & URL targets, scoped sync
+- [ ] R5 weave-shadcn 1.1.0 (parallel)
+- [ ] R6 Frontend foundation v2 (typed client, zustand, lazy routes, adapters)
+- [ ] R7 Feature UI (Changes+diff, Vault workspace, Sources+URL, Overview, Settings)
+- [ ] R8 Explore module (graph plugin, Links view)
+- [ ] R9 Packaging, CI, Docker, docs
+
+### Review (plan stage)
+Audit found the core product broken despite P0–P5 "done": ~70% empty notes after repeat runs, scoped sync wipes other APIs, change history deleted each run, every UI route crashes (React #185), Neo4j driver closed after first call. Root process cause: no end-to-end vault test and no route-render test. v2 makes the vault contract + golden tests the first deliverable (R0/R1).

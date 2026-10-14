@@ -34,3 +34,4 @@ docker/certs/*.pem
 docker/certs/*.cer
 docker/wheelhouse/*.whl
 docker/wheelhouse/.offline-ready
+docs/reference/

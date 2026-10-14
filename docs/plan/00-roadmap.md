@@ -1,6 +1,6 @@
 # 00 — Plan Index & Phased Roadmap
 
-Date: 2026-10-12 · Status: **proposed — awaiting review** (no code changed).
+Date: 2026-10-12 · Status: P0–P5 implemented. **Superseded by [v2/](v2/README.md) (2026-10-14)** — see [v2/10-second-opinion.md](v2/10-second-opinion.md) for defects found after P5.
 
 ## Documents
 | Doc | Purpose |
