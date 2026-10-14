@@ -17,7 +17,9 @@ from tas_sync.fetch.client import FetchClient
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 graph_app = typer.Typer(no_args_is_help=True, add_completion=False)
+migrate_app = typer.Typer(no_args_is_help=True, add_completion=False)
 app.add_typer(graph_app, name="graph")
+app.add_typer(migrate_app, name="migrate")
 console = Console()
 
 
@@ -60,6 +62,16 @@ def run_cmd(
     """Discover, fetch, parse, diff, and emit the Obsidian vault."""
     code = asyncio.run(run_sync(source_filter=source, skip_vault_swap=skip_vault_swap))
     raise typer.Exit(code)
+
+
+@migrate_app.command("v2")
+def migrate_v2_cmd(
+    dry_run: bool = typer.Option(False, help="Report counts only; do not backup or write"),
+) -> None:
+    """Backfill page_id, documents, and page_versions from existing snapshots."""
+    from tas_sync.migrate.v2 import run_migration_v2
+
+    raise typer.Exit(run_migration_v2(dry_run=dry_run))
 
 
 @app.command("reparse")

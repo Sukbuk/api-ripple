@@ -75,6 +75,7 @@ class HttpEndpoint(BaseModel):
 
 
 class PageDocument(BaseModel):
+    page_id: str = ""
     source_id: str
     api_name: str = ""
     api_title: str = ""

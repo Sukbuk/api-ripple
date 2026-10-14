@@ -9,6 +9,7 @@ Date: 2026-10-14 · Status: **proposed — awaiting review (plans only, no code 
 | [12-ui-ux-spec.md](12-ui-ux-spec.md) | New IA; Vault workspace (tree/tabs/editor/preview/inspector), Changes timeline + diff viewer, Add-from-URL sync, frontend architecture & adapters, quality gates |
 | [13-weave-shadcn-upstream.md](13-weave-shadcn-upstream.md) | Upstream fixes for weave-shadcn 1.1.0 and how tas-sync consumes it |
 | [14-roadmap.md](14-roadmap.md) | Phases R0–R9 with exit criteria, feature-parity matrix, verification strategy, open decisions, risks |
+| [15-vault-contract-v2.md](15-vault-contract-v2.md) | Vault contract v2 summary (golden-test reference) |
 
 ## Decisions (confirmed 2026-10-14)
 1. **Editing model:** protected regions — generated section tool-owned (read-only in the UI), user section + user frontmatter preserved; user-owned files never touched by sync.

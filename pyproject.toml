@@ -39,7 +39,7 @@ build-backend = "setuptools.build_meta"
 where = ["source"]
 
 [tool.setuptools.package-data]
-tas_sync = ["render/templates/*.j2", "web/static/**/*"]
+tas_sync = ["render/templates/*.j2", "web/static/**/*", "store/migrations/*.sql"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -125,6 +125,12 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] Sync lock before staging wipe; SDK stage isolated; SSE snapshot-only; cron validate + preview fix; source id regex
   - [ ] Playwright route smoke in CI; two-run golden test (fixtures)
 - [ ] R1 Core data model & pipeline (page_id, documents/versions, stages, parser fixes, SDK, migrate v2)
+  - [x] `page_id` identity + `documents` / `page_versions` / `page_registry` migrations
+  - [x] Version stage wired in sync (`persist_page_version`); `PARSER_VERSION` / `RENDER_VERSION`
+  - [x] Normalized hash (CDN build slug stripped); parser text/status spacing fixes (partial)
+  - [x] `tas-sync migrate v2` backfill from snapshots; vault contract doc `15-vault-contract-v2.md`
+  - [x] Golden scaffold + idempotent version test (`test_golden_sync.py`)
+  - [ ] Full golden corpus (~25 pages + 2 TOCs); `pipeline/` stages + `SyncService`; remaining parser/SDK fixes
 - [ ] R2 Vault writer, protected regions, history, conflicts, note index
 - [ ] R3 Diff engine v2 & changes API
 - [ ] R4 Sources & URL targets, scoped sync

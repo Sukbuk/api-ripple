@@ -203,6 +203,9 @@ class Store:
         with self.connect() as conn:
             conn.executescript(SCHEMA)
             self._migrate_schema(conn)
+            from tas_sync.store.migrate_runner import apply_sql_migrations
+
+            apply_sql_migrations(conn)
 
     def _migrate_schema(self, conn: sqlite3.Connection) -> None:
         job_cols = {r[1] for r in conn.execute("PRAGMA table_info(jobs)")}
@@ -269,6 +272,7 @@ class Store:
         last_modified: str | None,
         content_hash: str,
         content_changed: bool,
+        page_id: str | None = None,
     ) -> None:
         now = utc_now_iso()
         with self.connect() as conn:
@@ -288,8 +292,9 @@ class Store:
                 """
                 INSERT INTO pages (
                     page_key, source_id, cdn_source, portal_url, display_name,
-                    etag, last_modified, content_hash, first_seen, last_changed, last_fetched
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    etag, last_modified, content_hash, first_seen, last_changed, last_fetched,
+                    page_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(page_key) DO UPDATE SET
                     source_id=excluded.source_id,
                     cdn_source=excluded.cdn_source,
@@ -299,7 +304,8 @@ class Store:
                     last_modified=excluded.last_modified,
                     content_hash=excluded.content_hash,
                     last_fetched=excluded.last_fetched,
-                    last_changed=excluded.last_changed
+                    last_changed=excluded.last_changed,
+                    page_id=COALESCE(excluded.page_id, pages.page_id)
                 """,
                 (
                     key,
@@ -313,6 +319,7 @@ class Store:
                     first_seen,
                     last_changed,
                     now,
+                    page_id,
                 ),
             )
 
@@ -1113,6 +1120,137 @@ class Store:
             if not row:
                 return None
             return self._hydrate_job_row(row)
+
+    def record_page_version(
+        self,
+        *,
+        page_id: str,
+        page_key: str,
+        source_id: str,
+        content_hash: str,
+        parser_version: str,
+        model_json: dict[str, Any],
+        normalized_hash: str,
+        run_id: int,
+        markdown: str,
+        render_version: str,
+        note_path: str | None,
+        kind: str,
+    ) -> int | None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            reg = conn.execute(
+                "SELECT current_version_id FROM page_registry WHERE page_id = ?",
+                (page_id,),
+            ).fetchone()
+            current_norm: str | None = None
+            if reg and reg["current_version_id"]:
+                row = conn.execute(
+                    "SELECT normalized_hash FROM page_versions WHERE id = ?",
+                    (reg["current_version_id"],),
+                ).fetchone()
+                if row:
+                    current_norm = row["normalized_hash"]
+
+            if current_norm == normalized_hash:
+                conn.execute(
+                    """
+                    UPDATE page_registry
+                    SET last_seen_run = ?, updated_at = ?, page_key = ?, note_path = COALESCE(?, note_path)
+                    WHERE page_id = ?
+                    """,
+                    (run_id, now, page_key, note_path, page_id),
+                )
+                return None
+
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO documents (
+                    content_hash, parser_version, model_json, normalized_hash, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (content_hash, parser_version, json.dumps(model_json), normalized_hash, now),
+            )
+
+            ver_row = conn.execute(
+                "SELECT COALESCE(MAX(version_no), 0) AS n FROM page_versions WHERE page_id = ?",
+                (page_id,),
+            ).fetchone()
+            version_no = int(ver_row["n"]) + 1
+            cur = conn.execute(
+                """
+                INSERT INTO page_versions (
+                    page_id, version_no, content_hash, normalized_hash, run_id,
+                    created_at, markdown, render_version
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    page_id,
+                    version_no,
+                    content_hash,
+                    normalized_hash,
+                    run_id,
+                    now,
+                    markdown,
+                    render_version,
+                ),
+            )
+            version_id = int(cur.lastrowid)
+
+            if reg is None:
+                conn.execute(
+                    """
+                    INSERT INTO page_registry (
+                        page_id, page_key, source_id, note_path, kind, status,
+                        current_version_id, first_seen_run, last_seen_run, last_changed_run, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        page_id,
+                        page_key,
+                        source_id,
+                        note_path,
+                        kind,
+                        version_id,
+                        run_id,
+                        run_id,
+                        run_id,
+                        now,
+                    ),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE page_registry SET
+                        page_key = ?, note_path = COALESCE(?, note_path), kind = ?,
+                        current_version_id = ?, last_seen_run = ?, last_changed_run = ?, updated_at = ?
+                    WHERE page_id = ?
+                    """,
+                    (page_key, note_path, kind, version_id, run_id, run_id, now, page_id),
+                )
+
+            conn.execute("UPDATE pages SET page_id = ? WHERE page_key = ?", (page_id, page_key))
+            return version_id
+
+    def get_page_version(self, page_id: str, version_no: int | None = None) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            if version_no is None:
+                reg = conn.execute(
+                    "SELECT current_version_id FROM page_registry WHERE page_id = ?",
+                    (page_id,),
+                ).fetchone()
+                if not reg or not reg["current_version_id"]:
+                    return None
+                row = conn.execute(
+                    "SELECT * FROM page_versions WHERE id = ?",
+                    (reg["current_version_id"],),
+                ).fetchone()
+            else:
+                row = conn.execute(
+                    "SELECT * FROM page_versions WHERE page_id = ? AND version_no = ?",
+                    (page_id, version_no),
+                ).fetchone()
+            return dict(row) if row else None
 
 
 def content_hash_bytes(data: bytes) -> str:

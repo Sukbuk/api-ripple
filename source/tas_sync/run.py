@@ -15,6 +15,8 @@ from rich.progress import Progress
 from tas_sync.config import Settings, enabled_sources, get_settings, load_sources
 from tas_sync.diff.engine import PageChangeSet, diff_documents
 from tas_sync.discovery.toc import DiscoveredPage, discover_from_toc_json
+from tas_sync.identity.page_id import compute_page_id
+from tas_sync.pipeline.version import persist_page_version
 from tas_sync.fetch.client import FetchClient, fetch_json
 from tas_sync.parse.html_parser import parse_html_page
 from tas_sync.parse.models import PageDocument
@@ -128,6 +130,7 @@ async def _process_page(
         return False
     stats.pages_total += 1
     key = page_key(page.source_id, page.cdn_source)
+    pid = compute_page_id(page)
     existing = store.get_page(key)
     url = f"{sf_page_base}/{page.cdn_source}"
 
@@ -147,10 +150,21 @@ async def _process_page(
         snap = store.latest_snapshot(key)
         if snap:
             doc = PageDocument.model_validate(snap)
+            doc.page_id = pid
             md = _render_md(store, key, doc)
-            write_note(staging_root, doc, md)
-            api_title = doc.api_title or doc.api_name
             rel = vault_relative_path(doc).as_posix()
+            write_note(staging_root, doc, md)
+            persist_page_version(
+                store,
+                page_id=pid,
+                page_key=key,
+                source_id=page.source_id,
+                doc=doc,
+                run_id=run_id,
+                markdown=md,
+                note_path=rel,
+            )
+            api_title = doc.api_title or doc.api_name
             stats.moc_links.setdefault(api_title, []).append(rel)
         return True
 
@@ -167,16 +181,28 @@ async def _process_page(
             snap = store.latest_snapshot(key)
             if snap:
                 doc = PageDocument.model_validate(snap)
+                doc.page_id = pid
                 md = _render_md(store, key, doc)
-                write_note(staging_root, doc, md)
-                api_title = doc.api_title or doc.api_name
                 rel = vault_relative_path(doc).as_posix()
+                write_note(staging_root, doc, md)
+                persist_page_version(
+                    store,
+                    page_id=pid,
+                    page_key=key,
+                    source_id=page.source_id,
+                    doc=doc,
+                    run_id=run_id,
+                    markdown=md,
+                    note_path=rel,
+                )
+                api_title = doc.api_title or doc.api_name
                 stats.moc_links.setdefault(api_title, []).append(rel)
             return True
 
     digest = content_hash_bytes(result.body)
     write_raw_snapshot(settings.raw_html_dir(), digest, result.body)
     doc = parse_html_page(page, result.body)
+    doc.page_id = pid
     previous = store.latest_snapshot(key)
     change_set = diff_documents(page_key=key, previous=previous, current=doc)
     if change_set.items:
@@ -199,13 +225,24 @@ async def _process_page(
         last_modified=result.last_modified,
         content_hash=digest,
         content_changed=not existing or existing["content_hash"] != digest,
+        page_id=pid,
     )
     store.save_snapshot(key, digest, doc.model_snapshot())
 
     md = _render_md(store, key, doc)
-    write_note(staging_root, doc, md)
-    api_title = doc.api_title or doc.api_name
     rel = vault_relative_path(doc).as_posix()
+    write_note(staging_root, doc, md)
+    persist_page_version(
+        store,
+        page_id=pid,
+        page_key=key,
+        source_id=page.source_id,
+        doc=doc,
+        run_id=run_id,
+        markdown=md,
+        note_path=rel,
+    )
+    api_title = doc.api_title or doc.api_name
     stats.moc_links.setdefault(api_title, []).append(rel)
     stats.pages_ok += 1
     return True
