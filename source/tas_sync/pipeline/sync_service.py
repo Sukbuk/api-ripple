@@ -30,6 +30,7 @@ from tas_sync.vault.emit import (
     ensure_dashboard_templates,
     write_moc,
 )
+from tas_sync.sources.scope import SourceScope
 from tas_sync.vault.scope import aps_folder_names_for_source_filter
 
 console = Console()
@@ -51,6 +52,7 @@ class SyncService:
         *,
         settings: Settings | None = None,
         source_filter: list[str] | None = None,
+        sync_scope: SourceScope | None = None,
         skip_vault_swap: bool = False,
         progress_callback: Callable[[int, int, str], None] | None = None,
         job_id: int | None = None,
@@ -76,7 +78,10 @@ class SyncService:
         if staging.exists():
             shutil.rmtree(staging)
         staging.mkdir(parents=True)
-        run_id = store.start_run()
+        scope_json = sync_scope.to_json() if sync_scope else None
+        if source_filter and not scope_json:
+            scope_json = {"source_ids": source_filter}
+        run_id = store.start_run(kind="sync", scope_json=scope_json)
         if job_id is not None:
             store.update_job(job_id, run_id=run_id)
         sf = load_sources(settings)
@@ -106,7 +111,9 @@ class SyncService:
                     total=max(1, len(enabled)),
                     unit="sources",
                 )
-            pages, discovery_failures = await discover_sources(client, settings, source_filter)
+            pages, discovery_failures = await discover_sources(
+                client, settings, source_filter, sync_scope=sync_scope
+            )
             stats.discovery_failures = discovery_failures
             stats.pages_discovered = len(pages)
             if reporter:

@@ -376,11 +376,19 @@ class Store:
                 return None
             return json.loads(row["model_json"])
 
-    def start_run(self) -> int:
+    def start_run(
+        self,
+        *,
+        kind: str = "sync",
+        scope_json: dict[str, Any] | None = None,
+    ) -> int:
         with self.connect() as conn:
             cur = conn.execute(
-                "INSERT INTO runs (started_at, status) VALUES (?, ?)",
-                (utc_now_iso(), "running"),
+                """
+                INSERT INTO runs (started_at, status, kind, scope_json)
+                VALUES (?, ?, ?, ?)
+                """,
+                (utc_now_iso(), "running", kind, json.dumps(scope_json) if scope_json else None),
             )
             return int(cur.lastrowid)
 
@@ -696,7 +704,83 @@ class Store:
                 "SELECT * FROM runs ORDER BY id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            raw = item.pop("scope_json", None)
+            item["scope"] = json.loads(raw) if raw else None
+            out.append(item)
+        return out
+
+    def get_run(self, run_id: int) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+            if not row:
+                return None
+            item = dict(row)
+            raw = item.pop("scope_json", None)
+            item["scope"] = json.loads(raw) if raw else None
+            return item
+
+    def list_page_versions(self, page_id: str, limit: int = 50) -> list[dict[str, Any]]:
+        cap = max(1, min(limit, 200))
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, page_id, version_no, content_hash, normalized_hash, run_id, created_at, render_version
+                FROM page_versions
+                WHERE page_id = ?
+                ORDER BY version_no DESC
+                LIMIT ?
+                """,
+                (page_id, cap),
+            ).fetchall()
             return [dict(r) for r in rows]
+
+    def summarize_changes(
+        self,
+        *,
+        from_run_id: int | None = None,
+        to_run_id: int | None = None,
+    ) -> dict[str, Any]:
+        clauses = ["1=1"]
+        params: list[Any] = []
+        if from_run_id is not None:
+            clauses.append("c.run_id >= ?")
+            params.append(from_run_id)
+        if to_run_id is not None:
+            clauses.append("c.run_id <= ?")
+            params.append(to_run_id)
+        where = " AND ".join(clauses)
+        with self.connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT c.change_type AS category, c.detail_json
+                FROM changes c
+                WHERE {where}
+                """,
+                params,
+            ).fetchall()
+        by_category: dict[str, int] = {}
+        by_severity: dict[str, int] = {}
+        total = 0
+        for row in rows:
+            total += 1
+            cat = row["category"] or "unknown"
+            by_category[cat] = by_category.get(cat, 0) + 1
+            try:
+                detail = json.loads(row["detail_json"])
+                sev = detail.get("severity") or "docs"
+            except json.JSONDecodeError:
+                sev = "docs"
+            by_severity[sev] = by_severity.get(sev, 0) + 1
+        return {
+            "total": total,
+            "by_category": by_category,
+            "by_severity": by_severity,
+            "from_run_id": from_run_id,
+            "to_run_id": to_run_id,
+        }
 
     def get_entity(self, eid: str) -> dict[str, Any] | None:
         with self.connect() as conn:

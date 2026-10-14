@@ -20,11 +20,13 @@ class SourceCreate(BaseModel):
     id: str
     title: str
     enabled: bool = True
+    scope: dict[str, Any] | None = None
 
 
 class SourcePatch(BaseModel):
     title: str | None = None
     enabled: bool | None = None
+    scope: dict[str, Any] | None = None
 
 
 def _validate_source_id(source_id: str) -> None:
@@ -35,7 +37,10 @@ def _validate_source_id(source_id: str) -> None:
 @router.get("")
 def list_sources() -> list[dict[str, Any]]:
     sf = load_sources()
-    return [{"id": s.id, "title": s.title, "enabled": s.enabled} for s in sf.sources]
+    return [
+        {"id": s.id, "title": s.title, "enabled": s.enabled, "scope": s.scope}
+        for s in sf.sources
+    ]
 
 
 @router.post("")
@@ -44,7 +49,9 @@ def create_source(body: SourceCreate) -> dict[str, str]:
     sf = load_sources()
     if any(s.id == body.id for s in sf.sources):
         raise HTTPException(status_code=409, detail="Source id already exists")
-    sf.sources.append(SourceConfig(id=body.id, title=body.title, enabled=body.enabled))
+    sf.sources.append(
+        SourceConfig(id=body.id, title=body.title, enabled=body.enabled, scope=body.scope)
+    )
     save_sources(sf)
     clear_settings_cache()
     return {"status": "created", "id": body.id}
@@ -61,6 +68,8 @@ def patch_source(source_id: str, body: SourcePatch) -> dict[str, str]:
         src.title = body.title
     if body.enabled is not None:
         src.enabled = body.enabled
+    if body.scope is not None:
+        src.scope = body.scope
     save_sources(sf)
     clear_settings_cache()
     return {"status": "ok"}

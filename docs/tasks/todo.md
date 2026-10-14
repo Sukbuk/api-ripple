@@ -154,6 +154,15 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
 - Archive to `_Archive/APS/…` when full discovery complete and page missing from run.
 - **46** pytest tests green (excludes Playwright).
 
+### R3 review (2026-10-14)
+- Diff engine compares response fields, scopes, samples, and metadata with v2 severities.
+- Changes API adds version diff, summary aggregation, and digest export.
+- Runs record `kind` and `scope_json` for typed job history.
+
+### R4 review (2026-10-14)
+- URL/TOC resolution with portal, page, subtree, and source scopes.
+- Scoped discovery filters pages before fetch; sync jobs pass `scope` from API/CLI.
+
 - [x] R2 Vault writer, protected regions, history, conflicts, note index
   - [x] Migration `003_vault_writer.sql` (manifest, conflicts, note_index/fts/links)
   - [x] `vault/regions.py` protected markers + frontmatter merge + drift SHA
@@ -162,8 +171,17 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] `vault/indexer.py` + Store upserts for FTS/links
   - [x] `tests/test_r2_vault_writer.py` (R2 exit scenarios)
   - [ ] File watcher (`watchfiles`) for out-of-band edits; CLI `--plan` preview
-- [ ] R3 Diff engine v2 & changes API
-- [ ] R4 Sources & URL targets, scoped sync
+- [x] R3 Diff engine v2 & changes API
+  - [x] Semantic diff: response bodies, scopes, samples, description/auth/format; severity breaking/additive/docs
+  - [x] Prose section diff; page renamed/moved events; `ChangeItem.as_detail()` + `origin`
+  - [x] `diff/text.py` unified markdown diff; migration `004_runs_scope.sql` (`runs.kind`, `scope_json`)
+  - [x] API: `/api/changes/summary`, `/versions`, `/diff`, `/digest/{run_id}`; runs list includes `kind`/`scope`
+  - [x] `tests/test_r3_diff_engine.py` (audit table cases + interval summary)
+- [x] R4 Sources & URL targets, scoped sync
+  - [x] `sources/scope.py` + `sources/resolver.py` (`TargetResolver`)
+  - [x] `POST /api/targets/resolve`; sources CRUD exposes `scope`; jobs accept `scope` param
+  - [x] Discover/sync honor `SourceScope` (subtree/pages/whole)
+  - [x] `tests/test_r4_target_resolver.py`, `tests/test_r4_scoped_sync.py`
 - [ ] R5 weave-shadcn 1.1.0 (parallel)
 - [ ] R6 Frontend foundation v2 (typed client, zustand, lazy routes, adapters)
 - [ ] R7 Feature UI (Changes+diff, Vault workspace, Sources+URL, Overview, Settings)

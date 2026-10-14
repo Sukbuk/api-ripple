@@ -16,6 +16,7 @@ from tas_sync.web.routers.graph_router import cypher_router, ontology_router, ro
 from tas_sync.web.routers.jobs_router import events_router, router as jobs_router
 from tas_sync.web.routers.schedule_router import router as schedule_router
 from tas_sync.web.routers.sources_router import router as sources_router
+from tas_sync.web.routers.targets_router import router as targets_router
 from tas_sync.web.routers.system_router import mount_spa, router as system_router
 from tas_sync.web.scheduler import init_scheduler
 from tas_sync.web.security import LocalApiGuardMiddleware, api_token, auth_disabled
@@ -42,6 +43,7 @@ app.add_middleware(LocalApiGuardMiddleware, bind_host=_settings.ui_bind_host)
 
 app.include_router(config_router)
 app.include_router(sources_router)
+app.include_router(targets_router)
 app.include_router(schedule_router)
 app.include_router(jobs_router)
 app.include_router(events_router)

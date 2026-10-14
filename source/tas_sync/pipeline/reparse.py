@@ -56,7 +56,7 @@ def reparse_all(
     store = Store(settings.db_path())
     store.init_schema()
     if run_id is None:
-        run_id = store.start_run()
+        run_id = store.start_run(kind="reparse")
 
     with store.connect() as conn:
         page_rows = conn.execute(
@@ -100,12 +100,9 @@ def reparse_all(
         change_set = diff_documents(page_key=key, previous=previous, current=doc)
         if change_set.items:
             for item in change_set.items:
-                store.record_change(
-                    run_id,
-                    key,
-                    item.category,
-                    {"message": item.message, "severity": item.severity, "origin": "tool"},
-                )
+                detail = item.as_detail()
+                detail["origin"] = "tool"
+                store.record_change(run_id, key, item.category, detail)
         store.save_snapshot(key, digest, doc.model_snapshot())
         store.upsert_page(
             key,

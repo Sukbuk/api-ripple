@@ -9,6 +9,7 @@ from tas_sync.ontology.export import export_cypher, export_graphml, export_jsonl
 from tas_sync.ontology.project import rebuild_graph
 from tas_sync.reparse import reparse_all
 from tas_sync.run import run_sync
+from tas_sync.sources.scope import SourceScope
 from tas_sync.store.db import Store, utc_now_iso
 from tas_sync.web.event_bus import JobEvent, event_bus
 from tas_sync.web.progress import JobCancelled, ProgressReporter
@@ -86,6 +87,8 @@ def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
         reporter.check_cancel()
         if kind == "sync":
             sources = params.get("sources")
+            scope_raw = params.get("scope")
+            scope_obj = SourceScope.from_json(scope_raw) if isinstance(scope_raw, dict) else None
 
             def _progress(done: int, total: int, message: str) -> None:
                 reporter.advance(0, message=message)
@@ -103,6 +106,7 @@ def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
             exit_code = asyncio.run(
                 run_sync(
                     source_filter=sources,
+                    sync_scope=scope_obj,
                     progress_callback=_progress,
                     job_id=job_id,
                     reporter=reporter,

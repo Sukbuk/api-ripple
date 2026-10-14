@@ -33,3 +33,5 @@ now p5
 Analyze the project and plans to understand the architecture and funtionality. The functionality is not exactly working as expected. Review and critique as a second opinion. Plan to overhaul the architecture and design as needed, but still produce the same output. The tool UI should facilitate the url scraping sync, markdown files management, diff comparisons, etc. Keep feature parity, but also use the reference folder project for inpiration on the UI and markdown editing support. weave-shadcn should be the default UI components. Think critically and ask questions if needed. Create the plans only.
 
 @docs/plan/v2/ analyze the v2 plans and start implementation
+
+complete r3 and r4

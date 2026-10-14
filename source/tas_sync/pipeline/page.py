@@ -142,12 +142,7 @@ async def process_page(
     if change_set.items:
         stats.page_changes.append(change_set)
         for item in change_set.items:
-            store.record_change(
-                run_id,
-                key,
-                item.category,
-                {"message": item.message, "severity": item.severity},
-            )
+            store.record_change(run_id, key, item.category, item.as_detail())
 
     store.upsert_page(
         key,

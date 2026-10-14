@@ -9,6 +9,7 @@ from tas_sync.fetch.client import FetchClient, fetch_json
 from tas_sync.pipeline.discover import discover_sources
 from tas_sync.pipeline.stats import RunStats
 from tas_sync.pipeline.sync_service import SyncService
+from tas_sync.sources.scope import SourceScope
 
 console = Console()
 
@@ -19,15 +20,22 @@ async def run_sync(
     *,
     settings: Settings | None = None,
     source_filter: list[str] | None = None,
+    sync_scope: SourceScope | dict | None = None,
     skip_vault_swap: bool = False,
     progress_callback: Callable[[int, int, str], None] | None = None,
     job_id: int | None = None,
     reporter: Any | None = None,
     fetch_client: FetchClient | None = None,
 ) -> int:
+    scope_obj: SourceScope | None = None
+    if isinstance(sync_scope, dict):
+        scope_obj = SourceScope.from_json(sync_scope)
+    elif sync_scope is not None:
+        scope_obj = sync_scope
     return await SyncService().run(
         settings=settings,
         source_filter=source_filter,
+        sync_scope=scope_obj,
         skip_vault_swap=skip_vault_swap,
         progress_callback=progress_callback,
         job_id=job_id,

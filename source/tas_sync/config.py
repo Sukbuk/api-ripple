@@ -43,6 +43,7 @@ class SourceConfig(BaseModel):
     id: str
     title: str
     enabled: bool = True
+    scope: dict[str, Any] | None = None
 
 
 class SourcesFile(BaseModel):
