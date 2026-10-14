@@ -35,3 +35,5 @@ docker/certs/*.cer
 docker/wheelhouse/*.whl
 docker/wheelhouse/.offline-ready
 docs/reference/
+web/static/
+source/tas_sync/web/static/

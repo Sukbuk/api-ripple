@@ -24,6 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { api } from "@/api/client";
+import { fetchChangesSummary, fetchVaultConflicts } from "@/api/tasSyncApi";
 import PageHeader from "@/components/PageHeader";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -94,6 +95,17 @@ export default function OverviewPage() {
   const recentChanges = recentChangesPage?.items;
 
   const runs = (data?.runs as RunRow[]) ?? [];
+  const latestRunId = runs[0]?.id;
+  const { data: changeSummary } = useQuery({
+    queryKey: ["changes-summary", "overview", latestRunId],
+    enabled: latestRunId != null,
+    queryFn: () => fetchChangesSummary(latestRunId, latestRunId),
+  });
+
+  const { data: vaultConflicts } = useQuery({
+    queryKey: ["vault-conflicts"],
+    queryFn: fetchVaultConflicts,
+  });
   const byApi = (data?.by_api as { source_id: string; n: number }[]) ?? [];
   const rebuildNeeded = Boolean(data?.rebuild_needed);
   const isSuccessfulRun = (status: string) => status === "success" || status === "completed";
@@ -244,11 +256,52 @@ export default function OverviewPage() {
           <Tile title="Pages tracked" description={String(data?.pages ?? 0)} />
           <Tile
             title="Changes (last run)"
-            description={String(parseSummary(lastRun?.summary_json).change_count ?? "—")}
+            description={String(changeSummary?.total ?? parseSummary(lastRun?.summary_json).change_count ?? "—")}
           />
-          <Tile title="Entities in graph" description={String(data?.entities ?? 0)} />
+          <Tile
+            title="Breaking (last run)"
+            description={String(changeSummary?.by_severity?.breaking ?? 0)}
+          />
+          <Tile title="Vault conflicts" description={String(vaultConflicts?.items?.length ?? 0)} />
           <Tile title="Sources enabled" description={String(data?.enabled_sources ?? 0)} />
         </Stack>
+
+        {(changeSummary?.by_severity?.breaking ?? 0) > 0 ? (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Breaking changes</CardTitle>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/changes?severity=breaking">Review in Changes</Link>
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <Typography variant="body" className="text-[var(--foreground-muted)]">
+                {changeSummary?.by_severity?.breaking} breaking item(s) in the latest run — open Changes for details and diffs.
+              </Typography>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {vaultDir ? (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Vault</CardTitle>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/vault">Open workspace</Link>
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <Typography variant="body" className="text-sm">
+                <code className="text-xs">{vaultDir}</code>
+                {(vaultConflicts?.items?.length ?? 0) > 0 ? (
+                  <span className="ml-2 text-[var(--status-warning)]">
+                    {vaultConflicts!.items.length} conflict(s) need attention
+                  </span>
+                ) : null}
+              </Typography>
+            </CardContent>
+          </Card>
+        ) : null}
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">

@@ -9,12 +9,34 @@ import {
   Typography,
 } from "@adsk/weave-shadcn";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { ApiError, api, postEmpty, postJson } from "@/api/client";
 import { appNotify } from "@/lib/notifyApp";
 import { jobKindLabel, jobPhaseLabel } from "@/jobs/jobLabels";
 import type { ActiveJob } from "@/jobs/jobEventsStore";
 
-type JobDetail = ActiveJob & { params?: Record<string, unknown> };
+type JobDetail = ActiveJob & {
+  params?: Record<string, unknown>;
+  result?: Record<string, unknown>;
+  run_id?: number | null;
+};
+
+function formatJobResult(result: Record<string, unknown>, runId?: number | null): string {
+  const plan = result.plan;
+  if (plan && typeof plan === "object") {
+    const p = plan as Record<string, unknown>;
+    const writes = p.writes ?? p.write_count;
+    const archives = p.archives ?? p.archive_count;
+    const conflicts = p.conflicts ?? p.conflict_count;
+    if (writes != null || archives != null) {
+      return `Plan: ${writes ?? "?"} writes · ${archives ?? 0} archives · ${conflicts ?? 0} conflicts`;
+    }
+  }
+  if (result.exit_code != null) {
+    return `Finished (exit ${String(result.exit_code)})${runId ? ` · run #${runId}` : ""}`;
+  }
+  return "";
+}
 
 type JobDetailSheetProps = {
   jobId: number | null;
@@ -96,6 +118,16 @@ export default function JobDetailSheet({
                 {job.error.message}
                 {job.error.hint ? ` — ${job.error.hint}` : ""}
               </Typography>
+            ) : null}
+            {job.result && typeof job.result === "object" ? (
+              <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
+                {formatJobResult(job.result as Record<string, unknown>, job.run_id)}
+              </Typography>
+            ) : null}
+            {job.kind === "sync" && job.run_id ? (
+              <Button size="sm" variant="outline" asChild>
+                <Link to={`/changes?run_id=${job.run_id}`}>View run changes</Link>
+              </Button>
             ) : null}
             <div className="max-h-64 overflow-y-auto rounded border border-border p-2 font-mono text-xs">
               {(logs?.logs ?? []).map((line) => (

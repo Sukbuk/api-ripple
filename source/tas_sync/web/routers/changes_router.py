@@ -17,8 +17,11 @@ def api_changes(
     limit: int = 50,
     offset: int = 0,
     run_id: int | None = None,
+    from_run: int | None = None,
+    to_run: int | None = None,
     change_type: str | None = None,
     source_id: str | None = None,
+    severity: str | None = None,
     q: str | None = None,
 ) -> dict[str, Any]:
     settings = get_settings()
@@ -27,8 +30,11 @@ def api_changes(
         limit=limit,
         offset=offset,
         run_id=run_id,
+        from_run_id=from_run,
+        to_run_id=to_run,
         change_type=change_type or None,
         source_id=source_id or None,
+        severity=severity or None,
         q=q,
     )
 

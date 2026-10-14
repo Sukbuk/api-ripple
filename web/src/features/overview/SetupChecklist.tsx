@@ -69,6 +69,20 @@ export default function SetupChecklist({
       ),
     },
     {
+      id: "url",
+      title: "Add an API from a URL",
+      content: (
+        <Stack gap="sm">
+          <Typography variant="body" className="text-[var(--foreground-muted)]">
+            Paste any APS docs portal URL to preview scope, sync once, or add a scoped source.
+          </Typography>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/sources">Add from URL</Link>
+          </Button>
+        </Stack>
+      ),
+    },
+    {
       id: "vault",
       title: "Check vault location",
       content: (

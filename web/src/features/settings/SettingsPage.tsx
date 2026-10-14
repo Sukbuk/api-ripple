@@ -34,10 +34,12 @@ export default function SettingsPage() {
     max_concurrency: 8,
     requests_per_second: 4,
     sdk_member_limit: 500,
+    vault_dir: "",
     neo4j_uri: "",
     neo4j_user: "",
     neo4j_database: "",
   });
+  const [editorPrefs, setEditorPrefs] = useState({ wrap: true, fontSize: 14, autosave: true });
   const [neoTest, setNeoTest] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,11 +49,25 @@ export default function SettingsPage() {
       max_concurrency: Number(s.max_concurrency ?? 8),
       requests_per_second: Number(s.requests_per_second ?? 4),
       sdk_member_limit: Number(s.sdk_member_limit ?? 500),
+      vault_dir: String(s.vault_dir ?? ""),
       neo4j_uri: String(s.neo4j_uri ?? ""),
       neo4j_user: String(s.neo4j_user ?? ""),
       neo4j_database: String(s.neo4j_database ?? ""),
     });
   }, [data]);
+
+  useEffect(() => {
+    void api<{ value?: Record<string, unknown> }>("/api/ui-prefs/editor")
+      .then((res) => {
+        const v = res.value ?? {};
+        setEditorPrefs({
+          wrap: Boolean(v.wrap ?? true),
+          fontSize: Number(v.fontSize ?? 14),
+          autosave: Boolean(v.autosave ?? true),
+        });
+      })
+      .catch(() => undefined);
+  }, []);
 
   const save = async () => {
     try {
@@ -82,6 +98,9 @@ export default function SettingsPage() {
         <Tabs defaultValue="general" className="max-w-2xl">
           <TabsList>
             <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="vault">Vault</TabsTrigger>
+            <TabsTrigger value="features">Features</TabsTrigger>
+            <TabsTrigger value="editor">Editor</TabsTrigger>
             <TabsTrigger value="neo4j">Neo4j</TabsTrigger>
             <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
             <TabsTrigger value="about">About</TabsTrigger>
@@ -116,6 +135,46 @@ export default function SettingsPage() {
                 />
               </FormControl>
               <Button variant="solid" onClick={() => void save()}>Save</Button>
+            </Stack>
+          </TabsContent>
+          <TabsContent value="vault">
+            <Stack gap="md" className="pt-4">
+              <FormControl label="Vault directory" helperText="Obsidian vault path (must be tool-owned or empty).">
+                <Input
+                  value={form.vault_dir}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, vault_dir: e.target.value })}
+                />
+              </FormControl>
+              <Button variant="solid" onClick={() => void save()}>Save</Button>
+            </Stack>
+          </TabsContent>
+          <TabsContent value="features">
+            <Stack gap="md" className="pt-4 text-sm text-[var(--foreground-muted)]">
+              <p>Graph explorer, Cypher, and Neo4j export remain under Explore. Feature flags per plugin ship in R8.</p>
+              <p>Use Maintenance to rebuild the graph or publish to Neo4j when those services are enabled.</p>
+            </Stack>
+          </TabsContent>
+          <TabsContent value="editor">
+            <Stack gap="md" className="pt-4">
+              <FormControl label="Font size (px)">
+                <Input
+                  type="number"
+                  value={editorPrefs.fontSize}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setEditorPrefs({ ...editorPrefs, fontSize: Number(e.target.value) })
+                  }
+                />
+              </FormControl>
+              <Button
+                variant="solid"
+                onClick={() =>
+                  void putJson("/api/ui-prefs/editor", { value: editorPrefs }).then(() =>
+                    appNotify({ title: "Editor preferences saved" }),
+                  )
+                }
+              >
+                Save editor prefs
+              </Button>
             </Stack>
           </TabsContent>
           <TabsContent value="neo4j">

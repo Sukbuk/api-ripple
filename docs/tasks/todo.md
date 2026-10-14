@@ -194,7 +194,14 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] Adapters: `FileTree`, `MarkdownEditor`, `MarkdownPreview`, `DiffView` + Vitest/jsdom tests
   - [x] Vite `manualChunks` — entry `index` ~8 KB gzip (weave/nvl split to separate chunks)
   - [x] E2E smoke includes `/vault`; scaffold `VaultWorkspacePage` at `/vault/*`
-- [ ] R7 Feature UI (Changes+diff, Vault workspace, Sources+URL, Overview, Settings)
+- [x] R7 Feature UI (Changes+diff, Vault workspace, Sources+URL, Overview, Settings)
+  - [x] Backend `vault_router` (tree, file GET/PUT, conflicts); `list_changes` + `page_id` / run interval filters
+  - [x] Changes: summary tiles, severity filter, master–detail + `DiffView` (semantic + markdown via versions)
+  - [x] Vault workspace wired to API (tree, tabs, preview/edit/split, save, conflict banner)
+  - [x] Sources: Add from URL (`POST /api/targets/resolve`), scope column, per-source sync
+  - [x] Overview v2: breaking summary, vault card, conflicts tile; onboarding URL step
+  - [x] Settings: Vault / Features / Editor tabs; job sheet links to run changes
+  - [ ] Stretch: CodeMirror merge diff, resizable 3-pane vault, scope editor sheet, vault search/quick-open
 - [ ] R8 Explore module (graph plugin, Links view)
 - [ ] R9 Packaging, CI, Docker, docs
 

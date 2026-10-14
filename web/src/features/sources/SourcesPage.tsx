@@ -25,17 +25,29 @@ import PageHeader from "@/components/PageHeader";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { appNotify } from "@/lib/notifyApp";
+import AddFromUrlDialog from "@/features/sources/AddFromUrlDialog";
 import { sourceCreateSchema } from "@/features/sources/sourceSchema";
+import { useJobAction } from "@/jobs/useJobAction";
+
+function scopeSummary(scope: Record<string, unknown> | null | undefined): string {
+  if (!scope || Object.keys(scope).length === 0) return "Whole API";
+  const kind = String(scope.kind ?? scope.mode ?? "");
+  if (kind === "page") return "Single page";
+  if (kind === "subtree") return "Subtree";
+  return "Scoped";
+}
 
 export default function SourcesPage() {
   useDocumentTitle("Sources");
+  const syncJob = useJobAction("sync");
   const [addOpen, setAddOpen] = useState(false);
+  const [urlOpen, setUrlOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [draft, setDraft] = useState({ id: "", title: "", enabled: true });
 
   const { data: sources, isLoading, error, refetch } = useQuery({
     queryKey: ["sources"],
-    queryFn: () => api<{ id: string; title: string; enabled: boolean }[]>("/api/sources"),
+    queryFn: () => api<{ id: string; title: string; enabled: boolean; scope?: Record<string, unknown> }[]>("/api/sources"),
   });
   const { data: stats } = useQuery({
     queryKey: ["source-stats"],
@@ -101,9 +113,14 @@ export default function SourcesPage() {
         title="Sources"
         description="TOC sources included in each sync run."
         actions={(
-          <Button variant="solid" size="sm" onClick={() => setAddOpen(true)}>
-            Add source
-          </Button>
+          <Stack direction="row" gap="sm">
+            <Button variant="solid" size="sm" onClick={() => setUrlOpen(true)}>
+              Add from URL
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>
+              Add manually
+            </Button>
+          </Stack>
         )}
       />
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
@@ -115,6 +132,7 @@ export default function SourcesPage() {
               <TableRow>
                 <TableHead>Source</TableHead>
                 <TableHead>Title</TableHead>
+                <TableHead>Scope</TableHead>
                 <TableHead>Pages</TableHead>
                 <TableHead>Endpoints</TableHead>
                 <TableHead>Enabled</TableHead>
@@ -128,6 +146,7 @@ export default function SourcesPage() {
                   <TableRow key={s.id}>
                     <TableCell>{s.id}</TableCell>
                     <TableCell>{s.title}</TableCell>
+                    <TableCell>{scopeSummary(s.scope)}</TableCell>
                     <TableCell>{st?.pages ?? 0}</TableCell>
                     <TableCell>{st?.endpoints ?? 0}</TableCell>
                     <TableCell>
@@ -135,6 +154,14 @@ export default function SourcesPage() {
                     </TableCell>
                     <TableCell>
                       <Stack direction="row" gap="sm" className="flex-wrap">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void syncJob.start({ sources: [s.id] })}
+                          disabled={syncJob.isStarting}
+                        >
+                          Sync now
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"
@@ -171,6 +198,8 @@ export default function SourcesPage() {
           </Table>
         )}
       </StateBoundary>
+
+      <AddFromUrlDialog open={urlOpen} onOpenChange={setUrlOpen} onAdded={() => void refetch()} />
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>

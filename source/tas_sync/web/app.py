@@ -11,6 +11,7 @@ from tas_sync.config import get_settings
 from tas_sync.store.db import Store
 from tas_sync.web.jobs import event_bus, start_job_worker
 from tas_sync.web.routers.changes_router import router as changes_router
+from tas_sync.web.routers.vault_router import router as vault_router
 from tas_sync.web.routers.config_router import router as config_router
 from tas_sync.web.routers.graph_router import cypher_router, ontology_router, router as graph_router
 from tas_sync.web.routers.jobs_router import events_router, router as jobs_router
@@ -51,6 +52,7 @@ app.include_router(graph_router)
 app.include_router(cypher_router)
 app.include_router(ontology_router)
 app.include_router(changes_router)
+app.include_router(vault_router)
 app.include_router(system_router)
 
 

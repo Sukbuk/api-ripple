@@ -14,6 +14,8 @@ export type ChangeRecord = {
   id: number;
   run_id: number;
   page_key: string;
+  page_id?: string | null;
+  note_path?: string | null;
   change_type: string;
   detail: ChangeDetail;
   display_name?: string | null;
@@ -30,11 +32,51 @@ export type ChangesPage = {
   offset: number;
 };
 
+export type ChangesSummary = {
+  total: number;
+  by_category: Record<string, number>;
+  by_severity: Record<string, number>;
+  from_run_id?: number | null;
+  to_run_id?: number | null;
+};
+
+export type PageVersion = {
+  id: number;
+  page_id: string;
+  version_no: number;
+  run_id?: number | null;
+  created_at?: string | null;
+};
+
+export type PageVersions = {
+  page_id: string;
+  versions: PageVersion[];
+};
+
+export type PageVersionDiff = {
+  page_id: string;
+  from_version: number;
+  to_version: number;
+  unified_diff: string;
+  markdown_before: string;
+  markdown_after: string;
+};
+
 export type SourceRecord = {
   id: string;
   title: string;
   enabled: boolean;
   scope?: Record<string, unknown> | null;
+};
+
+export type ResolveTargetResponse = {
+  source_id: string;
+  title: string;
+  scope_kind: string;
+  node_path: string;
+  page_count: number;
+  preview: { title?: string; page_key?: string }[];
+  scope: Record<string, unknown>;
 };
 
 export type JobRecord = {
@@ -44,4 +86,38 @@ export type JobRecord = {
   message?: string | null;
   params?: Record<string, unknown>;
   run_id?: number | null;
+  result?: Record<string, unknown> | null;
+};
+
+export type VaultTreeNode = {
+  id: string;
+  path: string;
+  label: string;
+  kind: string;
+  owner?: string;
+  page_id?: string | null;
+  children?: VaultTreeNode[] | null;
+};
+
+export type VaultFile = {
+  path: string;
+  content: string;
+  etag: string;
+  owner: string;
+  page_id?: string | null;
+  frontmatter: Record<string, unknown>;
+  generated: string;
+  user_region: string;
+  has_markers: boolean;
+};
+
+export type VaultConflictList = {
+  items: {
+    id: number;
+    note_path: string;
+    page_id?: string | null;
+    detected_at: string;
+    saved_path: string;
+    resolved: number;
+  }[];
 };

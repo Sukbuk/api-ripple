@@ -448,8 +448,11 @@ class Store:
         limit: int = 50,
         offset: int = 0,
         run_id: int | None = None,
+        from_run_id: int | None = None,
+        to_run_id: int | None = None,
         change_type: str | None = None,
         source_id: str | None = None,
+        severity: str | None = None,
         q: str | None = None,
     ) -> dict[str, Any]:
         cap = max(1, min(limit, 200))
@@ -459,12 +462,21 @@ class Store:
         if run_id is not None:
             clauses.append("c.run_id = ?")
             params.append(run_id)
+        if from_run_id is not None:
+            clauses.append("c.run_id >= ?")
+            params.append(from_run_id)
+        if to_run_id is not None:
+            clauses.append("c.run_id <= ?")
+            params.append(to_run_id)
         if change_type:
             clauses.append("c.change_type = ?")
             params.append(change_type)
         if source_id:
             clauses.append("p.source_id = ?")
             params.append(source_id)
+        if severity:
+            clauses.append("json_extract(c.detail_json, '$.severity') = ?")
+            params.append(severity)
         if q and q.strip():
             like = f"%{escape_like(q.strip()[:120])}%"
             clauses.append("(p.display_name LIKE ? ESCAPE '\\' OR p.page_key LIKE ? ESCAPE '\\' OR c.page_key LIKE ? ESCAPE '\\')")
@@ -473,6 +485,7 @@ class Store:
         base_from = """
             FROM changes c
             LEFT JOIN pages p ON p.page_key = c.page_key
+            LEFT JOIN page_registry pr ON pr.page_key = c.page_key
             LEFT JOIN runs r ON r.id = c.run_id
         """
         with self.connect() as conn:
@@ -484,6 +497,8 @@ class Store:
                 f"""
                 SELECT c.id, c.run_id, c.page_key, c.change_type, c.detail_json,
                        p.display_name, p.portal_url, p.source_id,
+                       COALESCE(p.page_id, pr.page_id) AS page_id,
+                       pr.note_path AS note_path,
                        r.started_at AS run_started_at, r.finished_at AS run_finished_at
                 {base_from}
                 WHERE {where}
@@ -1402,6 +1417,21 @@ class Store:
                     "SELECT note_path, page_id, owner, generated_sha, written_at FROM vault_manifest WHERE owner = 'tool'"
                 ).fetchall()
             return [dict(r) for r in rows]
+
+    def list_vault_conflicts(self, limit: int = 50) -> list[dict[str, Any]]:
+        cap = max(1, min(limit, 200))
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, note_path, page_id, detected_at, saved_path, resolved
+                FROM vault_conflicts
+                WHERE resolved = 0
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (cap,),
+            ).fetchall()
+        return [dict(r) for r in rows]
 
     def record_vault_conflict(
         self,
