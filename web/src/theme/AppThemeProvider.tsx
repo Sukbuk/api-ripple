@@ -1,63 +1,124 @@
-import { ThemeProvider } from "@adsk/weave-shadcn";
-import { useCallback, useEffect, useState } from "react";
-import { putJson } from "@/api/client";
+import { ThemeProvider, type Density, type ThemeName } from "@adsk/weave-shadcn";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { api, putJson } from "@/api/client";
+import {
+  DEFAULT_THEME_PREFS,
+  PREF_KEY,
+  parseThemePrefs,
+  persistThemePrefs,
+  readStoredThemePrefs,
+  resolveThemeName,
+  STORAGE_KEY,
+  type DarkColorPalette,
+  type AppearanceMode,
+  type ThemePrefs,
+} from "@/theme/themePrefs";
 
-const STORAGE_KEY = "tas-sync-theme";
-const PREF_KEY = "theme";
+type ThemePrefsContextValue = {
+  prefs: ThemePrefs;
+  themeName: ThemeName;
+  setAppearance: (appearance: AppearanceMode) => void;
+  setDarkColor: (darkColor: DarkColorPalette) => void;
+  setDensity: (density: Density) => void;
+  setPrefs: (prefs: ThemePrefs) => void;
+};
 
-export type ThemeMode = "light-gray-medium" | "dark-gray-medium" | "system";
+const ThemePrefsContext = createContext<ThemePrefsContextValue | null>(null);
 
-function readStoredTheme(): ThemeMode {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw === "light-gray-medium" || raw === "dark-gray-medium" || raw === "system") {
-    return raw;
+export function useThemePrefs(): ThemePrefsContextValue {
+  const ctx = useContext(ThemePrefsContext);
+  if (!ctx) {
+    throw new Error("useThemePrefs must be used within AppThemeProvider");
   }
-  return "system";
+  return ctx;
 }
 
-function resolveTheme(mode: ThemeMode): "light-gray-medium" | "dark-gray-medium" {
-  if (mode === "system") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark-gray-medium"
-      : "light-gray-medium";
-  }
-  return mode;
-}
+export default function AppThemeProvider({ children }: { children: ReactNode }) {
+  const [prefs, setPrefsState] = useState<ThemePrefs>(() => readStoredThemePrefs());
+  const [prefersDark, setPrefersDark] = useState(() =>
+    window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
 
-export function useThemeMode(): [ThemeMode, (mode: ThemeMode) => void] {
-  const [mode, setModeState] = useState<ThemeMode>(() => readStoredTheme());
-
-  const setMode = useCallback((next: ThemeMode) => {
-    setModeState(next);
-    localStorage.setItem(STORAGE_KEY, next);
-    void putJson("/api/ui-prefs/theme", { value: next }).catch(() => undefined);
+  useEffect(() => {
+    void api<{ value?: unknown }>(`/api/ui-prefs/${PREF_KEY}`)
+      .then((res) => {
+        const remote = parseThemePrefs(res.value);
+        if (remote) setPrefsState(remote);
+      })
+      .catch(() => undefined);
   }, []);
 
-  return [mode, setMode];
-}
-
-export default function AppThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode] = useThemeMode();
-  const [resolved, setResolved] = useState(() => resolveTheme(mode));
-
   useEffect(() => {
-    setResolved(resolveTheme(mode));
-    if (mode !== "system") return undefined;
+    if (prefs.appearance !== "system") return undefined;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => setResolved(resolveTheme("system"));
+    const onChange = () => setPrefersDark(mq.matches);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [mode]);
+  }, [prefs.appearance]);
+
+  const themeName = useMemo(
+    () => resolveThemeName(prefs, prefersDark),
+    [prefs, prefersDark],
+  );
+
+  const setPrefs = useCallback((next: ThemePrefs) => {
+    setPrefsState(next);
+    persistThemePrefs(next);
+    void putJson(`/api/ui-prefs/${PREF_KEY}`, { value: next }).catch(() => undefined);
+  }, []);
+
+  const setAppearance = useCallback(
+    (appearance: AppearanceMode) => {
+      setPrefs({ ...prefs, appearance });
+    },
+    [prefs, setPrefs],
+  );
+
+  const setDarkColor = useCallback(
+    (darkColor: DarkColorPalette) => {
+      setPrefs({ ...prefs, darkColor });
+    },
+    [prefs, setPrefs],
+  );
+
+  const setDensity = useCallback(
+    (density: Density) => {
+      setPrefs({ ...prefs, density });
+    },
+    [prefs, setPrefs],
+  );
 
   useEffect(() => {
-    document.documentElement.dataset.tasTheme = mode;
-  }, [mode]);
+    document.documentElement.dataset.tasTheme = prefs.appearance;
+  }, [prefs.appearance]);
+
+  const contextValue = useMemo(
+    () => ({
+      prefs,
+      themeName,
+      setAppearance,
+      setDarkColor,
+      setDensity,
+      setPrefs,
+    }),
+    [prefs, themeName, setAppearance, setDarkColor, setDensity, setPrefs],
+  );
 
   return (
-    <ThemeProvider key={resolved} defaultTheme={resolved} applyToDocument>
-      {children}
-    </ThemeProvider>
+    <ThemePrefsContext.Provider value={contextValue}>
+      <ThemeProvider theme={themeName} onThemeChange={() => undefined} applyToDocument>
+        {children}
+      </ThemeProvider>
+    </ThemePrefsContext.Provider>
   );
 }
 
-export { PREF_KEY, STORAGE_KEY };
+export { DEFAULT_THEME_PREFS, PREF_KEY, STORAGE_KEY };

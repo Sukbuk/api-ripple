@@ -7,21 +7,46 @@
     <script>
       (function () {
         try {
-          var t = localStorage.getItem("tas-sync-theme");
-          if (t === "dark-gray-medium") document.documentElement.classList.add("dark");
-        } catch (e) { /* ignore */ }
+          var raw = localStorage.getItem("tas-sync-theme");
+          if (!raw) return;
+          var prefs = { appearance: "system", darkColor: "gray", density: "medium" };
+          if (raw.charAt(0) === "{") {
+            prefs = JSON.parse(raw);
+          } else if (raw === "system") {
+            prefs.appearance = "system";
+          } else if (raw === "light-gray-medium") {
+            prefs.appearance = "light";
+          } else if (raw === "dark-gray-medium") {
+            prefs.appearance = "dark";
+          }
+          var density = prefs.density || "medium";
+          var darkColor = prefs.darkColor || "gray";
+          var appearance = prefs.appearance || "system";
+          var prefersDark =
+            appearance === "dark" ||
+            (appearance === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var themeName = prefersDark
+            ? (darkColor === "blue" ? "dark-blue-" : "dark-gray-") + density
+            : "light-gray-" + density;
+          var root = document.documentElement;
+          root.classList.add("hig-" + themeName);
+          if (prefersDark) root.classList.add("dark");
+        } catch (e) {
+          /* ignore */
+        }
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-DCcBkkP1.js"></script>
+    <script type="module" crossorigin src="/assets/index-CUuiPiVZ.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-Bakbr0_x.js">
-    <link rel="modulepreload" crossorigin href="/assets/weave-DNsMP_Q1.js">
+    <link rel="modulepreload" crossorigin href="/assets/weave-CFAfrSfw.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-BygOZ3d4.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-BDFgqy9g.js">
-    <link rel="modulepreload" crossorigin href="/assets/page-vault-u-0_l7AP.js">
+    <link rel="modulepreload" crossorigin href="/assets/page-vault-CLCePNFw.js">
     <link rel="modulepreload" crossorigin href="/assets/nvl-Dr5k9F9B.js">
-    <link rel="modulepreload" crossorigin href="/assets/page-graph-CUCNRlT3.js">
+    <link rel="modulepreload" crossorigin href="/assets/page-graph-BWEnZ6cI.js">
     <link rel="stylesheet" crossorigin href="/assets/weave-D40UbBX9.css">
-    <link rel="stylesheet" crossorigin href="/assets/index-uYHTTSG5.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CQyroqwT.css">
   </head>
   <body>
     <div id="root"></div>
