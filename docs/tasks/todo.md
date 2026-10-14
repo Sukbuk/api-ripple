@@ -182,8 +182,18 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] `POST /api/targets/resolve`; sources CRUD exposes `scope`; jobs accept `scope` param
   - [x] Discover/sync honor `SourceScope` (subtree/pages/whole)
   - [x] `tests/test_r4_target_resolver.py`, `tests/test_r4_scoped_sync.py`
-- [ ] R5 weave-shadcn 1.1.0 (parallel)
-- [ ] R6 Frontend foundation v2 (typed client, zustand, lazy routes, adapters)
+- [x] R5 weave-shadcn 1.1.0 (parallel)
+  - [x] `@adsk/weave-shadcn@1.1.0` in `weave-shadcn/` (types preserved, new primitives, theme/diff tokens)
+  - [x] Vendored `web/vendor/adsk-weave-shadcn-1.1.0.tgz`; removed `declare module` shim
+  - [x] Web type fixes for real weave types; `npm run build` green
+  - [ ] Remaining upstream: `react-resizable-panels`, TreeView keyboard nav, Prose/DOMPurify, font shipping
+- [x] R6 Frontend foundation v2 (typed client, zustand, lazy routes, adapters)
+  - [x] `npm run generate:api` → `web/openapi.json`; `api/generated/models.ts` + `tasSyncApi.ts` helpers
+  - [x] Zustand: `vaultTabsStore`, `shellUiStore` (sidebar collapse persisted)
+  - [x] Lazy routes + `Suspense`; v2 IA in `navConfig` (Vault, Changes, Sync groups)
+  - [x] Adapters: `FileTree`, `MarkdownEditor`, `MarkdownPreview`, `DiffView` + Vitest/jsdom tests
+  - [x] Vite `manualChunks` — entry `index` ~8 KB gzip (weave/nvl split to separate chunks)
+  - [x] E2E smoke includes `/vault`; scaffold `VaultWorkspacePage` at `/vault/*`
 - [ ] R7 Feature UI (Changes+diff, Vault workspace, Sources+URL, Overview, Settings)
 - [ ] R8 Explore module (graph plugin, Links view)
 - [ ] R9 Packaging, CI, Docker, docs

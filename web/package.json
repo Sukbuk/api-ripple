@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "generate:api": "python scripts/export-openapi.py",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -12,7 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@adsk/weave-shadcn": "file:../weave-shadcn",
+    "@adsk/weave-shadcn": "file:vendor/adsk-weave-shadcn-1.1.0.tgz",
     "@neo4j-nvl/base": "^1.2.1",
     "@neo4j-nvl/react": "^1.2.1",
     "@tanstack/react-query": "^5.62.0",
@@ -21,15 +22,19 @@
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.71.2",
     "react-router-dom": "^6.27.0",
-    "zod": "^4.3.6"
+    "zod": "^4.3.6",
+    "zustand": "^5.0.3"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/react": "^16.1.0",
     "@playwright/test": "^1.49.1",
     "@tailwindcss/vite": "^4.1.5",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.1.5",
+    "jsdom": "^25.0.1",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "vitest": "^2.1.8"

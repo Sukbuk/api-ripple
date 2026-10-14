@@ -35,3 +35,7 @@ Analyze the project and plans to understand the architecture and funtionality. T
 @docs/plan/v2/ analyze the v2 plans and start implementation
 
 complete r3 and r4
+
+r5 next
+
+r6

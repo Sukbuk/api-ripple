@@ -177,7 +177,7 @@ export default function SourcesPage() {
           <DialogHeader>
             <DialogTitle>Add source</DialogTitle>
           </DialogHeader>
-          <FormControl label="Source id" description="Lowercase, e.g. acc_v1">
+          <FormControl label="Source id" helperText="Lowercase, e.g. acc_v1">
             <Input
               value={draft.id}
               onChange={(e: ChangeEvent<HTMLInputElement>) => setDraft({ ...draft, id: e.target.value })}

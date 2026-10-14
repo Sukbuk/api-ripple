@@ -15,7 +15,7 @@ export default function PageHeader({ title, description, actions }: PageHeaderPr
       className="mb-4 flex-wrap items-start justify-between"
     >
       <Stack gap="xs">
-        <Typography variant="heading" as="h1">{title}</Typography>
+        <Typography variant="title" as="h1">{title}</Typography>
         {description ? (
           <Typography variant="body" className="text-foreground-muted">
             {description}

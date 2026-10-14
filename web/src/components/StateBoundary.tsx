@@ -46,7 +46,7 @@ export default function StateBoundary({
       <Stack gap="sm">
         <Banner variant="error">
           <Stack gap="xs">
-            <Typography variant="heading" as="p">{title}</Typography>
+            <Typography variant="title" as="p">{title}</Typography>
             <Typography variant="body">{description}</Typography>
           </Stack>
         </Banner>

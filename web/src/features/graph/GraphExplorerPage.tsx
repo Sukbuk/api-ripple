@@ -9,7 +9,6 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
-  PropertyEditor,
   PropertyEditorGroup,
   ResizableHandle,
   ResizablePanel,
@@ -215,7 +214,7 @@ export default function GraphExplorerPage() {
         <EmptyState
           title="Graph unavailable"
           description={error}
-          actions={<Button variant="solid" onClick={() => void loadOverview()}>Retry</Button>}
+          action={<Button variant="solid" onClick={() => void loadOverview()}>Retry</Button>}
         />
       </Stack>
     );
@@ -337,13 +336,13 @@ export default function GraphExplorerPage() {
             <CardContent>
               {!detail && <Typography variant="body">Select a node</Typography>}
               {detail && (
-                <PropertyEditor>
-                  <PropertyEditorGroup title="Entity">
+                <Stack gap="sm">
+                  <PropertyEditorGroup label="Entity">
                     <div className="text-sm">{String(detail.label)}</div>
                     <div className="text-xs text-[var(--foreground-muted)]">{String(detail.entity_type)}</div>
                   </PropertyEditorGroup>
                   {neighborsByRelation.length > 0 ? (
-                    <PropertyEditorGroup title="Neighbours">
+                    <PropertyEditorGroup label="Neighbours">
                       {neighborsByRelation.map(([rel, items]) => (
                         <div key={rel} className="mb-2">
                           <div className="text-xs font-medium">{rel}</div>
@@ -364,8 +363,8 @@ export default function GraphExplorerPage() {
                       ))}
                     </PropertyEditorGroup>
                   ) : null}
-                  {detail.props && typeof detail.props === "object" && (
-                    <PropertyEditorGroup title="Properties">
+                  {detail.props && typeof detail.props === "object" ? (
+                    <PropertyEditorGroup label="Properties">
                       {Object.entries(detail.props as Record<string, unknown>).map(([k, v]) => (
                         <div key={k} className="flex justify-between gap-2 text-xs">
                           <span>{k}</span>
@@ -373,11 +372,11 @@ export default function GraphExplorerPage() {
                         </div>
                       ))}
                     </PropertyEditorGroup>
-                  )}
+                  ) : null}
                   {typeof detail.portal_url === "string" && detail.portal_url ? (
                     <TextLink href={detail.portal_url} external>Open in portal</TextLink>
                   ) : null}
-                </PropertyEditor>
+                </Stack>
               )}
             </CardContent>
           </Card>

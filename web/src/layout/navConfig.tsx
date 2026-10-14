@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   CalendarClock,
+  FolderOpen,
   GitCompare,
   LayoutDashboard,
   Library,
@@ -25,34 +26,46 @@ export type NavGroup = {
   items: NavItem[];
 };
 
+/** v2 IA (docs/plan/v2/12-ui-ux-spec.md §2) */
 export const NAV_GROUPS: NavGroup[] = [
   {
-    id: "monitor",
-    label: "Monitor",
+    id: "home",
+    label: "Home",
+    items: [{ to: "/", label: "Overview", icon: LayoutDashboard }],
+  },
+  {
+    id: "vault",
+    label: "Vault",
+    items: [{ to: "/vault", label: "Files", icon: FolderOpen }],
+  },
+  {
+    id: "changes",
+    label: "Changes",
+    items: [{ to: "/changes", label: "Timeline", icon: GitCompare }],
+  },
+  {
+    id: "sync",
+    label: "Sync",
     items: [
-      { to: "/", label: "Overview", icon: LayoutDashboard },
-      { to: "/changes", label: "Changes", icon: GitCompare },
-      { to: "/jobs", label: "Jobs", icon: ListChecks },
+      { to: "/sources", label: "Sources", icon: Library },
+      { to: "/schedule", label: "Schedule", icon: CalendarClock },
+      { to: "/jobs", label: "Activity", icon: ListChecks },
     ],
   },
   {
     id: "explore",
     label: "Explore",
     items: [
-      { to: "/graph", label: "Graph", icon: Network },
       { to: "/search", label: "Search", icon: Search },
+      { to: "/graph", label: "Graph", icon: Network },
       { to: "/cypher", label: "Cypher", icon: Terminal, description: "Advanced — read-only console" },
       { to: "/ontology", label: "Ontology", icon: Shapes, description: "Advanced — schema & types" },
     ],
   },
   {
-    id: "configure",
-    label: "Configure",
-    items: [
-      { to: "/sources", label: "Sources", icon: Library },
-      { to: "/schedule", label: "Schedule", icon: CalendarClock },
-      { to: "/settings", label: "Settings", icon: Settings },
-    ],
+    id: "settings",
+    label: "Settings",
+    items: [{ to: "/settings", label: "Settings", icon: Settings }],
   },
 ];
 

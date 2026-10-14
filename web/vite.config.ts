@@ -9,10 +9,28 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "src"),
     },
+    dedupe: ["react", "react-dom"],
   },
   build: {
     outDir: path.resolve(__dirname, "../source/tas_sync/web/static"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("neo4j-nvl")) return "nvl";
+          if (id.includes("@adsk/weave-shadcn")) return "weave";
+          if (id.includes("/features/graph/")) return "page-graph";
+          if (id.includes("/features/cypher/")) return "page-cypher";
+          if (id.includes("/features/ontology/")) return "page-ontology";
+          if (id.includes("/features/vault/")) return "page-vault";
+          if (id.includes("node_modules/react-dom") || id.includes("node_modules/react/")) {
+            return "vendor-react";
+          }
+          if (id.includes("node_modules/react-router")) return "vendor-router";
+          if (id.includes("node_modules/@tanstack")) return "vendor-query";
+        },
+      },
+    },
   },
   server: {
     proxy: {

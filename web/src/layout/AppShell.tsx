@@ -30,7 +30,17 @@ import {
   Typography,
 } from "@adsk/weave-shadcn";
 import { HelpCircle, Menu, Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
+
+type CommandPaletteDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title?: string;
+  description?: string;
+  children?: ReactNode;
+};
+const CommandPaletteDialog = CommandDialog as (props: CommandPaletteDialogProps) => JSX.Element;
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
@@ -44,6 +54,7 @@ import { ALL_NAV_ITEMS, NAV_GROUPS, navItemForPath } from "@/layout/navConfig";
 import { registerJobToastNavigation } from "@/jobs/jobToastBridge";
 import { useJobAction } from "@/jobs/useJobAction";
 import { resetOnboardingDismissed } from "@/features/overview/SetupChecklist";
+import { useShellUiStore } from "@/stores/shellUiStore";
 import ThemeMenu from "@/theme/ThemeMenu";
 
 export default function AppShell() {
@@ -55,7 +66,8 @@ export default function AppShell() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [jobTrayOpen, setJobTrayOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const sidebarCollapsed = useShellUiStore((s) => s.sidebarCollapsed);
+  const setSidebarCollapsed = useShellUiStore((s) => s.setSidebarCollapsed);
 
   const syncJob = useJobAction("sync");
   const graphJob = useJobAction("graph_rebuild");
@@ -131,10 +143,12 @@ export default function AppShell() {
               <SidebarNavItem
                 key={item.to}
                 id={item.to}
-                as={Link}
-                to={item.to}
+                href={item.to}
                 icon={<Icon className="size-4" aria-hidden />}
-                onClick={onNavigate}
+                onClick={() => {
+                  navigate(item.to);
+                  onNavigate?.();
+                }}
               >
                 {item.label}
               </SidebarNavItem>
@@ -235,15 +249,11 @@ export default function AppShell() {
           </Box>
         </Box>
         <StatusBar>
-          <StatusBarItem>
-            <Status variant={health ? "success" : "warning"}>API</Status>
-          </StatusBarItem>
-          <StatusBarItem>
-            <Status variant={neo?.ok ? "success" : "inactive"}>Neo4j</Status>
-          </StatusBarItem>
-          <StatusBarItem>
-            Schedule: {sched?.enabled ? sched.next_run ?? "on" : "off"}
-          </StatusBarItem>
+          <StatusBarItem label={<Status variant={health ? "success" : "warning"}>API</Status>} />
+          <StatusBarItem label={<Status variant={neo?.ok ? "success" : "inactive"}>Neo4j</Status>} />
+          <StatusBarItem
+            label={`Schedule: ${sched?.enabled ? sched.next_run ?? "on" : "off"}`}
+          />
         </StatusBar>
       </Box>
 
@@ -276,7 +286,12 @@ export default function AppShell() {
         }}
       />
 
-      <CommandDialog open={cmdOpen} onOpenChange={setCmdOpen}>
+      <CommandPaletteDialog
+        open={cmdOpen}
+        onOpenChange={setCmdOpen}
+        title="Command palette"
+        description="Navigate and search"
+      >
         <CommandInput
           placeholder="Navigate, run actions, or search entities…"
           value={cmdSearch}
@@ -320,7 +335,7 @@ export default function AppShell() {
             </CommandGroup>
           ) : null}
         </CommandList>
-      </CommandDialog>
+      </CommandPaletteDialog>
     </>
   );
 }

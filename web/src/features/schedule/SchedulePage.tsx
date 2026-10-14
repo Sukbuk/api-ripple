@@ -137,7 +137,7 @@ export default function SchedulePage() {
               />
             </FormControl>
           ) : (
-            <FormControl label="Cron expression" description="Five-field cron in local timezone">
+            <FormControl label="Cron expression" helperText="Five-field cron in local timezone">
               <Input
                 value={values.cron}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => form.setValue("cron", e.target.value, { shouldDirty: true })}

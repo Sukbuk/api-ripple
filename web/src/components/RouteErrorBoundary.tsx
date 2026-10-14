@@ -20,10 +20,10 @@ export default class RouteErrorBoundary extends Component<Props, State> {
     if (this.state.error) {
       return (
         <Stack gap="md" className="max-w-lg p-4">
-          <Typography variant="heading" as="h1">Page error</Typography>
+          <Typography variant="title" as="h1">Page error</Typography>
           <Banner variant="error">
             <Stack gap="xs">
-              <Typography variant="heading" as="p">This page crashed</Typography>
+              <Typography variant="title" as="p">This page crashed</Typography>
               <Typography variant="body">{this.state.error.message}</Typography>
             </Stack>
           </Banner>
