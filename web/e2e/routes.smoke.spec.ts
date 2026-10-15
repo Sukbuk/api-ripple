@@ -25,7 +25,7 @@ test.describe("route smoke", () => {
       page.on("pageerror", (err) => errors.push(err.message));
 
       await page.goto(path);
-      await expect(page.getByRole("navigation").first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("main")).toBeVisible({ timeout: 15_000 });
 
       const react185 = errors.filter((e) => e.includes("185") || e.includes("Maximum update depth"));
       expect(react185, errors.join("\n")).toHaveLength(0);

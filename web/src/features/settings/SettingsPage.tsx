@@ -19,6 +19,7 @@ import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { appNotify } from "@/lib/notifyApp";
 import { useJobAction } from "@/jobs/useJobAction";
+import AppearanceSettings from "@/theme/AppearanceSettings";
 
 export default function SettingsPage() {
   useDocumentTitle("Settings");
@@ -105,6 +106,7 @@ export default function SettingsPage() {
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="vault">Vault</TabsTrigger>
             <TabsTrigger value="features">Features</TabsTrigger>
+            <TabsTrigger value="appearance">Appearance</TabsTrigger>
             <TabsTrigger value="editor">Editor</TabsTrigger>
             <TabsTrigger value="neo4j">Neo4j</TabsTrigger>
             <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
@@ -173,6 +175,9 @@ export default function SettingsPage() {
               </Typography>
               <Button variant="solid" onClick={() => void save()}>Save</Button>
             </Stack>
+          </TabsContent>
+          <TabsContent value="appearance">
+            <AppearanceSettings />
           </TabsContent>
           <TabsContent value="editor">
             <Stack gap="md" className="pt-4">

@@ -1459,6 +1459,22 @@ class Store:
                 (status, now, page_id),
             )
 
+    def search_note_index(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        like = f"%{escape_like(query.strip())}%"
+        cap = max(1, min(limit, 50))
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT note_path, title, kind
+                FROM note_index
+                WHERE title LIKE ? ESCAPE '\\' OR note_path LIKE ? ESCAPE '\\'
+                ORDER BY title
+                LIMIT ?
+                """,
+                (like, like, cap),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
     def upsert_note_index(
         self,
         note_path: str,

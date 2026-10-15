@@ -48,6 +48,8 @@ export default function AppThemeProvider({ children }: { children: ReactNode }) 
   );
 
   useEffect(() => {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw?.startsWith("{")) return;
     void api<{ value?: unknown }>(`/api/ui-prefs/${PREF_KEY}`)
       .then((res) => {
         const remote = parseThemePrefs(res.value);

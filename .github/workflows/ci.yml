@@ -42,6 +42,34 @@ jobs:
           npm run generate:api
           git diff --exit-code openapi.json || (echo "Regenerate web/openapi.json" && exit 1)
 
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install API + build UI
+        run: |
+          pip install -e ".[dev]"
+          cd web && npm ci && npm run build
+      - name: Install Playwright
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - name: Route smoke
+        env:
+          TAS_DISABLE_API_AUTH: "1"
+          PLAYWRIGHT_SKIP_WEBSERVER: "1"
+        run: |
+          tas-sync serve --host 127.0.0.1 --port 8765 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/system/health && break; sleep 2; done
+          cd web && npm run test:e2e
+
   docker:
     runs-on: ubuntu-latest
     steps:

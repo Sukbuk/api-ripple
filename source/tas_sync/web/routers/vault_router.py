@@ -162,6 +162,21 @@ def api_vault_put_file(
     return {"path": rel, "etag": _etag_for_bytes(encoded), "owner": owner}
 
 
+@router.get("/search")
+def api_vault_search(q: str = "", limit: int = 20) -> dict[str, Any]:
+    if not q.strip():
+        return {"items": []}
+    settings = get_settings()
+    store = Store(settings.db_path())
+    items = store.search_note_index(q.strip(), limit=limit)
+    return {
+        "items": [
+            {"note_path": row["note_path"], "title": row["title"], "kind": row.get("kind")}
+            for row in items
+        ],
+    }
+
+
 @router.get("/conflicts")
 def api_vault_conflicts(limit: int = 50) -> dict[str, Any]:
     settings = get_settings()

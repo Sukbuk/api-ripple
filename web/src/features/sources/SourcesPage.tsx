@@ -26,14 +26,15 @@ import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { appNotify } from "@/lib/notifyApp";
 import AddFromUrlDialog from "@/features/sources/AddFromUrlDialog";
+import ScopeEditorDialog from "@/features/sources/ScopeEditorDialog";
 import { sourceCreateSchema } from "@/features/sources/sourceSchema";
 import { useJobAction } from "@/jobs/useJobAction";
 
 function scopeSummary(scope: Record<string, unknown> | null | undefined): string {
   if (!scope || Object.keys(scope).length === 0) return "Whole API";
-  const kind = String(scope.kind ?? scope.mode ?? "");
-  if (kind === "page") return "Single page";
-  if (kind === "subtree") return "Subtree";
+  const mode = String(scope.mode ?? scope.kind ?? "whole");
+  if (mode === "pages") return "Pages";
+  if (mode === "subtree") return "Subtree";
   return "Scoped";
 }
 
@@ -43,6 +44,7 @@ export default function SourcesPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [urlOpen, setUrlOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [scopeSourceId, setScopeSourceId] = useState<string | null>(null);
   const [draft, setDraft] = useState({ id: "", title: "", enabled: true });
 
   const { data: sources, isLoading, error, refetch } = useQuery({
@@ -154,6 +156,9 @@ export default function SourcesPage() {
                     </TableCell>
                     <TableCell>
                       <Stack direction="row" gap="sm" className="flex-wrap">
+                        <Button size="sm" variant="outline" onClick={() => setScopeSourceId(s.id)}>
+                          Scope
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"
@@ -200,6 +205,14 @@ export default function SourcesPage() {
       </StateBoundary>
 
       <AddFromUrlDialog open={urlOpen} onOpenChange={setUrlOpen} onAdded={() => void refetch()} />
+
+      <ScopeEditorDialog
+        sourceId={scopeSourceId}
+        scope={(sources ?? []).find((s) => s.id === scopeSourceId)?.scope}
+        open={scopeSourceId != null}
+        onOpenChange={(o) => !o && setScopeSourceId(null)}
+        onSaved={() => void refetch()}
+      />
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>

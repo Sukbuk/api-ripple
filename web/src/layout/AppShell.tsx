@@ -56,6 +56,7 @@ import { registerJobToastNavigation } from "@/jobs/jobToastBridge";
 import { useJobAction } from "@/jobs/useJobAction";
 import { resetOnboardingDismissed } from "@/features/overview/SetupChecklist";
 import { useShellUiStore } from "@/stores/shellUiStore";
+import QuickOpenDialog from "@/components/QuickOpenDialog";
 import ThemeMenu from "@/theme/ThemeMenu";
 
 export default function AppShell() {
@@ -67,6 +68,7 @@ export default function AppShell() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [jobTrayOpen, setJobTrayOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const sidebarCollapsed = useShellUiStore((s) => s.sidebarCollapsed);
   const setSidebarCollapsed = useShellUiStore((s) => s.setSidebarCollapsed);
 
@@ -168,6 +170,12 @@ export default function AppShell() {
         e.preventDefault();
         setCmdOpen(true);
       }
+      if ((e.ctrlKey || e.metaKey) && e.key === "p") {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        e.preventDefault();
+        setQuickOpen(true);
+      }
       if (e.altKey && (e.key === "j" || e.key === "J")) {
         e.preventDefault();
         setJobTrayOpen((v) => !v);
@@ -222,6 +230,7 @@ export default function AppShell() {
         <ConnectionBanner />
         <Box className="flex min-h-0 flex-1">
           {!isNarrow ? (
+            <nav aria-label="Primary">
             <Sidebar
               className="shrink-0"
               activeItemId={location.pathname}
@@ -246,6 +255,7 @@ export default function AppShell() {
                 </Button>
               </SidebarFooter>
             </Sidebar>
+            </nav>
           ) : null}
           <Box id="main" className="mx-auto min-w-0 w-full max-w-[1280px] flex-1 overflow-auto p-4" role="main">
             <Outlet />
@@ -288,6 +298,8 @@ export default function AppShell() {
           navigate("/");
         }}
       />
+
+      <QuickOpenDialog open={quickOpen} onOpenChange={setQuickOpen} />
 
       <CommandPaletteDialog
         open={cmdOpen}

@@ -58,10 +58,34 @@ def discover(
 def run_cmd(
     source: Optional[list[str]] = typer.Option(None, "--source", "-s"),
     skip_vault_swap: bool = typer.Option(False, help="Render to staging without swapping vault"),
+    plan: bool = typer.Option(
+        False,
+        "--plan",
+        help="Sync to staging only and print a vault write preview (no swap)",
+    ),
 ) -> None:
     """Discover, fetch, parse, diff, and emit the Obsidian vault."""
-    code = asyncio.run(run_sync(source_filter=source, skip_vault_swap=skip_vault_swap))
+    settings = get_settings()
+    dry_run = plan or skip_vault_swap
+    code = asyncio.run(run_sync(source_filter=source, skip_vault_swap=dry_run))
+    if plan and code == 0:
+        from tas_sync.vault.plan_preview import print_staging_plan
+
+        print_staging_plan(settings.resolved_staging_dir(), settings.resolved_vault_dir())
     raise typer.Exit(code)
+
+
+vault_app = typer.Typer(no_args_is_help=True, add_completion=False)
+app.add_typer(vault_app, name="vault")
+
+
+@vault_app.command("watch")
+def vault_watch_cmd() -> None:
+    """Watch the vault directory for external file changes."""
+    from tas_sync.vault.watch import watch_vault
+
+    settings = get_settings()
+    watch_vault(settings.resolved_vault_dir())
 
 
 @migrate_app.command("v2")

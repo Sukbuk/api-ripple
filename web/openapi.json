@@ -873,411 +873,6 @@
         }
       }
     },
-    "/api/graph": {
-      "get": {
-        "tags": [
-          "graph"
-        ],
-        "summary": "Api Graph Sqlite",
-        "operationId": "api_graph_sqlite_api_graph_get",
-        "parameters": [
-          {
-            "name": "api",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Api"
-            }
-          },
-          {
-            "name": "type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Type"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 500,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Graph Sqlite Api Graph Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/graph/overview": {
-      "get": {
-        "tags": [
-          "graph"
-        ],
-        "summary": "Api Graph Overview",
-        "operationId": "api_graph_overview_api_graph_overview_get",
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 400,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "edge_limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 1500,
-              "title": "Edge Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Graph Overview Api Graph Overview Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/graph/expand": {
-      "post": {
-        "tags": [
-          "graph"
-        ],
-        "summary": "Api Graph Expand",
-        "operationId": "api_graph_expand_api_graph_expand_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpandPayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Api Graph Expand Api Graph Expand Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/graph/neighborhood/{entity_id}": {
-      "get": {
-        "tags": [
-          "graph"
-        ],
-        "summary": "Api Neighborhood",
-        "operationId": "api_neighborhood_api_graph_neighborhood__entity_id__get",
-        "parameters": [
-          {
-            "name": "entity_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Entity Id"
-            }
-          },
-          {
-            "name": "depth",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 1,
-              "title": "Depth"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Neighborhood Api Graph Neighborhood  Entity Id  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/graph/path": {
-      "get": {
-        "tags": [
-          "graph"
-        ],
-        "summary": "Api Path",
-        "operationId": "api_path_api_graph_path_get",
-        "parameters": [
-          {
-            "name": "from_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "From Id"
-            }
-          },
-          {
-            "name": "to_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "To Id"
-            }
-          },
-          {
-            "name": "max_hops",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 6,
-              "title": "Max Hops"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Path Api Graph Path Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/graph/rebuild": {
-      "post": {
-        "tags": [
-          "graph"
-        ],
-        "summary": "Api Graph Rebuild",
-        "operationId": "api_graph_rebuild_api_graph_rebuild_post",
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Api Graph Rebuild Api Graph Rebuild Post"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/graph/entity/{entity_id}": {
-      "get": {
-        "tags": [
-          "graph"
-        ],
-        "summary": "Api Entity",
-        "operationId": "api_entity_api_graph_entity__entity_id__get",
-        "parameters": [
-          {
-            "name": "entity_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Entity Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Entity Api Graph Entity  Entity Id  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/ontology": {
-      "get": {
-        "tags": [
-          "ontology"
-        ],
-        "summary": "Api Ontology",
-        "operationId": "api_ontology_api_ontology_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Api Ontology Api Ontology Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/ontology/meta-graph": {
-      "get": {
-        "tags": [
-          "ontology"
-        ],
-        "summary": "Api Meta Graph",
-        "operationId": "api_meta_graph_api_ontology_meta_graph_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Api Meta Graph Api Ontology Meta Graph Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/links": {
       "get": {
         "tags": [
@@ -2022,6 +1617,61 @@
         }
       }
     },
+    "/api/vault/search": {
+      "get": {
+        "tags": [
+          "vault"
+        ],
+        "summary": "Api Vault Search",
+        "operationId": "api_vault_search_api_vault_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Vault Search Api Vault Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/vault/conflicts": {
       "get": {
         "tags": [
@@ -2477,59 +2127,6 @@
           }
         }
       }
-    },
-    "/": {
-      "get": {
-        "summary": "Spa Index",
-        "operationId": "spa_index__get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/{full_path}": {
-      "get": {
-        "summary": "Spa Catch All",
-        "operationId": "spa_catch_all__full_path__get",
-        "parameters": [
-          {
-            "name": "full_path",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Full Path"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -2752,49 +2349,6 @@
         },
         "type": "object",
         "title": "ConfigUpdatePayload"
-      },
-      "ExpandPayload": {
-        "properties": {
-          "ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Ids"
-          },
-          "edge_types": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Edge Types"
-          },
-          "direction": {
-            "type": "string",
-            "title": "Direction",
-            "default": "both"
-          },
-          "limit": {
-            "type": "integer",
-            "maximum": 2000.0,
-            "minimum": 1.0,
-            "title": "Limit",
-            "default": 200
-          }
-        },
-        "type": "object",
-        "required": [
-          "ids"
-        ],
-        "title": "ExpandPayload"
       },
       "HTTPValidationError": {
         "properties": {

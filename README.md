@@ -72,6 +72,30 @@ tas-sync serve
 
 Open **http://127.0.0.1:8765**.
 
+### UI development (hot reload)
+
+Run the API and Vite dev server together so you do not need `npm run build` after every change:
+
+```powershell
+$env:TAS_DISABLE_API_AUTH = "1"
+tas-sync serve
+```
+
+In a second terminal:
+
+```bash
+cd web
+npm run dev
+```
+
+Open **http://127.0.0.1:5173** (API calls proxy to `:8765`).
+
+Preview a sync without writing the vault:
+
+```bash
+tas-sync run --plan --source oauth_v2
+```
+
 On startup the console prints an API token. The browser loads it from `GET /api/system/session` and sends `X-TAS-API-Token` on API calls.
 
 For local dev only (no token):

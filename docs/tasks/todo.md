@@ -64,7 +64,7 @@ Implemented per `00-roadmap.md` P0 exit criteria:
 
 - **API layer**: `ApiError`, session token via `/api/system/session`, shared `createQueryClient()` (15s staleTime, no 4xx retry).
 - **Jobs UX**: `JobEventsProvider` (SSE v2 listeners + query invalidation), `useJobAction` (409 handling + toasts), `useActiveJob`.
-- **Shell**: theme menu + `applyToDocument`, localStorage first-paint script, skip link, removed duplicate SSE toasts.
+- **Shell**: theme menu (appearance/color/density) + Settings Appearance tab, shared `themePrefs`, first-paint script via `scripts/theme-first-paint.mjs`, skip link, removed duplicate SSE toasts.
 - **Layout**: `PageHeader`, `StateBoundary`, `RouteErrorBoundary`, `NotFoundPage`, per-route `document.title`.
 - **Pages**: all routes use shared patterns; mutations surface errors via `ApiError` + `notify`.
 - **Tooling**: Vitest (`client.test.ts`), Playwright placeholder (`web/e2e/README.md`), `tsconfig.app.json` fix, removed unused `recharts` / NVL interaction-handlers deps.
@@ -124,7 +124,7 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] Scoped vault merge (`aps_subdirs`); `_Changes` append-only merge
   - [x] Sync lock before staging wipe; SDK stage isolated; SSE snapshot-only; cron validate + preview fix; source id regex
   - [x] Two-run golden test (`test_golden_sync_e2e`, `test_golden_corpus`)
-  - [ ] Playwright route smoke in CI (script: `cd web && npm run test:e2e`)
+  - [x] Playwright route smoke in CI (`.github/workflows/ci.yml` e2e job)
 - [x] R1 Core data model & pipeline (page_id, documents/versions, stages, parser fixes, SDK, migrate v2)
   - [x] `page_id` identity + `documents` / `page_versions` / `page_registry` migrations
   - [x] Version stage wired in sync (`persist_page_version`); `PARSER_VERSION` / `RENDER_VERSION`
@@ -137,7 +137,7 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] Golden corpus (6 page kinds × 2 TOCs) + `tests/golden/vault` + `--update-golden`
   - [x] `SyncService` owns orchestration; `pipeline/reparse` with versions + changes
   - [x] Parser/render: prose normalize, table escape, HTTP description/auth/format, `page_id` in frontmatter
-  - [ ] Stretch: expand corpus toward ~25 recorded APS pages; wikilinks/CDN images (R2 render)
+  - [ ] Stretch: expand corpus toward ~25 recorded APS pages; wikilinks/CDN images (R2 render) — deferred
 
 ### R1 review (2026-10-14)
 - Identity: `page_id`, `documents` / `page_versions` / `page_registry`, normalized hash (CDN slug stripped).
@@ -170,7 +170,7 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] Sync wires manifest apply via `atomic_swap_staging` + `synced_page_ids`
   - [x] `vault/indexer.py` + Store upserts for FTS/links
   - [x] `tests/test_r2_vault_writer.py` (R2 exit scenarios)
-  - [ ] File watcher (`watchfiles`) for out-of-band edits; CLI `--plan` preview
+  - [x] File watcher (`tas-sync vault watch`); CLI `tas-sync run --plan` preview
 - [x] R3 Diff engine v2 & changes API
   - [x] Semantic diff: response bodies, scopes, samples, description/auth/format; severity breaking/additive/docs
   - [x] Prose section diff; page renamed/moved events; `ChangeItem.as_detail()` + `origin`
@@ -186,7 +186,7 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] `@adsk/weave-shadcn@1.1.0` in `weave-shadcn/` (types preserved, new primitives, theme/diff tokens)
   - [x] Vendored `web/vendor/adsk-weave-shadcn-1.1.0.tgz`; removed `declare module` shim
   - [x] Web type fixes for real weave types; `npm run build` green
-  - [ ] Remaining upstream: `react-resizable-panels`, TreeView keyboard nav, Prose/DOMPurify, font shipping
+  - [ ] Remaining upstream: `react-resizable-panels`, TreeView keyboard nav, Prose/DOMPurify, font shipping (needs brand/fonts)
 - [x] R6 Frontend foundation v2 (typed client, zustand, lazy routes, adapters)
   - [x] `npm run generate:api` → `web/openapi.json`; `api/generated/models.ts` + `tasSyncApi.ts` helpers
   - [x] Zustand: `vaultTabsStore`, `shellUiStore` (sidebar collapse persisted)
@@ -201,7 +201,8 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] Sources: Add from URL (`POST /api/targets/resolve`), scope column, per-source sync
   - [x] Overview v2: breaking summary, vault card, conflicts tile; onboarding URL step
   - [x] Settings: Vault / Features / Editor tabs; job sheet links to run changes
-  - [ ] Stretch: CodeMirror merge diff, resizable 3-pane vault, scope editor sheet, vault search/quick-open
+  - [x] Resizable 3-pane vault, scope editor, vault quick-open (`Ctrl+P`), side-by-side diff tab
+  - [ ] Stretch: CodeMirror merge diff; full inspector (history/backlinks); note re-index on `vault watch`
 - [x] R8 Explore module (graph plugin, Links view)
   - [x] `tas_sync/plugins/graph` registers graph/ontology routers when `feature_graph` / `TAS_FEATURE_GRAPH`
   - [x] Cypher only when `feature_neo4j`; job kinds gated; `/api/system/features`

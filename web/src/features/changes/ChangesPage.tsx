@@ -62,7 +62,7 @@ export default function ChangesPage() {
   useDocumentTitle("Changes");
   const [params, setParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [diffMode, setDiffMode] = useState<"semantic" | "unified">("semantic");
+  const [diffMode, setDiffMode] = useState<"semantic" | "unified" | "side-by-side">("semantic");
 
   const interval = (params.get("interval") ?? "latest") as IntervalMode;
   const fromRun = params.get("from_run") ?? "";
@@ -317,13 +317,22 @@ export default function ChangesPage() {
                 ) : (
                   <>
                     <Typography variant="label">{selected.display_name ?? selected.page_key}</Typography>
-                    <Tabs value={diffMode} onValueChange={(v: string) => setDiffMode(v as "semantic" | "unified")}>
+                    <Tabs
+                      value={diffMode}
+                      onValueChange={(v: string) =>
+                        setDiffMode(v as "semantic" | "unified" | "side-by-side")
+                      }
+                    >
                       <TabsList>
                         <TabsTrigger value="semantic">Semantic</TabsTrigger>
-                        <TabsTrigger value="unified" disabled={!selected.page_id}>Markdown</TabsTrigger>
+                        <TabsTrigger value="side-by-side">Side by side</TabsTrigger>
+                        <TabsTrigger value="unified" disabled={!selected.page_id}>Unified</TabsTrigger>
                       </TabsList>
                       <TabsContent value="semantic">
                         <DiffView items={semanticItems} />
+                      </TabsContent>
+                      <TabsContent value="side-by-side">
+                        <DiffView mode="side-by-side" items={semanticItems} />
                       </TabsContent>
                       <TabsContent value="unified">
                         <DiffView

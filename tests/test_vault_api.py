@@ -51,3 +51,10 @@ def test_vault_tree_and_file(tmp_path: Path, monkeypatch) -> None:
     body = file_res.json()
     assert "Hello" in body["content"]
     assert body["owner"] == "user"
+
+    store = Store(get_settings().db_path())
+    store.upsert_note_index("Notes/Hello.md", title="Hello note", kind="user", mtime=1.0)
+    search = client.get("/api/vault/search", params={"q": "Hello"})
+    assert search.status_code == 200
+    items = search.json()["items"]
+    assert any(i["note_path"] == "Notes/Hello.md" for i in items)
