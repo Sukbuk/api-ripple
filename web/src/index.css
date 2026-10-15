@@ -5,6 +5,13 @@ body,
 #root {
   height: 100%;
   margin: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Weave Sheet slide animations can leave the panel off-screen when the page overflowed horizontally. */
+[data-slot="sheet-content"][data-state="open"] {
+  transform: translate3d(0, 0, 0);
 }
 
 /* Weave references /fonts/*.woff2 — place Artifakt files in public/fonts (see public/fonts/README.md). */

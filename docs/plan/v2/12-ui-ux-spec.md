@@ -20,7 +20,7 @@ Sync        Sources (+ Add from URL) · Schedule · Activity (jobs)
 Explore*    Links · Graph · Cypher · Ontology        (*hidden when plugin disabled; Links always on)
 Settings
 ```
-Shell = weave `Sidebar` (groups, Lucide icons, collapsible rail, drawer < 1024 px), `TopNav` (breadcrumb, search trigger, Job Tray, theme, help), `StatusBar` (API/Neo4j status, next run, last result). Kept from P3: Job Tray, toasts, help drawer, onboarding checklist, connection banner, command palette.
+Shell = weave `Sidebar` (groups, Lucide icons, collapsible rail, drawer < 1024 px), `TopNav` (breadcrumb, search trigger, Job Tray, notification flyout, theme, help), `StatusBar` (API/Neo4j status, next run, last result). Kept from P3: Job Tray, toasts, help drawer, onboarding checklist, command palette. Live-update outages surface as a single updating toast (after a 5 s grace) instead of a banner; recorded toasts are listed in the notification flyout.
 
 Keyboard: `Ctrl K` command palette · `Ctrl P` quick-open note · `Ctrl Shift F` vault search · `Ctrl S` save · `Ctrl E` toggle edit/preview · `Ctrl \` split · `Alt J` job tray · `]c`/`[c` next/prev hunk in diff · `?` shortcut sheet.
 

@@ -44,15 +44,16 @@ const CommandPaletteDialog = CommandDialog as (props: CommandPaletteDialogProps)
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
-import ConnectionBanner from "@/components/ConnectionBanner";
 import HelpDrawer from "@/components/HelpDrawer";
 import JobTray from "@/components/JobTray";
+import NotificationsMenu from "@/components/NotificationsMenu";
 import SkipLink from "@/components/SkipLink";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useJobDocumentTitle } from "@/hooks/useJobDocumentTitle";
 import { useFeatures } from "@/hooks/useFeatures";
 import { ALL_NAV_ITEMS, navGroupsForFeatures, navItemForPath } from "@/layout/navConfig";
 import { registerJobToastNavigation } from "@/jobs/jobToastBridge";
+import { useConnectionToast } from "@/jobs/useConnectionToast";
 import { useJobAction } from "@/jobs/useJobAction";
 import { resetOnboardingDismissed } from "@/features/overview/SetupChecklist";
 import { useShellUiStore } from "@/stores/shellUiStore";
@@ -79,11 +80,17 @@ export default function AppShell() {
   const features = useFeatures();
   const navGroups = useMemo(() => navGroupsForFeatures(features), [features]);
   const currentNav = navItemForPath(location.pathname);
+  const isVaultWorkspace = location.pathname.startsWith("/vault");
   useJobDocumentTitle(currentNav?.label);
+  useConnectionToast();
 
   useEffect(() => {
     registerJobToastNavigation(navigate);
   }, [navigate]);
+
+  useEffect(() => {
+    setHelpOpen(false);
+  }, [location.pathname]);
 
   const { data: health } = useQuery({
     queryKey: ["health"],
@@ -124,6 +131,7 @@ export default function AppShell() {
           <span className="text-[var(--foreground-muted)]">Ctrl K</span>
         </Button>
         <JobTray open={jobTrayOpen} onOpenChange={setJobTrayOpen} />
+        <NotificationsMenu />
         <ThemeMenu />
         <IconButton
           variant="ghost"
@@ -180,11 +188,11 @@ export default function AppShell() {
         e.preventDefault();
         setJobTrayOpen((v) => !v);
       }
-      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === "?" && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA") return;
         e.preventDefault();
-        setHelpOpen(true);
+        setHelpOpen((open) => !open);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -227,7 +235,6 @@ export default function AppShell() {
             )
           }
         />
-        <ConnectionBanner />
         <Box className="flex min-h-0 flex-1">
           {!isNarrow ? (
             <nav aria-label="Primary">
@@ -257,7 +264,15 @@ export default function AppShell() {
             </Sidebar>
             </nav>
           ) : null}
-          <Box id="main" className="mx-auto min-w-0 w-full max-w-[1280px] flex-1 overflow-auto p-4" role="main">
+          <Box
+            id="main"
+            className={`mx-auto flex min-h-0 min-w-0 w-full flex-1 flex-col p-4 ${
+              isVaultWorkspace
+                ? "max-w-none overflow-hidden"
+                : "max-w-[1280px] overflow-auto"
+            }`}
+            role="main"
+          >
             <Outlet />
           </Box>
         </Box>

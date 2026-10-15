@@ -32,7 +32,10 @@ const GLOSSARY = [
 export default function HelpDrawer({ open, onOpenChange, onShowSetup }: HelpDrawerProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="overflow-y-auto">
+      <SheetContent
+        side="right"
+        className="overflow-y-auto !w-[min(24rem,calc(100vw-2rem))] !max-w-[min(24rem,calc(100vw-2rem))]"
+      >
         <SheetHeader>
           <SheetTitle>Help & shortcuts</SheetTitle>
           <SheetDescription>

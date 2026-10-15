@@ -100,6 +100,7 @@ export function toastJobStarted(
     title: `${jobKindLabel(kind)} started`,
     description: "Track progress in the job tray.",
     duration: 3000,
+    record: false,
     action: { label: "View", onClick: () => ctx.onViewJob(jobId) },
   });
 }

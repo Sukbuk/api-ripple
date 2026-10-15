@@ -45,3 +45,5 @@ r6
 implement r7 next @docs/tasks/todo.md
 
 ok R8 & r9 complete
+
+Why is the connection interupted banner keep popping up? Move it to toast, and add a notification flyout for notifications.

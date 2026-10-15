@@ -111,16 +111,8 @@ async def global_events(request: Request) -> StreamingResponse:
         yield event_bus.snapshot_sse(store.active_job())
         # Fresh connections get snapshot only; replay when the client sends Last-Event-ID.
         replay_from = last_id if last_id > 0 else -1
-        agen = event_bus.subscribe(replay_after=replay_from)
-        iterator = agen.__aiter__()
-        while True:
-            try:
-                line = await asyncio.wait_for(iterator.__anext__(), timeout=HEARTBEAT_S)
-                yield line
-            except asyncio.TimeoutError:
-                yield ": heartbeat\n\n"
-            except StopAsyncIteration:
-                break
+        async for line in event_bus.subscribe(replay_after=replay_from, heartbeat_s=HEARTBEAT_S):
+            yield line
 
     return StreamingResponse(
         _stream(),

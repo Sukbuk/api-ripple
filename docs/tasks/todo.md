@@ -213,5 +213,12 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] GitHub Actions: pytest, ruff, web build, OpenAPI drift, Docker build
   - [x] Job log retention on startup; README/SPEC v2 pointer
 
+- [x] Fix recurring "Connection interrupted" banner; notification flyout
+  - [x] Root cause: `/api/events` wrapped the subscription's `__anext__` in `wait_for`; the first 15 s heartbeat timeout cancelled and closed the generator, so the server ended every idle stream and the client reconnected (banner flashed each cycle)
+  - [x] Heartbeat moved into `EventBus.subscribe(heartbeat_s=…)`; regression test in `tests/test_r0_hotfixes.py`
+  - [x] Banner replaced by `useConnectionToast` (5 s grace, single updating toast, "restored" on reconnect)
+  - [x] `notificationsStore` + weave `NotificationFlyout` in TopNav; `appNotify` records toasts (`record: false` opt-out, stable `id`)
+  - [x] Verified: new server holds SSE open 40 s with heartbeats (old one closes at 15 s); browser shows toast + flyout entry on outage
+
 ### Review (plan stage)
 Audit found the core product broken despite P0–P5 "done": ~70% empty notes after repeat runs, scoped sync wipes other APIs, change history deleted each run, every UI route crashes (React #185), Neo4j driver closed after first call. Root process cause: no end-to-end vault test and no route-render test. v2 makes the vault contract + golden tests the first deliverable (R0/R1).

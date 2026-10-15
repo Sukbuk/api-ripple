@@ -8,6 +8,7 @@ from typing import Any, AsyncIterator
 
 RING_SIZE = 500
 SUBSCRIBER_QUEUE_MAX = 64
+HEARTBEAT_SSE = ": heartbeat\n\n"
 
 
 @dataclass
@@ -51,7 +52,14 @@ class EventBus:
         ev = self._assign_id(ev)
         return ev.to_sse()
 
-    async def subscribe(self, *, replay_after: int = 0) -> AsyncIterator[str]:
+    async def subscribe(
+        self, *, replay_after: int = 0, heartbeat_s: float | None = None
+    ) -> AsyncIterator[str]:
+        """Yield SSE lines; emits a comment heartbeat after ``heartbeat_s`` of silence.
+
+        The timeout must wrap ``queue.get()`` here, not the generator's ``__anext__``:
+        cancelling ``__anext__`` closes the generator and ends the stream.
+        """
         queue: asyncio.Queue[JobEvent | None] = asyncio.Queue(maxsize=SUBSCRIBER_QUEUE_MAX)
         async with self._lock:
             self._subscribers.append(queue)
@@ -59,7 +67,11 @@ class EventBus:
             for line in self.replay_after(replay_after):
                 yield line
             while True:
-                event = await queue.get()
+                try:
+                    event = await asyncio.wait_for(queue.get(), timeout=heartbeat_s)
+                except TimeoutError:
+                    yield HEARTBEAT_SSE
+                    continue
                 if event is None:
                     break
                 yield event.to_sse()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import yaml
@@ -10,7 +11,7 @@ from tas_sync.graph import neo4j_store
 from tas_sync.parse.models import PageDocument, PageKind
 from tas_sync.vault.emit import merge_managed_vault
 from tas_sync.web.app import app
-from tas_sync.web.event_bus import event_bus
+from tas_sync.web.event_bus import HEARTBEAT_SSE, EventBus, JobEvent, event_bus
 
 
 def test_model_snapshot_includes_prose_markdown() -> None:
@@ -63,6 +64,23 @@ def test_merge_managed_vault_scoped_aps_and_append_changes(tmp_path: Path) -> No
 
 def test_event_bus_skips_replay_when_last_id_negative() -> None:
     assert event_bus.replay_after(-1) == []
+
+
+def test_event_bus_subscription_survives_heartbeats() -> None:
+    async def run() -> list[str]:
+        bus = EventBus()
+        stream = bus.subscribe(replay_after=-1, heartbeat_s=0.01)
+        lines = [await stream.__anext__(), await stream.__anext__()]
+        await bus.publish(JobEvent("job_started", 7, {}))
+        while (line := await stream.__anext__()) == HEARTBEAT_SSE:
+            pass
+        lines.append(line)
+        await stream.aclose()
+        return lines
+
+    lines = asyncio.run(run())
+    assert lines[:2] == [HEARTBEAT_SSE, HEARTBEAT_SSE]
+    assert "event: job_started" in lines[2]
 
 
 def test_neo4j_driver_not_closed_after_health(monkeypatch) -> None:
