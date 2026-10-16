@@ -15,6 +15,8 @@ from tas_sync.web.vault_paths import resolve_vault_path, safe_vault_relative
 router = APIRouter(prefix="/api/vault", tags=["vault"])
 
 MARKDOWN_SUFFIX = {".md", ".markdown"}
+# Cap direct children per tree response so huge SDK folders do not freeze the UI.
+TREE_LISTING_LIMIT = 200
 
 
 def _etag_for_bytes(data: bytes) -> str:
@@ -55,6 +57,10 @@ def api_vault_tree(path: str = "", depth: int = 1) -> dict[str, Any]:
         entries = sorted(base.iterdir(), key=lambda p: p.name.lower())
     except OSError as exc:
         raise HTTPException(status_code=500, detail="Could not read vault directory") from exc
+    total_children = len(entries)
+    truncated = total_children > TREE_LISTING_LIMIT
+    if truncated:
+        entries = entries[:TREE_LISTING_LIMIT]
     for entry in entries:
         if entry.name.startswith("."):
             continue
@@ -68,7 +74,11 @@ def api_vault_tree(path: str = "", depth: int = 1) -> dict[str, Any]:
         if entry.is_dir() and cap_depth > 1:
             node["children"] = _list_children(store, vault, child_rel, cap_depth - 1)
         nodes.append(node)
-    return {"path": rel, "nodes": nodes}
+    out: dict[str, Any] = {"path": rel, "nodes": nodes}
+    if truncated:
+        out["truncated"] = True
+        out["total"] = total_children
+    return out
 
 
 def _list_children(store: Store, vault: Path, rel: str, depth: int) -> list[dict[str, Any]]:

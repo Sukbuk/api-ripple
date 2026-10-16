@@ -49,3 +49,7 @@ ok R8 & r9 complete
 Why is the connection interupted banner keep popping up? Move it to toast, and add a notification flyout for notifications.
 
 extend all the cards (in overview and beyond) to cover the whole viewport. to give it a more cohesive view and UI/UX. Analyze the UI to make sure it feels intuitive and modern. Therare some bugs to fix. Think critiaclly and ask quetions if needed.
+
+UNIQUE constraint failed: page_registry.page_key — See job logs for details. (follow-up: same issues after initial page_key lookup fix)
+
+the vault files are not found, the sync ran successfully

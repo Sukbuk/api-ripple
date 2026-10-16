@@ -1220,6 +1220,142 @@ class Store:
                 return None
             return self._hydrate_job_row(row)
 
+    @staticmethod
+    def _resolve_registry_page_id(
+        conn: sqlite3.Connection, page_id: str, page_key: str
+    ) -> tuple[str, sqlite3.Row | None]:
+        """Canonical page_id for version history; page_key wins over page_id."""
+        by_key = conn.execute(
+            "SELECT page_id, current_version_id FROM page_registry WHERE page_key = ?",
+            (page_key,),
+        ).fetchone()
+        if by_key:
+            return str(by_key["page_id"]), by_key
+        by_id = conn.execute(
+            "SELECT page_id, current_version_id FROM page_registry WHERE page_id = ?",
+            (page_id,),
+        ).fetchone()
+        if by_id:
+            return str(by_id["page_id"]), by_id
+        return page_id, None
+
+    def _touch_page_registry(
+        self,
+        conn: sqlite3.Connection,
+        *,
+        page_id: str,
+        page_key: str,
+        source_id: str,
+        note_path: str | None,
+        kind: str,
+        run_id: int,
+        now: str,
+        version_id: int | None = None,
+        changed: bool,
+    ) -> str:
+        """Insert or update page_registry; return canonical page_id."""
+        page_id, _ = self._resolve_registry_page_id(conn, page_id, page_key)
+        existing_key = conn.execute(
+            "SELECT page_id FROM page_registry WHERE page_key = ?",
+            (page_key,),
+        ).fetchone()
+        if existing_key:
+            page_id = str(existing_key["page_id"])
+            if changed and version_id is not None:
+                conn.execute(
+                    """
+                    UPDATE page_registry SET
+                        note_path = COALESCE(?, note_path), kind = ?,
+                        current_version_id = ?, last_seen_run = ?, last_changed_run = ?, updated_at = ?
+                    WHERE page_key = ?
+                    """,
+                    (note_path, kind, version_id, run_id, run_id, now, page_key),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE page_registry SET
+                        last_seen_run = ?, updated_at = ?, note_path = COALESCE(?, note_path)
+                    WHERE page_key = ?
+                    """,
+                    (run_id, now, note_path, page_key),
+                )
+            return page_id
+
+        existing_id = conn.execute(
+            "SELECT page_key FROM page_registry WHERE page_id = ?",
+            (page_id,),
+        ).fetchone()
+        if existing_id:
+            if changed and version_id is not None:
+                conn.execute(
+                    """
+                    UPDATE page_registry SET
+                        page_key = ?, note_path = COALESCE(?, note_path), kind = ?,
+                        current_version_id = ?, last_seen_run = ?, last_changed_run = ?, updated_at = ?
+                    WHERE page_id = ?
+                    """,
+                    (page_key, note_path, kind, version_id, run_id, run_id, now, page_id),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE page_registry SET
+                        page_key = ?, last_seen_run = ?, updated_at = ?, note_path = COALESCE(?, note_path)
+                    WHERE page_id = ?
+                    """,
+                    (page_key, run_id, now, note_path, page_id),
+                )
+            return page_id
+        try:
+            conn.execute(
+                """
+                INSERT INTO page_registry (
+                    page_id, page_key, source_id, note_path, kind, status,
+                    current_version_id, first_seen_run, last_seen_run, last_changed_run, updated_at
+                ) VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)
+                """,
+                (
+                    page_id,
+                    page_key,
+                    source_id,
+                    note_path,
+                    kind,
+                    version_id,
+                    run_id,
+                    run_id,
+                    run_id if changed else run_id,
+                    now,
+                ),
+            )
+        except sqlite3.IntegrityError:
+            row = conn.execute(
+                "SELECT page_id FROM page_registry WHERE page_key = ?",
+                (page_key,),
+            ).fetchone()
+            if not row:
+                raise
+            page_id = str(row["page_id"])
+            if changed and version_id is not None:
+                conn.execute(
+                    """
+                    UPDATE page_registry SET
+                        note_path = COALESCE(?, note_path), kind = ?,
+                        current_version_id = ?, last_seen_run = ?, last_changed_run = ?, updated_at = ?
+                    WHERE page_key = ?
+                    """,
+                    (note_path, kind, version_id, run_id, run_id, now, page_key),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE page_registry SET last_seen_run = ?, updated_at = ?, note_path = COALESCE(?, note_path)
+                    WHERE page_key = ?
+                    """,
+                    (run_id, now, note_path, page_key),
+                )
+        return page_id
+
     def record_page_version(
         self,
         *,
@@ -1238,10 +1374,7 @@ class Store:
     ) -> int | None:
         now = utc_now_iso()
         with self.connect() as conn:
-            reg = conn.execute(
-                "SELECT current_version_id FROM page_registry WHERE page_id = ?",
-                (page_id,),
-            ).fetchone()
+            page_id, reg = self._resolve_registry_page_id(conn, page_id, page_key)
             current_norm: str | None = None
             if reg and reg["current_version_id"]:
                 row = conn.execute(
@@ -1252,14 +1385,19 @@ class Store:
                     current_norm = row["normalized_hash"]
 
             if current_norm == normalized_hash:
-                conn.execute(
-                    """
-                    UPDATE page_registry
-                    SET last_seen_run = ?, updated_at = ?, page_key = ?, note_path = COALESCE(?, note_path)
-                    WHERE page_id = ?
-                    """,
-                    (run_id, now, page_key, note_path, page_id),
+                page_id = self._touch_page_registry(
+                    conn,
+                    page_id=page_id,
+                    page_key=page_key,
+                    source_id=source_id,
+                    note_path=note_path,
+                    kind=kind,
+                    run_id=run_id,
+                    now=now,
+                    version_id=None,
+                    changed=False,
                 )
+                conn.execute("UPDATE pages SET page_id = ? WHERE page_key = ?", (page_id, page_key))
                 return None
 
             conn.execute(
@@ -1296,37 +1434,18 @@ class Store:
             )
             version_id = int(cur.lastrowid)
 
-            if reg is None:
-                conn.execute(
-                    """
-                    INSERT INTO page_registry (
-                        page_id, page_key, source_id, note_path, kind, status,
-                        current_version_id, first_seen_run, last_seen_run, last_changed_run, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        page_id,
-                        page_key,
-                        source_id,
-                        note_path,
-                        kind,
-                        version_id,
-                        run_id,
-                        run_id,
-                        run_id,
-                        now,
-                    ),
-                )
-            else:
-                conn.execute(
-                    """
-                    UPDATE page_registry SET
-                        page_key = ?, note_path = COALESCE(?, note_path), kind = ?,
-                        current_version_id = ?, last_seen_run = ?, last_changed_run = ?, updated_at = ?
-                    WHERE page_id = ?
-                    """,
-                    (page_key, note_path, kind, version_id, run_id, run_id, now, page_id),
-                )
+            page_id = self._touch_page_registry(
+                conn,
+                page_id=page_id,
+                page_key=page_key,
+                source_id=source_id,
+                note_path=note_path,
+                kind=kind,
+                run_id=run_id,
+                now=now,
+                version_id=version_id,
+                changed=True,
+            )
 
             conn.execute("UPDATE pages SET page_id = ? WHERE page_key = ?", (page_id, page_key))
             return version_id

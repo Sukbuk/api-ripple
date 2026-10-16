@@ -1,5 +1,21 @@
 # Lessons
 
+## 2026-10-16 — Vault browser UI lockup
+- **Pattern:** Lazy `tree?depth=2` pulled nested subtrees; SDK folders can list 300+ `.md` siblings; filter cloned the whole in-memory tree on every keystroke → main thread freeze.
+- **Rule:** Lazy-load with `depth=1`, dedupe in-flight folder fetches, defer filter input, cap folder children (API + UI), use Quick Open for large folders.
+
+## 2026-10-16 — Vault APS tree looked dead / notes not clickable
+- **Pattern:** Root `GET /api/vault/tree?depth=2` lists API folders but not their notes (depth budget). Folders had `children: []` in the UI, so TreeView showed no chevrons and note clicks never fired.
+- **Rule:** Lazy-load `GET /api/vault/tree?path=<folder>&depth=2` on expand/select; use empty `children: []` on folders so chevrons appear; open `.md` paths only via `/api/vault/file`.
+
+## 2026-10-16 — Vault UI 404 on folders after successful sync
+- **Pattern:** Sync wrote thousands of notes under `vault/APS/…`, but the workspace called `GET /api/vault/file` for folder paths (`APS`, `APS/Parameters API`). That endpoint only serves files → 404 while the tree API returned 200.
+- **Rule:** Open notes only when `kind !== "folder"` (or path ends in `.md` for deep paths outside the tree depth). Folders are for tree navigation, not file fetch.
+
+## 2026-10-16 — page_registry UNIQUE(page_key) during sync
+- **Pattern:** `page_id` (URL chain) and `page_key` (CDN hash) diverge after migration or TOC changes; lookup by `page_id` only caused duplicate `INSERT`s. Duplicate TOC nodes and duplicate `page_id`s without `assign_page_ids` made `UPDATE page_key` collide.
+- **Rule:** resolve `page_registry` by `page_key` first; upsert with `IntegrityError` retry; dedupe discovered pages by `(source_id, cdn_source)`; use `assign_page_ids` before sync/reparse.
+
 ## 2026-10-14 — P0–P5 shipped "done" while the product was broken
 - **Pattern:** phases were marked complete from plan checklists and unit tests; the vault and UI were never exercised end to end (second sync emptied 70% of notes; every route crashed).
 - **Rule:** a phase is done only when (1) a two-run golden vault test passes and (2) a Playwright smoke loads every route with no console errors. Inspect real output files, not just test counts.

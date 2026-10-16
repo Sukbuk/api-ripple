@@ -85,7 +85,10 @@ export function resolveTarget(url: string): Promise<ResolveTargetResponse> {
   return postJson("/api/targets/resolve", { url });
 }
 
-export function fetchVaultTree(path = "", depth = 2): Promise<{ path: string; nodes: VaultTreeNode[] }> {
+export function fetchVaultTree(
+  path = "",
+  depth = 2,
+): Promise<{ path: string; nodes: VaultTreeNode[]; truncated?: boolean; total?: number }> {
   const sp = new URLSearchParams({ depth: String(depth) });
   if (path) sp.set("path", path);
   return api(`/api/vault/tree?${sp.toString()}`);

@@ -57,12 +57,13 @@ async def process_page(
     run_id: int,
     stats: RunStats,
     staging_root: Path,
+    resolved_page_id: str | None = None,
 ) -> bool:
     if store.is_run_cancelled(run_id):
         return False
     stats.pages_total += 1
     key = page_key(page.source_id, page.cdn_source)
-    pid = compute_page_id(page)
+    pid = resolved_page_id or compute_page_id(page)
     existing = store.get_page(key)
     url = f"{sf_page_base}/{page.cdn_source}"
 

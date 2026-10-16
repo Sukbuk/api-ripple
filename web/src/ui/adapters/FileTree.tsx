@@ -1,15 +1,19 @@
 import { TreeView, type TreeNode } from "@adsk/weave-shadcn";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 
 export type FileTreeNode = Omit<TreeNode, "children"> & {
   path: string;
+  kind?: string;
   owner?: "tool" | "user";
+  disabled?: boolean;
   children?: FileTreeNode[];
 };
 
 export type FileTreeProps = {
   nodes: FileTreeNode[];
   selectedPath?: string | null;
+  expanded?: string[];
+  onExpandedChange?: (paths: string[]) => void;
   onSelectPath?: (path: string) => void;
   filter?: string;
   className?: string;
@@ -33,9 +37,11 @@ function filterNodes(nodes: FileTreeNode[], query: string): FileTreeNode[] {
   return walk(nodes);
 }
 
-export default function FileTree({
+function FileTree({
   nodes,
   selectedPath,
+  expanded,
+  onExpandedChange,
   onSelectPath,
   filter = "",
   className,
@@ -48,6 +54,8 @@ export default function FileTree({
       className={className}
       nodes={visible}
       selected={selected}
+      expanded={expanded}
+      onExpandedChange={onExpandedChange}
       onSelect={(id) => {
         const node = findById(visible, id);
         if (node) onSelectPath?.(node.path);
@@ -55,6 +63,8 @@ export default function FileTree({
     />
   );
 }
+
+export default memo(FileTree);
 
 function findById(nodes: FileTreeNode[], id: string): FileTreeNode | undefined {
   for (const node of nodes) {

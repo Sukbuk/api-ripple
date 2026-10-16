@@ -10,7 +10,7 @@ from rich.progress import Progress
 from tas_sync.config import Settings, get_settings
 from tas_sync.diff.engine import diff_documents
 from tas_sync.discovery.toc import DiscoveredPage
-from tas_sync.identity.page_id import compute_page_id
+from tas_sync.identity.page_id import assign_page_ids, compute_page_id
 from tas_sync.parse.html_parser import parse_html_page
 from tas_sync.pipeline.page import render_page_markdown_for_store
 from tas_sync.pipeline.version import persist_page_version
@@ -72,6 +72,9 @@ def reparse_all(
     if limit is not None:
         page_rows = page_rows[:limit]
 
+    discovered = [discovered_from_row(row) for row in page_rows]
+    page_id_by_cdn = assign_page_ids(discovered)
+
     total = len(page_rows)
     if reporter:
         reporter.phase("reparse", index=0, count=1, label="Reparsing pages", total=total, unit="pages")
@@ -92,7 +95,7 @@ def reparse_all(
         html = raw.read_bytes()
         page = discovered_from_row(row)
         doc = parse_html_page(page, html)
-        pid = compute_page_id(page)
+        pid = page_id_by_cdn.get(page.cdn_source) or compute_page_id(page)
         doc.page_id = pid
         key = page_key(page.source_id, page.cdn_source)
         digest = content_hash_bytes(html)

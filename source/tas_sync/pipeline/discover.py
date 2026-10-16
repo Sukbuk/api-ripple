@@ -10,6 +10,19 @@ from tas_sync.sources.scope import SourceScope, filter_discovered_pages
 console = Console()
 
 
+def dedupe_discovered_pages(pages: list[DiscoveredPage]) -> list[DiscoveredPage]:
+    """Keep first TOC entry per (source_id, cdn_source) to avoid duplicate page_key writes."""
+    seen: set[tuple[str, str]] = set()
+    out: list[DiscoveredPage] = []
+    for page in pages:
+        key = (page.source_id, page.cdn_source)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(page)
+    return out
+
+
 async def discover_sources(
     client: FetchClient,
     settings: Settings,
@@ -33,4 +46,4 @@ async def discover_sources(
         if src_scope and src_scope.mode != "whole":
             batch = filter_discovered_pages(batch, source_ids=None, scope=src_scope)
         pages.extend(batch)
-    return pages, failures
+    return dedupe_discovered_pages(pages), failures

@@ -12,6 +12,7 @@ from rich.progress import Progress
 
 from tas_sync.config import Settings, enabled_sources, get_settings, load_sources
 from tas_sync.fetch.client import FetchClient
+from tas_sync.identity.page_id import assign_page_ids
 from tas_sync.pipeline.discover import discover_sources
 from tas_sync.pipeline.page import process_page as _process_page
 from tas_sync.pipeline.stats import RunStats
@@ -130,6 +131,7 @@ class SyncService:
                     unit="pages",
                 )
             console.print(f"Discovered {len(pages)} pages")
+            page_id_by_cdn = assign_page_ids(pages)
 
             batch_size = settings.max_concurrency * 4
             done = 0
@@ -151,6 +153,7 @@ class SyncService:
                                 run_id,
                                 stats,
                                 staging,
+                                page_id_by_cdn.get(p.cdn_source),
                             )
                             for p in chunk
                         ]

@@ -66,9 +66,8 @@ def test_normalized_hash_ignores_cdn_build_slug() -> None:
         cdn_source="acs-api-documentation-main-111/acc/v1/x.html",
     )
     doc2 = PageDocument(
-        **common,
+        **{**common, "content_hash": "sha256:b"},
         cdn_source="acs-api-documentation-main-999/acc/v1/x.html",
-        content_hash="sha256:b",
     )
     assert normalized_document_hash(doc1) == normalized_document_hash(doc2)
 
@@ -120,3 +119,89 @@ def test_record_page_version_dedupes(tmp_path: Path) -> None:
     ver = store.get_page_version("acc_v1:guide")
     assert ver is not None
     assert ver["version_no"] == 1
+
+
+def test_record_page_version_reuses_registry_by_page_key(tmp_path: Path) -> None:
+    """Avoid UNIQUE(page_key) when page_id computation changes for the same CDN page."""
+    store = Store(tmp_path / "t.db")
+    store.init_schema()
+    run_id = store.start_run()
+    doc = PageDocument(
+        source_id="acc_v1",
+        display_name="G",
+        url_path="guide",
+        cdn_source="c",
+        portal_url="https://example.com/",
+        kind=PageKind.GUIDE,
+        content_hash="sha256:1",
+        prose_markdown="# Hi",
+    )
+    store.record_page_version(
+        page_id="acc_v1:old/path",
+        page_key="pk-stable",
+        source_id="acc_v1",
+        content_hash="sha256:1",
+        parser_version="2.0.0",
+        model_json=doc.model_dump(mode="json"),
+        normalized_hash="norm1",
+        run_id=run_id,
+        markdown="# Hi",
+        render_version="2.0.0",
+        note_path="APS/ACC/Guide.md",
+        kind="guide",
+    )
+    v2 = store.record_page_version(
+        page_id="acc_v1:acc/reference/http/guide",
+        page_key="pk-stable",
+        source_id="acc_v1",
+        content_hash="sha256:2",
+        parser_version="2.0.0",
+        model_json={**doc.model_dump(mode="json"), "content_hash": "sha256:2"},
+        normalized_hash="norm2",
+        run_id=run_id,
+        markdown="# Hi v2",
+        render_version="2.0.0",
+        note_path="APS/ACC/Guide.md",
+        kind="guide",
+    )
+    assert v2 is not None
+    ver = store.get_page_version("acc_v1:old/path")
+    assert ver is not None
+    assert ver["version_no"] == 2
+
+
+def test_record_page_version_handles_insert_race_on_page_key(tmp_path: Path) -> None:
+    store = Store(tmp_path / "t.db")
+    store.init_schema()
+    run_id = store.start_run()
+    doc = PageDocument(
+        source_id="acc_v1",
+        display_name="G",
+        url_path="guide",
+        cdn_source="c",
+        portal_url="https://example.com/",
+        kind=PageKind.GUIDE,
+        content_hash="sha256:1",
+        prose_markdown="# Hi",
+    )
+    common = {
+        "page_key": "pk-race",
+        "source_id": "acc_v1",
+        "content_hash": "sha256:1",
+        "parser_version": "2.0.0",
+        "model_json": doc.model_dump(mode="json"),
+        "normalized_hash": "norm1",
+        "run_id": run_id,
+        "markdown": "# Hi",
+        "render_version": "2.0.0",
+        "note_path": "APS/ACC/Guide.md",
+        "kind": "guide",
+    }
+    store.record_page_version(page_id="acc_v1:a", **common)
+    store.record_page_version(
+        page_id="acc_v1:b",
+        **{**common, "normalized_hash": "norm2", "content_hash": "sha256:2", "markdown": "# v2"},
+    )
+    with store.connect() as conn:
+        n = conn.execute("SELECT COUNT(*) AS n FROM page_registry WHERE page_key = ?", ("pk-race",)).fetchone()["n"]
+    assert n == 1
