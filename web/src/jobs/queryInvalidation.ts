@@ -20,6 +20,11 @@ export function invalidateForJobEvent(qc: QueryClient, payload: SsePayload): voi
         qc.invalidateQueries({ queryKey: ["ontology"] });
       }
       if (r === "health") qc.invalidateQueries({ queryKey: ["health"] });
+      if (r === "vault") {
+        qc.invalidateQueries({ queryKey: ["vault-tree"] });
+        qc.invalidateQueries({ queryKey: ["vault-file"] });
+        qc.invalidateQueries({ queryKey: ["vault-conflicts"] });
+      }
     }
     return;
   }
@@ -46,6 +51,9 @@ export function invalidateForJobEvent(qc: QueryClient, payload: SsePayload): voi
     qc.invalidateQueries({ queryKey: ["changes"] });
     qc.invalidateQueries({ queryKey: ["sources"] });
     qc.invalidateQueries({ queryKey: ["source-stats"] });
+    qc.invalidateQueries({ queryKey: ["vault-tree"] });
+    qc.invalidateQueries({ queryKey: ["vault-file"] });
+    qc.invalidateQueries({ queryKey: ["vault-conflicts"] });
   }
   if (kind === "graph_rebuild" || kind === "neo4j_sync" || kind === "export") {
     qc.invalidateQueries({ queryKey: ["graph"] });

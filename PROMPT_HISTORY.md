@@ -56,3 +56,5 @@ the vault files are not found, the sync ran successfully
 
 
 /ui-ux-pro-max Analyze the solution and lets plan to enhance the Vault UI. Right now the ui is clucky and unresponsive. Fix all possible bugs and improve look and feel. Create a plan in the docs folder. Ask clarifying questions if needed. Also suggest plans to improve other aspects of the UI as needed
+
+@docs/plan/v2/16-vault-ui-enhancement.md start implementation

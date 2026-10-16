@@ -9,27 +9,50 @@ from pydantic import BaseModel, Field
 
 from tas_sync.config import get_settings
 from tas_sync.store.db import Store
+from tas_sync.vault.indexer import extract_wikilinks
 from tas_sync.vault.regions import parse_note
+from tas_sync.vault.wikilink_resolve import backlink_source_candidates, resolve_wikilink
 from tas_sync.web.vault_paths import resolve_vault_path, safe_vault_relative
 
 router = APIRouter(prefix="/api/vault", tags=["vault"])
 
 MARKDOWN_SUFFIX = {".md", ".markdown"}
-# Cap direct children per tree response so huge SDK folders do not freeze the UI.
-TREE_LISTING_LIMIT = 200
+TREE_LISTING_DEFAULT = 200
+TREE_LISTING_MAX = 500
+VAULT_FILE_MAX_BYTES = 2 * 1024 * 1024
 
 
 def _etag_for_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:16]
 
 
-def _file_meta(store: Store, rel_path: str, path: Path) -> dict[str, Any]:
-    manifest = store.get_vault_manifest(rel_path.replace("\\", "/"))
+def _child_rel(rel: str, entry: Path) -> str:
+    child = f"{rel}/{entry.name}" if rel else entry.name
+    return child.replace("\\", "/")
+
+
+def _sort_entries(entries: list[Path]) -> list[Path]:
+    return sorted(entries, key=lambda p: (not p.is_dir(), p.name.lower()))
+
+
+def _file_meta(
+    manifest: dict[str, Any] | None,
+    rel_path: str,
+    path: Path,
+) -> dict[str, Any]:
     owner = manifest["owner"] if manifest else "user"
     page_id = manifest.get("page_id") if manifest else None
     kind = "folder" if path.is_dir() else "file"
-    if path.is_file() and path.suffix.lower() in MARKDOWN_SUFFIX:
-        kind = "note"
+    openable = False
+    size: int | None = None
+    if path.is_file():
+        try:
+            size = path.stat().st_size
+        except OSError:
+            size = None
+        if path.suffix.lower() in MARKDOWN_SUFFIX:
+            kind = "note"
+            openable = True
     return {
         "id": rel_path or path.name,
         "path": rel_path,
@@ -37,64 +60,54 @@ def _file_meta(store: Store, rel_path: str, path: Path) -> dict[str, Any]:
         "kind": kind,
         "owner": owner,
         "page_id": page_id,
+        "openable": openable,
+        "size": size,
     }
 
 
 @router.get("/tree")
-def api_vault_tree(path: str = "", depth: int = 1) -> dict[str, Any]:
+def api_vault_tree(
+    path: str = "",
+    depth: int = 1,
+    offset: int = 0,
+    limit: int = TREE_LISTING_DEFAULT,
+) -> dict[str, Any]:
     settings = get_settings()
     vault = settings.resolved_vault_dir()
     if not vault.is_dir():
-        return {"path": "", "nodes": []}
+        return {"path": "", "nodes": [], "total": 0, "next_offset": None}
     rel = safe_vault_relative(path)
     base = resolve_vault_path(vault, rel)
     if not base.is_dir():
         raise HTTPException(status_code=404, detail="Folder not found")
     store = Store(settings.db_path())
-    cap_depth = max(1, min(depth, 3))
-    nodes: list[dict[str, Any]] = []
+    page_limit = max(1, min(limit, TREE_LISTING_MAX))
+    page_offset = max(0, offset)
     try:
-        entries = sorted(base.iterdir(), key=lambda p: p.name.lower())
+        raw_entries = list(base.iterdir())
     except OSError as exc:
         raise HTTPException(status_code=500, detail="Could not read vault directory") from exc
-    total_children = len(entries)
-    truncated = total_children > TREE_LISTING_LIMIT
-    if truncated:
-        entries = entries[:TREE_LISTING_LIMIT]
-    for entry in entries:
-        if entry.name.startswith("."):
-            continue
-        child_rel = f"{rel}/{entry.name}" if rel else entry.name
-        child_rel = child_rel.replace("\\", "/")
-        meta = _file_meta(store, child_rel, entry)
-        node: dict[str, Any] = {
-            **meta,
-            "children": None,
-        }
-        if entry.is_dir() and cap_depth > 1:
-            node["children"] = _list_children(store, vault, child_rel, cap_depth - 1)
-        nodes.append(node)
-    out: dict[str, Any] = {"path": rel, "nodes": nodes}
-    if truncated:
-        out["truncated"] = True
-        out["total"] = total_children
-    return out
-
-
-def _list_children(store: Store, vault: Path, rel: str, depth: int) -> list[dict[str, Any]]:
-    base = resolve_vault_path(vault, rel)
-    if not base.is_dir():
-        return []
-    out: list[dict[str, Any]] = []
-    for entry in sorted(base.iterdir(), key=lambda p: p.name.lower()):
-        if entry.name.startswith("."):
-            continue
-        child_rel = f"{rel}/{entry.name}".replace("\\", "/")
-        meta = _file_meta(store, child_rel, entry)
-        node: dict[str, Any] = {**meta, "children": None}
-        if entry.is_dir() and depth > 1:
-            node["children"] = _list_children(store, vault, child_rel, depth - 1)
-        out.append(node)
+    visible = [e for e in _sort_entries(raw_entries) if not e.name.startswith(".")]
+    total = len(visible)
+    page_entries = visible[page_offset : page_offset + page_limit]
+    rel_paths = [_child_rel(rel, entry) for entry in page_entries]
+    manifests = store.get_vault_manifest_many(rel_paths)
+    nodes: list[dict[str, Any]] = []
+    for entry, child_rel in zip(page_entries, rel_paths, strict=True):
+        meta = _file_meta(manifests.get(child_rel), child_rel, entry)
+        nodes.append({**meta, "children": None})
+    next_offset: int | None = None
+    if page_offset + len(page_entries) < total:
+        next_offset = page_offset + len(page_entries)
+    out: dict[str, Any] = {
+        "path": rel,
+        "nodes": nodes,
+        "total": total,
+        "next_offset": next_offset,
+    }
+    # depth>1 is ignored — clients lazy-load one level at a time.
+    if depth != 1:
+        out["depth_ignored"] = True
     return out
 
 
@@ -108,13 +121,38 @@ def api_vault_file(path: str) -> dict[str, Any]:
     target = resolve_vault_path(vault, rel)
     if not target.is_file():
         raise HTTPException(status_code=404, detail="File not found")
+    if target.suffix.lower() not in MARKDOWN_SUFFIX:
+        raise HTTPException(
+            status_code=415,
+            detail="Only markdown notes can be opened in the vault editor",
+        )
     raw = target.read_bytes()
-    text = raw.decode("utf-8")
+    if len(raw) > VAULT_FILE_MAX_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds {VAULT_FILE_MAX_BYTES // (1024 * 1024)} MB editor limit",
+        )
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise HTTPException(status_code=415, detail="File is not valid UTF-8 text") from exc
     parsed = parse_note(text)
     store = Store(settings.db_path())
     manifest = store.get_vault_manifest(rel)
     owner = manifest["owner"] if manifest else "user"
     page_id = manifest.get("page_id") if manifest else parsed.frontmatter.get("page_id")
+    index_row = store.get_note_index_row(rel)
+    title = index_row["title"] if index_row else None
+    candidates = backlink_source_candidates(rel, title)
+    backlinks = store.list_backlink_sources(rel, candidates)
+    raw_links = extract_wikilinks(text)
+    links = [
+        {
+            "raw": raw,
+            "path": resolve_wikilink(store, vault, raw, from_note=rel),
+        }
+        for raw in raw_links
+    ]
     return {
         "path": rel,
         "content": text,
@@ -125,7 +163,34 @@ def api_vault_file(path: str) -> dict[str, Any]:
         "generated": parsed.generated,
         "user_region": parsed.user_region,
         "has_markers": parsed.has_markers,
+        "links": links,
+        "backlinks": backlinks,
+        "backlinks_count": len(backlinks),
     }
+
+
+@router.get("/resolve")
+def api_vault_resolve(link: str, from_path: str = "") -> dict[str, Any]:
+    settings = get_settings()
+    vault = settings.resolved_vault_dir()
+    store = Store(settings.db_path())
+    from_note = safe_vault_relative(from_path) if from_path.strip() else None
+    resolved = resolve_wikilink(store, vault, link, from_note=from_note)
+    return {"link": link, "path": resolved, "resolved": resolved is not None}
+
+
+@router.get("/backlinks")
+def api_vault_backlinks(path: str, limit: int = 100) -> dict[str, Any]:
+    settings = get_settings()
+    store = Store(settings.db_path())
+    rel = safe_vault_relative(path)
+    if not rel:
+        raise HTTPException(status_code=400, detail="path required")
+    index_row = store.get_note_index_row(rel)
+    title = index_row["title"] if index_row else None
+    candidates = backlink_source_candidates(rel, title)
+    items = store.list_backlink_sources(rel, candidates, limit=limit)
+    return {"path": rel, "items": items}
 
 
 class VaultFilePut(BaseModel):
@@ -176,9 +241,10 @@ def api_vault_put_file(
 def api_vault_search(q: str = "", limit: int = 20) -> dict[str, Any]:
     if not q.strip():
         return {"items": []}
+    capped = max(1, min(limit, 50))
     settings = get_settings()
     store = Store(settings.db_path())
-    items = store.search_note_index(q.strip(), limit=limit)
+    items = store.search_note_index(q.strip(), limit=capped)
     return {
         "items": [
             {"note_path": row["note_path"], "title": row["title"], "kind": row.get("kind")}

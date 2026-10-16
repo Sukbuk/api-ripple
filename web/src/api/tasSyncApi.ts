@@ -10,7 +10,7 @@ import type {
   SourceRecord,
   VaultConflictList,
   VaultFile,
-  VaultTreeNode,
+  VaultTreeResponse,
 } from "@/api/generated/models";
 
 export function fetchChanges(params: {
@@ -87,9 +87,15 @@ export function resolveTarget(url: string): Promise<ResolveTargetResponse> {
 
 export function fetchVaultTree(
   path = "",
-  depth = 2,
-): Promise<{ path: string; nodes: VaultTreeNode[]; truncated?: boolean; total?: number }> {
-  const sp = new URLSearchParams({ depth: String(depth) });
+  depth = 1,
+  offset = 0,
+  limit = 200,
+): Promise<VaultTreeResponse> {
+  const sp = new URLSearchParams({
+    depth: String(depth),
+    offset: String(offset),
+    limit: String(limit),
+  });
   if (path) sp.set("path", path);
   return api(`/api/vault/tree?${sp.toString()}`);
 }

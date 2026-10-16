@@ -191,7 +191,6 @@ class Store:
     def connect(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(self.db_path, timeout=15.0)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA busy_timeout=15000")
         try:
             yield conn
@@ -201,6 +200,7 @@ class Store:
 
     def init_schema(self) -> None:
         with self.connect() as conn:
+            conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(SCHEMA)
             self._migrate_schema(conn)
             from tas_sync.store.migrate_runner import apply_sql_migrations
@@ -1471,12 +1471,23 @@ class Store:
             return dict(row) if row else None
 
     def get_vault_manifest(self, note_path: str) -> dict[str, Any] | None:
+        return self.get_vault_manifest_many([note_path]).get(note_path)
+
+    def get_vault_manifest_many(self, note_paths: list[str]) -> dict[str, dict[str, Any]]:
+        if not note_paths:
+            return {}
+        unique = list(dict.fromkeys(note_paths))
+        placeholders = ",".join("?" * len(unique))
         with self.connect() as conn:
-            row = conn.execute(
-                "SELECT note_path, page_id, owner, generated_sha, written_at FROM vault_manifest WHERE note_path = ?",
-                (note_path,),
-            ).fetchone()
-            return dict(row) if row else None
+            rows = conn.execute(
+                f"""
+                SELECT note_path, page_id, owner, generated_sha, written_at
+                FROM vault_manifest
+                WHERE note_path IN ({placeholders})
+                """,
+                unique,
+            ).fetchall()
+        return {str(row["note_path"]): dict(row) for row in rows}
 
     def get_vault_manifest_by_page_id(self, page_id: str) -> dict[str, Any] | None:
         with self.connect() as conn:
@@ -1614,6 +1625,31 @@ class Store:
                 """,
                 (note_path, title, kind, mtime),
             )
+
+    def get_note_index_row(self, note_path: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT note_path, title, kind, mtime FROM note_index WHERE note_path = ?",
+                (note_path,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def list_backlink_sources(self, note_path: str, candidates: list[str], limit: int = 100) -> list[str]:
+        if not candidates:
+            return []
+        cap = max(1, min(limit, 500))
+        placeholders = ",".join("?" * len(candidates))
+        with self.connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT DISTINCT src FROM note_links
+                WHERE dst IN ({placeholders})
+                ORDER BY src
+                LIMIT ?
+                """,
+                [*candidates, cap],
+            ).fetchall()
+        return [str(r["src"]) for r in rows]
 
     def list_note_links(self, note_path: str, *, direction: str = "out", limit: int = 100) -> list[str]:
         cap = max(1, min(limit, 500))

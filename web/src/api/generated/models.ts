@@ -96,7 +96,22 @@ export type VaultTreeNode = {
   kind: string;
   owner?: string;
   page_id?: string | null;
+  openable?: boolean;
+  size?: number | null;
   children?: VaultTreeNode[] | null;
+};
+
+export type VaultTreeResponse = {
+  path: string;
+  nodes: VaultTreeNode[];
+  total: number;
+  next_offset: number | null;
+  truncated?: boolean;
+};
+
+export type VaultResolvedLink = {
+  raw: string;
+  path: string | null;
 };
 
 export type VaultFile = {
@@ -109,6 +124,9 @@ export type VaultFile = {
   generated: string;
   user_region: string;
   has_markers: boolean;
+  links?: VaultResolvedLink[];
+  backlinks?: string[];
+  backlinks_count?: number;
 };
 
 export type VaultConflictList = {

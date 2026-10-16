@@ -183,7 +183,7 @@ def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
 
 def _data_resources(kind: str) -> list[str]:
     if kind == "sync":
-        return ["runs", "changes", "stats", "sources"]
+        return ["runs", "changes", "stats", "sources", "vault"]
     if kind in ("graph_rebuild", "neo4j_sync", "export"):
         return ["graph", "ontology", "health"]
     if kind == "reparse":

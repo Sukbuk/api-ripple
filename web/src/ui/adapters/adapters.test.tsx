@@ -25,7 +25,14 @@ vi.mock("@adsk/weave-shadcn", async () => {
 describe("ui adapters", () => {
   it("MarkdownPreview renders body", () => {
     render(<MarkdownPreview markdown="# Hello" />);
-    expect(screen.getByText(/Hello/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Hello" })).toBeTruthy();
+  });
+
+  it("MarkdownPreview sanitizes script injection", () => {
+    const { container } = render(
+      <MarkdownPreview markdown={'# Safe\n\n<script>alert("x")</script>'} />,
+    );
+    expect(container.querySelector("script")).toBeNull();
   });
 
   it("MarkdownEditor forwards value", () => {

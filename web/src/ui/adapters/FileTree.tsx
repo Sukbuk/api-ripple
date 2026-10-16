@@ -5,6 +5,7 @@ export type FileTreeNode = Omit<TreeNode, "children"> & {
   path: string;
   kind?: string;
   owner?: "tool" | "user";
+  openable?: boolean;
   disabled?: boolean;
   children?: FileTreeNode[];
 };

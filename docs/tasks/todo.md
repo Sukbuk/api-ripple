@@ -228,5 +228,29 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
 - [x] Vault tab close: separate close control (no nested click target on tab button)
 - [x] Verify: `npm run typecheck` + `npm run build`
 
+## Vault UI enhancement V0 (2026-10-16)
+
+Plan: `docs/plan/v2/16-vault-ui-enhancement.md`
+
+- [x] V0.1 Backend N+1 — `get_vault_manifest_many`, WAL pragma on `init_schema` only
+- [x] V0.2 Tree paging — `offset`/`limit`/`total`/`next_offset`, folders-first sort
+- [x] V0.3 Tree state — no reset on refetch; folder errors/loading; fetch outside `setState`
+- [x] V0.4 Drafts — `vaultDraftsStore`, dirty guard, disk-changed banner, `beforeunload`
+- [x] V0.5 Tab/route — URL-driven tabs; close navigates; 404 prunes tab
+- [x] V0.6 Non-markdown — `413`/`415` + friendly UI; `openable`/`size` on tree nodes
+- [x] V0.7 Invalidate after sync — `vault` resource + job terminal invalidation
+- [x] V0.8 Quick Open — `shouldFilter={false}`, debounce, recents, empty/loading states
+- [x] V0.9 Quick wins — weave `Input`, tab `role`/`aria-selected`, outline keys, `aria-live` save
+- [ ] V0 exit gate — Playwright expand-300-folder + edit/save + refocus (not run yet)
+
+## Vault UI enhancement V1 (2026-10-16)
+
+- [x] V1.1 Markdown preview — markdown-it + anchor/task-lists/footnotes, DOMPurify, properties card
+- [x] V1.2 Code blocks — lazy highlight.js, copy button, language label
+- [x] V1.3 Wikilinks & backlinks — `/resolve`, `/backlinks`, `links` on `/file`, in-app navigation
+- [x] V1.4 Images — lazy load, lightbox zoom, aspect-ratio hint
+- [x] V1.5 Outline — AST headings, click-to-scroll, scroll-spy highlight
+- [ ] V1 exit — XSS vitest + manual MOC/wikilink check on real vault
+
 ### Review (plan stage)
 Audit found the core product broken despite P0–P5 "done": ~70% empty notes after repeat runs, scoped sync wipes other APIs, change history deleted each run, every UI route crashes (React #185), Neo4j driver closed after first call. Root process cause: no end-to-end vault test and no route-render test. v2 makes the vault contract + golden tests the first deliverable (R0/R1).

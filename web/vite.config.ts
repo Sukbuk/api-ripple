@@ -23,6 +23,13 @@ export default defineConfig({
           if (id.includes("/features/cypher/")) return "page-cypher";
           if (id.includes("/features/ontology/")) return "page-ontology";
           if (id.includes("/features/vault/")) return "page-vault";
+          if (
+            id.includes("markdown-it") ||
+            id.includes("dompurify") ||
+            id.includes("highlight.js")
+          ) {
+            return "markdown";
+          }
           if (id.includes("node_modules/react-dom") || id.includes("node_modules/react/")) {
             return "vendor-react";
           }
