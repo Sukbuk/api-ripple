@@ -53,3 +53,6 @@ extend all the cards (in overview and beyond) to cover the whole viewport. to gi
 UNIQUE constraint failed: page_registry.page_key — See job logs for details. (follow-up: same issues after initial page_key lookup fix)
 
 the vault files are not found, the sync ran successfully
+
+
+/ui-ux-pro-max Analyze the solution and lets plan to enhance the Vault UI. Right now the ui is clucky and unresponsive. Fix all possible bugs and improve look and feel. Create a plan in the docs folder. Ask clarifying questions if needed. Also suggest plans to improve other aspects of the UI as needed

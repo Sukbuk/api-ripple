@@ -10,6 +10,7 @@ Date: 2026-10-14 · Status: **proposed — awaiting review (plans only, no code 
 | [13-weave-shadcn-upstream.md](13-weave-shadcn-upstream.md) | Upstream fixes for weave-shadcn 1.1.0 and how tas-sync consumes it |
 | [14-roadmap.md](14-roadmap.md) | Phases R0–R9 with exit criteria, feature-parity matrix, verification strategy, open decisions, risks |
 | [15-vault-contract-v2.md](15-vault-contract-v2.md) | Vault contract v2 summary (golden-test reference) |
+| [16-vault-ui-enhancement.md](16-vault-ui-enhancement.md) | Vault UI bug audit + phased enhancement plan (V0–V4) and cross-app UI suggestions |
 
 ## Decisions (confirmed 2026-10-14)
 1. **Editing model:** protected regions — generated section tool-owned (read-only in the UI), user section + user frontmatter preserved; user-owned files never touched by sync.
