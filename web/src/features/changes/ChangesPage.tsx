@@ -25,7 +25,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ChangeEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import {
@@ -159,19 +159,19 @@ export default function ChangesPage() {
   const breaking = summary?.by_severity?.breaking ?? 0;
 
   return (
-    <>
-      <PageHeader
-        title="Changes"
-        description="Timeline of documentation updates with semantic and markdown diffs."
-        actions={
-          bounds.to ? (
-            <Button variant="outline" size="sm" asChild>
-              <a href={`/api/changes/digest/${bounds.to}`} download>Export run digest</a>
-            </Button>
-          ) : null
-        }
-      />
-      <Stack gap="md">
+    <PageFrame
+      title="Changes"
+      description="Timeline of documentation updates with semantic and markdown diffs."
+      actions={
+        bounds.to ? (
+          <Button variant="outline" size="sm" asChild>
+            <a href={`/api/changes/digest/${bounds.to}`} download>Export run digest</a>
+          </Button>
+        ) : null
+      }
+      before={(
+        <Stack gap="md" className="w-full shrink-0">
+        <PageBlock>
         <Stack direction="row" gap="sm" className="flex-wrap">
           <Select
             value={interval}
@@ -207,13 +207,17 @@ export default function ChangesPage() {
             </>
           ) : null}
         </Stack>
+        </PageBlock>
 
-        <Stack direction="row" gap="sm" className="flex-wrap">
-          <Tile title="Total changes" description={String(summary?.total ?? 0)} />
-          <Tile title="Breaking" description={String(breaking)} />
-          <Tile title="Categories" description={String(Object.keys(summary?.by_category ?? {}).length)} />
-        </Stack>
+        <PageBlock>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Tile title="Total changes" description={String(summary?.total ?? 0)} className="w-full" />
+          <Tile title="Breaking" description={String(breaking)} className="w-full" />
+          <Tile title="Categories" description={String(Object.keys(summary?.by_category ?? {}).length)} className="w-full" />
+        </div>
+        </PageBlock>
 
+        <PageBlock>
         <Stack direction="row" gap="sm" className="flex-wrap items-end">
           <SearchInput
             className="min-w-[12rem] flex-1"
@@ -248,7 +252,11 @@ export default function ChangesPage() {
             </SelectContent>
           </Select>
         </Stack>
-
+        </PageBlock>
+        </Stack>
+      )}
+    >
+        <PageBlock grow scroll={false}>
         <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
           {isFetching && !isLoading ? (
             <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">Updating…</Typography>
@@ -258,8 +266,9 @@ export default function ChangesPage() {
               No changes in this interval — run a second sync to see diffs.
             </Typography>
           ) : (
-            <div className="grid min-h-[420px] grid-cols-1 gap-4 lg:grid-cols-[1fr_minmax(280px,360px)]">
-              <Table>
+            <div className="grid h-full min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(280px,22rem)]">
+              <div className="min-h-0 overflow-auto rounded-md border border-[var(--border)] bg-[var(--surface-100)]">
+              <Table className="w-full">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Page</TableHead>
@@ -308,8 +317,9 @@ export default function ChangesPage() {
                   })}
                 </TableBody>
               </Table>
+              </div>
 
-              <Stack gap="sm" className="rounded border border-[var(--border)] p-3">
+              <Stack gap="sm" className="min-h-0 overflow-auto rounded border border-[var(--border)] p-3 lg:max-h-full">
                 {!selected ? (
                   <Typography variant="body" className="text-[var(--foreground-muted)]">
                     Select a page to inspect diffs.
@@ -348,7 +358,7 @@ export default function ChangesPage() {
             </div>
           )}
         </StateBoundary>
-      </Stack>
-    </>
+        </PageBlock>
+    </PageFrame>
   );
 }

@@ -130,7 +130,7 @@ export default function SetupChecklist({
   ];
 
   return (
-    <Card>
+    <Card className="w-full border-[var(--border)]">
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>Get started</CardTitle>
         <Button

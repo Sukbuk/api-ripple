@@ -25,7 +25,7 @@ import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { api } from "@/api/client";
 import { fetchChangesSummary, fetchVaultConflicts } from "@/api/tasSyncApi";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useJobAction } from "@/jobs/useJobAction";
@@ -133,268 +133,276 @@ export default function OverviewPage() {
       ? `${Math.round(((lastSuccess.pages_ok ?? 0) / lastSuccess.pages_total) * 100)}%`
       : "—";
 
-  return (
-    <Stack gap="lg">
-      <PageHeader
-        title="Overview"
-        description="What changed in APS docs and whether sync is healthy."
-        actions={(
-          <Button
-            variant="solid"
-            onClick={() => void syncJob.start()}
-            disabled={syncJob.isStarting || Boolean(running)}
-            aria-busy={syncJob.isStarting}
-          >
-            Run sync
-          </Button>
-        )}
-      />
-
-      {isFetching && !isLoading ? (
-        <Banner variant="informational">
-          <BannerTitle>Refreshing</BannerTitle>
-          <BannerDescription>Updating dashboard data…</BannerDescription>
+  const alertBanners = !isLoading && data ? (
+    <>
+      {rebuildNeeded ? (
+        <Banner
+          variant="warning"
+          actions={(
+            <Button size="sm" variant="outline" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
+              Rebuild
+            </Button>
+          )}
+        >
+          <BannerTitle>Knowledge graph out of date</BannerTitle>
+          <BannerDescription>
+            Ontology v{String(data.ontology_version)} vs stored v{String(data.stored_ontology_version)}
+          </BannerDescription>
         </Banner>
       ) : null}
-
-      <SetupChecklist
-        vaultDir={vaultDir}
-        hasCompletedSync={hasCompletedSync}
-        onDismiss={() => setOnboardingTick((n) => n + 1)}
-      />
-
-      <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Sync health</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Stack gap="md">
-              <Stack direction="row" gap="md" className="flex-wrap items-center">
-                <Badge variant={healthLabel.variant === "success" ? "default" : "outline"}>
-                  {healthLabel.text}
-                </Badge>
-                {lastSuccess ? (
-                  <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
-                    Last success: <Timestamp date={lastSuccess.finished_at ?? lastSuccess.started_at} />
-                  </Typography>
-                ) : null}
-                {sched?.enabled && sched.next_run ? (
-                  <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
-                    Next run: <Timestamp date={sched.next_run} />
-                  </Typography>
-                ) : null}
-                <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
-                  Success ratio: {successRatio}
-                </Typography>
-              </Stack>
-              {vaultDir ? (
-                <Typography variant="body" className="text-sm">
-                  Vault: <code className="text-xs">{vaultDir}</code>
-                </Typography>
-              ) : null}
-              {running && active ? (
-                <Stack gap="sm">
-                  <Typography variant="body">
-                    {jobKindLabel(active.kind)} — {jobPhaseLabel(active.phase_key)}
-                    {formatJobProgress(active.progress) ? ` · ${formatJobProgress(active.progress)}` : ""}
-                  </Typography>
-                  <Progress value={active.progress?.pct ?? 0} aria-label="Active job progress" />
-                </Stack>
-              ) : null}
-            </Stack>
-          </CardContent>
-        </Card>
-
-        {rebuildNeeded ? (
-          <Banner
-            variant="warning"
-            actions={(
-              <Button size="sm" variant="outline" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
-                Rebuild
-              </Button>
-            )}
-          >
-            <BannerTitle>Knowledge graph out of date</BannerTitle>
-            <BannerDescription>
-              Ontology v{String(data?.ontology_version)} vs stored v{String(data?.stored_ontology_version)}
-            </BannerDescription>
-          </Banner>
-        ) : null}
-
-        {!neo?.ok ? (
-          <Banner
-            variant="informational"
-            actions={(
-              <Button size="sm" variant="outline" asChild>
-                <Link to="/settings">Set up</Link>
-              </Button>
-            )}
-          >
-            <BannerTitle>Neo4j not connected</BannerTitle>
-            <BannerDescription>
-              Optional — set a password in Settings and start the Neo4j service for Cypher.
-            </BannerDescription>
-          </Banner>
-        ) : null}
-
-        {lastRun && (lastRun.status === "failed" || lastRun.status === "partial") ? (
-          <Banner
-            variant="warning"
-            actions={(
-              <Button size="sm" variant="outline" asChild>
-                <Link to="/jobs">View log</Link>
-              </Button>
-            )}
-          >
-            <BannerTitle>Last run did not fully succeed</BannerTitle>
-            <BannerDescription>Run #{lastRun.id} ended with status {lastRun.status}.</BannerDescription>
-          </Banner>
-        ) : null}
-
-        <Stack direction="row" gap="md" className="flex-wrap">
-          <Tile title="Pages tracked" description={String(data?.pages ?? 0)} />
-          <Tile
-            title="Changes (last run)"
-            description={String(changeSummary?.total ?? parseSummary(lastRun?.summary_json).change_count ?? "—")}
-          />
-          <Tile
-            title="Breaking (last run)"
-            description={String(changeSummary?.by_severity?.breaking ?? 0)}
-          />
-          <Tile title="Vault conflicts" description={String(vaultConflicts?.items?.length ?? 0)} />
-          <Tile title="Sources enabled" description={String(data?.enabled_sources ?? 0)} />
-        </Stack>
-
-        {(changeSummary?.by_severity?.breaking ?? 0) > 0 ? (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Breaking changes</CardTitle>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/changes?severity=breaking">Review in Changes</Link>
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <Typography variant="body" className="text-[var(--foreground-muted)]">
-                {changeSummary?.by_severity?.breaking} breaking item(s) in the latest run — open Changes for details and diffs.
-              </Typography>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        {vaultDir ? (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Vault</CardTitle>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/vault">Open workspace</Link>
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <Typography variant="body" className="text-sm">
-                <code className="text-xs">{vaultDir}</code>
-                {(vaultConflicts?.items?.length ?? 0) > 0 ? (
-                  <span className="ml-2 text-[var(--status-warning)]">
-                    {vaultConflicts!.items.length} conflict(s) need attention
-                  </span>
-                ) : null}
-              </Typography>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Recent changes</CardTitle>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/changes">View all</Link>
+      {!neo?.ok ? (
+        <Banner
+          variant="informational"
+          actions={(
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/settings">Set up</Link>
             </Button>
-          </CardHeader>
-          <CardContent>
-            {(recentChanges ?? []).length === 0 ? (
-              <Typography variant="body" className="text-[var(--foreground-muted)]">
-                No changes yet — they appear after your second sync.
-              </Typography>
-            ) : (
-              <Table>
+          )}
+        >
+          <BannerTitle>Neo4j not connected</BannerTitle>
+          <BannerDescription>
+            Optional — set a password in Settings and start the Neo4j service for Cypher.
+          </BannerDescription>
+        </Banner>
+      ) : null}
+      {lastRun && (lastRun.status === "failed" || lastRun.status === "partial") ? (
+        <Banner
+          variant="warning"
+          actions={(
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/jobs">View log</Link>
+            </Button>
+          )}
+        >
+          <BannerTitle>Last run did not fully succeed</BannerTitle>
+          <BannerDescription>Run #{lastRun.id} ended with status {lastRun.status}.</BannerDescription>
+        </Banner>
+      ) : null}
+      {(changeSummary?.by_severity?.breaking ?? 0) > 0 ? (
+        <Banner
+          variant="warning"
+          actions={(
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/changes?severity=breaking">Review in Changes</Link>
+            </Button>
+          )}
+        >
+          <BannerTitle>Breaking changes in latest run</BannerTitle>
+          <BannerDescription>
+            {changeSummary?.by_severity?.breaking} breaking item(s) — open Changes for details and diffs.
+          </BannerDescription>
+        </Banner>
+      ) : null}
+    </>
+  ) : null;
+
+  return (
+    <PageFrame
+      title="Overview"
+      description="What changed in APS docs and whether sync is healthy."
+      actions={(
+        <Button
+          variant="solid"
+          onClick={() => void syncJob.start()}
+          disabled={syncJob.isStarting || Boolean(running)}
+          aria-busy={syncJob.isStarting}
+        >
+          Run sync
+        </Button>
+      )}
+      before={(
+        <>
+          {isFetching && !isLoading ? (
+            <Banner variant="informational">
+              <BannerTitle>Refreshing</BannerTitle>
+              <BannerDescription>Updating dashboard data…</BannerDescription>
+            </Banner>
+          ) : null}
+          <SetupChecklist
+            vaultDir={vaultDir}
+            hasCompletedSync={hasCompletedSync}
+            onDismiss={() => setOnboardingTick((n) => n + 1)}
+          />
+          {alertBanners}
+        </>
+      )}
+    >
+      <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
+        <div className="flex flex-col gap-3">
+          <Card className="w-full shrink-0 border-[var(--border)]">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Sync health</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Stack gap="md">
+                <Stack
+                  direction="row"
+                  gap="md"
+                  className="flex-wrap items-center justify-between"
+                >
+                  <Badge variant={healthLabel.variant === "success" ? "default" : "outline"}>
+                    {healthLabel.text}
+                  </Badge>
+                  <Stack direction="row" gap="md" className="flex-wrap items-center text-sm text-[var(--foreground-muted)]">
+                    {lastSuccess ? (
+                      <span>
+                        Last success: <Timestamp date={lastSuccess.finished_at ?? lastSuccess.started_at} />
+                      </span>
+                    ) : null}
+                    {sched?.enabled && sched.next_run ? (
+                      <span>
+                        Next run: <Timestamp date={sched.next_run} />
+                      </span>
+                    ) : null}
+                    <span>Success ratio: {successRatio}</span>
+                  </Stack>
+                </Stack>
+                {vaultDir ? (
+                  <Stack direction="row" gap="sm" className="flex-wrap items-center justify-between">
+                    <Typography variant="body" className="text-sm">
+                      Vault: <code className="text-xs">{vaultDir}</code>
+                    </Typography>
+                    <Stack direction="row" gap="sm" className="items-center">
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link to="/vault">Open workspace</Link>
+                      </Button>
+                      {(vaultConflicts?.items?.length ?? 0) > 0 ? (
+                        <Typography variant="body" className="text-sm text-[var(--status-warning)]">
+                          {vaultConflicts!.items.length} conflict(s)
+                        </Typography>
+                      ) : null}
+                    </Stack>
+                  </Stack>
+                ) : null}
+                {running && active ? (
+                  <Stack gap="sm">
+                    <Typography variant="body">
+                      {jobKindLabel(active.kind)} — {jobPhaseLabel(active.phase_key)}
+                      {formatJobProgress(active.progress) ? ` · ${formatJobProgress(active.progress)}` : ""}
+                    </Typography>
+                    <Progress value={active.progress?.pct ?? 0} aria-label="Active job progress" />
+                  </Stack>
+                ) : null}
+              </Stack>
+            </CardContent>
+          </Card>
+
+          <Card className="w-full shrink-0 border-[var(--border)]">
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                <Tile title="Pages tracked" description={String(data?.pages ?? 0)} className="h-full w-full" />
+                <Tile
+                  title="Changes (last run)"
+                  description={String(changeSummary?.total ?? parseSummary(lastRun?.summary_json).change_count ?? "—")}
+                  className="h-full w-full"
+                />
+                <Tile
+                  title="Breaking (last run)"
+                  description={String(changeSummary?.by_severity?.breaking ?? 0)}
+                  className="h-full w-full"
+                />
+                <Tile
+                  title="Vault conflicts"
+                  description={String(vaultConflicts?.items?.length ?? 0)}
+                  className="h-full w-full"
+                />
+                <Tile
+                  title="Sources enabled"
+                  description={String(data?.enabled_sources ?? 0)}
+                  className="h-full w-full"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <PageBlock
+              title="Recent changes"
+              action={(
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/changes">View all</Link>
+                </Button>
+              )}
+            >
+              {(recentChanges ?? []).length === 0 ? (
+                <Typography variant="body" className="text-[var(--foreground-muted)]">
+                  No changes yet — they appear after your second sync.
+                </Typography>
+              ) : (
+                <Table className="w-full table-fixed">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[8rem]">Type</TableHead>
+                      <TableHead>Page</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(recentChanges ?? []).map((c) => (
+                      <TableRow key={c.id}>
+                        <TableCell>
+                          <Badge variant="outline">{c.change_type}</Badge>
+                        </TableCell>
+                        <TableCell className="truncate">{c.display_name ?? c.page_key}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </PageBlock>
+
+            <PageBlock title="Recent runs">
+              <Table className="w-full table-fixed">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Page</TableHead>
+                    <TableHead className="w-[9rem]">When</TableHead>
+                    <TableHead className="w-[6rem]">Status</TableHead>
+                    <TableHead className="w-[4rem] text-right">Pages</TableHead>
+                    <TableHead className="w-[5rem] text-right">Changes</TableHead>
+                    <TableHead className="w-[5rem] text-right">Duration</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {(recentChanges ?? []).map((c) => (
-                    <TableRow key={c.id}>
-                      <TableCell>
-                        <Badge variant="outline">{c.change_type}</Badge>
-                      </TableCell>
-                      <TableCell>{c.display_name ?? c.page_key}</TableCell>
-                    </TableRow>
-                  ))}
+                  {runs.slice(0, 8).map((run) => {
+                    const summary = parseSummary(run.summary_json);
+                    return (
+                      <TableRow key={run.id}>
+                        <TableCell>
+                          <Timestamp date={run.started_at} />
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{run.status}</Badge>
+                        </TableCell>
+                        <TableCell className="text-right">{run.pages_ok ?? 0}</TableCell>
+                        <TableCell className="text-right">{summary.change_count ?? "—"}</TableCell>
+                        <TableCell className="text-right">{runDuration(run)}</TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
-            )}
-          </CardContent>
-        </Card>
+            </PageBlock>
+          </div>
 
-        <Card>
-          <CardHeader><CardTitle>Recent runs</CardTitle></CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>When</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Pages</TableHead>
-                  <TableHead>Changes</TableHead>
-                  <TableHead>Duration</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {runs.slice(0, 8).map((run) => {
-                  const summary = parseSummary(run.summary_json);
-                  return (
-                    <TableRow key={run.id}>
-                      <TableCell>
-                        <Timestamp date={run.started_at} />
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{run.status}</Badge>
-                      </TableCell>
-                      <TableCell>{run.pages_ok ?? 0}</TableCell>
-                      <TableCell>{summary.change_count ?? "—"}</TableCell>
-                      <TableCell>{runDuration(run)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle>Coverage by API</CardTitle></CardHeader>
-          <CardContent>
-            <Table>
+          <PageBlock title="Coverage by API">
+            <Table className="w-full table-fixed">
               <TableHeader>
                 <TableRow>
                   <TableHead>Source</TableHead>
-                  <TableHead>Pages</TableHead>
+                  <TableHead className="w-[6rem] text-right">Pages</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {byApi.map((row) => (
                   <TableRow key={row.source_id}>
-                    <TableCell>{row.source_id}</TableCell>
-                    <TableCell>{row.n}</TableCell>
+                    <TableCell className="truncate">{row.source_id}</TableCell>
+                    <TableCell className="text-right">{row.n}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </CardContent>
-        </Card>
+          </PageBlock>
+        </div>
       </StateBoundary>
-    </Stack>
+    </PageFrame>
   );
 }

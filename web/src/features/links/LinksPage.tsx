@@ -11,7 +11,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -27,11 +27,11 @@ export default function LinksPage() {
   const edges = data?.edges ?? [];
 
   return (
-    <>
-      <PageHeader
-        title="Links"
-        description="Wikilinks between vault notes (from note index, no graph plugin required)."
-      />
+    <PageFrame
+      title="Links"
+      description="Wikilinks between vault notes (from note index, no graph plugin required)."
+    >
+      <PageBlock grow>
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
         {edges.length === 0 ? (
           <Typography variant="body" className="text-[var(--foreground-muted)]">
@@ -69,6 +69,7 @@ export default function LinksPage() {
           </Typography>
         </Stack>
       </StateBoundary>
-    </>
+      </PageBlock>
+    </PageFrame>
   );
 }

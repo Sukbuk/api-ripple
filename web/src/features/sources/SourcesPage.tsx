@@ -21,7 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ChangeEvent } from "react";
 import { ApiError, api, postJson } from "@/api/client";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { appNotify } from "@/lib/notifyApp";
@@ -111,7 +111,7 @@ export default function SourcesPage() {
 
   return (
     <>
-      <PageHeader
+      <PageFrame
         title="Sources"
         description="TOC sources included in each sync run."
         actions={(
@@ -124,7 +124,8 @@ export default function SourcesPage() {
             </Button>
           </Stack>
         )}
-      />
+      >
+      <PageBlock grow>
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
         {(sources ?? []).length === 0 ? (
           <p className="text-[var(--foreground-muted)]">No sources — add one or restore defaults in config.</p>
@@ -203,6 +204,8 @@ export default function SourcesPage() {
           </Table>
         )}
       </StateBoundary>
+      </PageBlock>
+      </PageFrame>
 
       <AddFromUrlDialog open={urlOpen} onOpenChange={setUrlOpen} onAdded={() => void refetch()} />
 

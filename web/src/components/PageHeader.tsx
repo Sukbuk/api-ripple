@@ -12,7 +12,7 @@ export default function PageHeader({ title, description, actions }: PageHeaderPr
     <Stack
       direction="row"
       gap="md"
-      className="mb-4 flex-wrap items-start justify-between"
+      className="shrink-0 flex-wrap items-start justify-between"
     >
       <Stack gap="xs">
         <Typography variant="title" as="h1">{title}</Typography>

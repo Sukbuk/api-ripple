@@ -220,5 +220,13 @@ Decisions: protected-region editing · APS URL sync at any granularity · graph 
   - [x] `notificationsStore` + weave `NotificationFlyout` in TopNav; `appNotify` records toasts (`record: false` opt-out, stable `id`)
   - [x] Verified: new server holds SSE open 40 s with heartbeats (old one closes at 15 s); browser shows toast + flyout entry on outage
 
+## Full-viewport page layout (2026-10-15)
+
+- [x] `PageFrame` + `PageBlock` — full-width strips like Setup/Banners (no nested scrolling card)
+- [x] App shell main: full width, flex fill between TopNav and StatusBar (removed 1280px cap)
+- [x] Overview: alerts in `before` with banners; KPI + tables in stacked full-width cards; tables scroll inside panels only
+- [x] Vault tab close: separate close control (no nested click target on tab button)
+- [x] Verify: `npm run typecheck` + `npm run build`
+
 ### Review (plan stage)
 Audit found the core product broken despite P0–P5 "done": ~70% empty notes after repeat runs, scoped sync wipes other APIs, change history deleted each run, every UI route crashes (React #185), Neo4j driver closed after first call. Root process cause: no end-to-end vault test and no route-render test. v2 makes the vault contract + golden tests the first deliverable (R0/R1).

@@ -14,7 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 import { ApiError, api, postEmpty, putJson } from "@/api/client";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { appNotify } from "@/lib/notifyApp";
@@ -98,10 +98,10 @@ export default function SettingsPage() {
   };
 
   return (
-    <>
-      <PageHeader title="Settings" description="Paths, performance, Neo4j, and maintenance tasks." />
+    <PageFrame title="Settings" description="Paths, performance, Neo4j, and maintenance tasks.">
+      <PageBlock grow>
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
-        <Tabs defaultValue="general" className="max-w-2xl">
+        <Tabs defaultValue="general" className="flex h-full min-h-0 w-full flex-col">
           <TabsList>
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="vault">Vault</TabsTrigger>
@@ -263,6 +263,7 @@ export default function SettingsPage() {
           </TabsContent>
         </Tabs>
       </StateBoundary>
-    </>
+      </PageBlock>
+    </PageFrame>
   );
 }

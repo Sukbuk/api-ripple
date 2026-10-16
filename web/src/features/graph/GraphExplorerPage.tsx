@@ -32,7 +32,7 @@ import type { Node, Relationship } from "@neo4j-nvl/base";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, api, postJson } from "@/api/client";
-import PageHeader from "@/components/PageHeader";
+import PageFrame from "@/components/PageFrame";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useJobAction } from "@/jobs/useJobAction";
 
@@ -200,33 +200,38 @@ export default function GraphExplorerPage() {
 
   if (loading) {
     return (
-      <Stack gap="md">
-        <PageHeader title="Graph" description="Explore entities and relationships from synced documentation." />
-        <SkeletonItem className="h-96 w-full" />
-      </Stack>
+      <PageFrame
+        fill
+        title="Graph explorer"
+        description="Explore entities and relationships from synced documentation."
+      >
+        <SkeletonItem className="min-h-0 flex-1 w-full" />
+      </PageFrame>
     );
   }
 
   if (error && !graph) {
     return (
-      <Stack gap="md">
-        <PageHeader title="Graph" description="Explore entities and relationships from synced documentation." />
+      <PageFrame
+        fill
+        title="Graph explorer"
+        description="Explore entities and relationships from synced documentation."
+      >
         <EmptyState
           title="Graph unavailable"
           description={error}
           action={<Button variant="solid" onClick={() => void loadOverview()}>Retry</Button>}
         />
-      </Stack>
+      </PageFrame>
     );
   }
 
   return (
-    <Stack gap="md" className="h-[calc(100vh-8rem)]">
-      <PageHeader
-        title="Graph explorer"
-        description="Knowledge graph from stored pages. Neo4j mirror powers layout at scale."
-      />
-      {neo4jDown ? (
+    <PageFrame
+      fill
+      title="Graph explorer"
+      description="Knowledge graph from stored pages. Neo4j mirror powers layout at scale."
+      before={neo4jDown ? (
         <Banner variant="warning">
           <BannerTitle>Neo4j offline — showing SQLite subset</BannerTitle>
           <BannerDescription>
@@ -242,7 +247,9 @@ export default function GraphExplorerPage() {
           </div>
         </Banner>
       ) : null}
-      <Toolbar>
+    >
+      <Stack gap="md" className="flex min-h-0 flex-1 flex-col">
+      <Toolbar className="shrink-0">
         <ToolbarSection>
           <Button variant="outline" size="sm" onClick={() => void loadOverview()}>Refresh</Button>
           <Button variant="outline" size="sm" onClick={() => void expandSelection()} disabled={!selected || neo4jDown}>
@@ -274,7 +281,7 @@ export default function GraphExplorerPage() {
           ))}
         </Stack>
       ) : null}
-      <ResizablePanelGroup direction="horizontal" className="min-h-0 flex-1 rounded border">
+      <ResizablePanelGroup direction="horizontal" className="min-h-0 flex-1 rounded border border-[var(--border)]">
         <ResizablePanel defaultSize={22} minSize={15}>
           <Card className="h-full border-0 shadow-none">
             <CardHeader><CardTitle>Filters</CardTitle></CardHeader>
@@ -382,6 +389,7 @@ export default function GraphExplorerPage() {
           </Card>
         </ResizablePanel>
       </ResizablePanelGroup>
-    </Stack>
+      </Stack>
+    </PageFrame>
   );
 }

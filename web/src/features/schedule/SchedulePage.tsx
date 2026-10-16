@@ -15,7 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { useForm } from "react-hook-form";
 import { ApiError, api, putJson } from "@/api/client";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { appNotify } from "@/lib/notifyApp";
@@ -96,19 +96,19 @@ export default function SchedulePage() {
   };
 
   return (
-    <>
-      <PageHeader
-        title="Schedule"
-        description="Automatic sync on an interval or cron expression (local timezone)."
-        actions={dirty ? (
-          <Stack direction="row" gap="sm">
-            <Button variant="outline" size="sm" onClick={() => form.reset()}>Discard</Button>
-            <Button variant="solid" size="sm" onClick={() => void save()}>Save</Button>
-          </Stack>
-        ) : null}
-      />
+    <PageFrame
+      title="Schedule"
+      description="Automatic sync on an interval or cron expression (local timezone)."
+      actions={dirty ? (
+        <Stack direction="row" gap="sm">
+          <Button variant="outline" size="sm" onClick={() => form.reset()}>Discard</Button>
+          <Button variant="solid" size="sm" onClick={() => void save()}>Save</Button>
+        </Stack>
+      ) : null}
+    >
+      <PageBlock className="w-full max-w-2xl">
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
-        <Stack gap="md" className="max-w-lg">
+        <Stack gap="md">
           <Stack direction="row" gap="sm" className="items-center">
             <Switch
               checked={values.enabled}
@@ -163,6 +163,7 @@ export default function SchedulePage() {
           ) : null}
         </Stack>
       </StateBoundary>
-    </>
+      </PageBlock>
+    </PageFrame>
   );
 }

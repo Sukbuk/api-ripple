@@ -80,7 +80,6 @@ export default function AppShell() {
   const features = useFeatures();
   const navGroups = useMemo(() => navGroupsForFeatures(features), [features]);
   const currentNav = navItemForPath(location.pathname);
-  const isVaultWorkspace = location.pathname.startsWith("/vault");
   useJobDocumentTitle(currentNav?.label);
   useConnectionToast();
 
@@ -266,11 +265,7 @@ export default function AppShell() {
           ) : null}
           <Box
             id="main"
-            className={`mx-auto flex min-h-0 min-w-0 w-full flex-1 flex-col p-4 ${
-              isVaultWorkspace
-                ? "max-w-none overflow-hidden"
-                : "max-w-[1280px] overflow-auto"
-            }`}
+            className="flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden p-4"
             role="main"
           >
             <Outlet />

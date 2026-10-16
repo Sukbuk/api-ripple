@@ -3,10 +3,6 @@ import {
   BannerDescription,
   BannerTitle,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   Stack,
   Table,
   TableBody,
@@ -20,7 +16,7 @@ import {
 import { useCallback, useState } from "react";
 import type { ChangeEvent, KeyboardEvent } from "react";
 import { ApiError, postJson } from "@/api/client";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const HISTORY_KEY = "tas-sync-cypher-history";
@@ -91,18 +87,17 @@ export default function CypherPage() {
   const columns = rows[0] ? Object.keys(rows[0]) : [];
 
   return (
-    <Stack gap="md">
-      <PageHeader
-        title="Cypher"
-        description="Read-only Neo4j console for power users (Ctrl+Enter to run)."
-      />
-      <Banner variant="informational">
-        <BannerTitle>Read-only</BannerTitle>
-        <BannerDescription>Writes are rejected. Results capped at 500 rows with a 30s timeout.</BannerDescription>
-      </Banner>
-      <Card>
-        <CardHeader><CardTitle>Query</CardTitle></CardHeader>
-        <CardContent>
+    <PageFrame
+      title="Cypher"
+      description="Read-only Neo4j console for power users (Ctrl+Enter to run)."
+      before={(
+        <Banner variant="informational">
+          <BannerTitle>Read-only</BannerTitle>
+          <BannerDescription>Writes are rejected. Results capped at 500 rows with a 30s timeout.</BannerDescription>
+        </Banner>
+      )}
+    >
+      <PageBlock title="Query" className="shrink-0">
           <Stack gap="sm">
             <Textarea
               value={query}
@@ -148,9 +143,9 @@ export default function CypherPage() {
               </Stack>
             ) : null}
           </Stack>
-        </CardContent>
-      </Card>
-      <Table>
+      </PageBlock>
+      <PageBlock grow title="Results">
+      <Table className="w-full">
         <TableHeader>
           <TableRow>{columns.map((c) => <TableHead key={c}>{c}</TableHead>)}</TableRow>
         </TableHeader>
@@ -162,7 +157,8 @@ export default function CypherPage() {
           ))}
         </TableBody>
       </Table>
-    </Stack>
+      </PageBlock>
+    </PageFrame>
   );
 }
 

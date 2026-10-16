@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError, api, postEmpty } from "@/api/client";
 import JobDetailSheet from "@/components/JobDetailSheet";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { appNotify } from "@/lib/notifyApp";
@@ -71,7 +71,7 @@ export default function JobsPage() {
 
   return (
     <>
-      <PageHeader
+      <PageFrame
         title="Jobs"
         description="Background tasks for sync, graph rebuild, Neo4j publish, and exports."
         actions={(
@@ -90,9 +90,10 @@ export default function JobsPage() {
             </SelectContent>
           </Select>
         )}
-      />
+      >
+      <PageBlock grow>
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
-        <Table>
+        <Table className="w-full">
           <TableHeader>
             <TableRow>
               <TableHead>ID</TableHead>
@@ -133,6 +134,8 @@ export default function JobsPage() {
           </TableBody>
         </Table>
       </StateBoundary>
+      </PageBlock>
+      </PageFrame>
 
       <JobDetailSheet
         jobId={selectedId && Number.isFinite(selectedId) ? selectedId : null}

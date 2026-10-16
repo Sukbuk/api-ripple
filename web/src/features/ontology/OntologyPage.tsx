@@ -1,7 +1,7 @@
-import { Badge, Card, CardContent, CardHeader, CardTitle, Stack, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@adsk/weave-shadcn";
+import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@adsk/weave-shadcn";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -22,17 +22,13 @@ export default function OntologyPage() {
   const types = data ? Object.entries(data.node_types) : [];
 
   return (
-    <>
-      <PageHeader
-        title="Ontology"
-        description={`Advanced — entity types projected from documentation (v${data?.version ?? "—"}).`}
-      />
+    <PageFrame
+      title="Ontology"
+      description={`Advanced — entity types projected from documentation (v${data?.version ?? "—"}).`}
+    >
+      <PageBlock grow title="Node types">
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
-        <Stack gap="md">
-          <Card>
-            <CardHeader><CardTitle>Node types</CardTitle></CardHeader>
-            <CardContent>
-              <Table>
+              <Table className="w-full">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Type</TableHead>
@@ -59,10 +55,8 @@ export default function OntologyPage() {
                   })}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
-        </Stack>
       </StateBoundary>
-    </>
+      </PageBlock>
+    </PageFrame>
   );
 }

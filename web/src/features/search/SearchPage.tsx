@@ -15,7 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
-import PageHeader from "@/components/PageHeader";
+import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -42,15 +42,16 @@ export default function SearchPage() {
   const pages = (data?.items ?? []).filter((h) => h.kind === "page");
 
   return (
-    <>
-      <PageHeader title="Search" description="Full-text search across entities and documentation pages." />
-      <Stack gap="md">
+    <PageFrame title="Search" description="Full-text search across entities and documentation pages.">
+      <PageBlock className="shrink-0">
         <SearchInput
           placeholder="Search entities and pages (min 2 characters)…"
           value={q}
           onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
           aria-label="Search query"
         />
+      </PageBlock>
+      <PageBlock grow>
         {q.trim().length < 2 ? (
           <Typography variant="body" className="text-[var(--foreground-muted)]">
             Type at least two characters to search.
@@ -69,7 +70,7 @@ export default function SearchPage() {
                 {entities.length > 0 ? (
                   <div>
                     <Typography variant="label">Entities</Typography>
-                    <Table>
+                    <Table className="w-full">
                       <TableHeader>
                         <TableRow>
                           <TableHead>Name</TableHead>
@@ -98,7 +99,7 @@ export default function SearchPage() {
                 {pages.length > 0 ? (
                   <div>
                     <Typography variant="label">Pages</Typography>
-                    <Table>
+                    <Table className="w-full">
                       <TableHeader>
                         <TableRow>
                           <TableHead>Title</TableHead>
@@ -130,7 +131,7 @@ export default function SearchPage() {
             )}
           </StateBoundary>
         )}
-      </Stack>
-    </>
+      </PageBlock>
+    </PageFrame>
   );
 }
