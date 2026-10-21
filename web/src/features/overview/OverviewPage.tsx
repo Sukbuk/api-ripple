@@ -88,6 +88,11 @@ export default function OverviewPage() {
     queryFn: () => api<Record<string, unknown>>("/api/dashboard"),
   });
 
+  const { data: sources } = useQuery({
+    queryKey: ["sources"],
+    queryFn: () => api<{ id: string; title: string }[]>("/api/sources"),
+  });
+
   const { data: recentChangesPage } = useQuery({
     queryKey: ["changes", "overview"],
     queryFn: () => api<{ items: ChangeRow[] }>("/api/changes?limit=5&offset=0"),
@@ -107,6 +112,10 @@ export default function OverviewPage() {
     queryFn: fetchVaultConflicts,
   });
   const byApi = (data?.by_api as { source_id: string; n: number }[]) ?? [];
+  const titleBySourceId = useMemo(
+    () => new Map((sources ?? []).map((s) => [s.id, s.title])),
+    [sources],
+  );
   const rebuildNeeded = Boolean(data?.rebuild_needed);
   const isSuccessfulRun = (status: string) => status === "success" || status === "completed";
   const hasCompletedSync = runs.some((r) => isSuccessfulRun(r.status));
@@ -263,8 +272,8 @@ export default function OverviewPage() {
                       Vault: <code className="text-xs">{vaultDir}</code>
                     </Typography>
                     <Stack direction="row" gap="sm" className="items-center">
-                      <Button variant="ghost" size="sm" asChild>
-                        <Link to="/vault">Open workspace</Link>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to="/vault">Open Workspace</Link>
                       </Button>
                       {(vaultConflicts?.items?.length ?? 0) > 0 ? (
                         <Typography variant="body" className="text-sm text-[var(--status-warning)]">
@@ -387,13 +396,17 @@ export default function OverviewPage() {
             <Table className="w-full table-fixed">
               <TableHeader>
                 <TableRow>
+                  <TableHead>Title</TableHead>
                   <TableHead>Source</TableHead>
                   <TableHead className="w-[6rem] text-right">Pages</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {byApi.map((row) => (
+                {byApi.sort((a, b) => titleBySourceId.get(a.source_id)?.localeCompare(titleBySourceId.get(b.source_id) ?? "") ?? 0).map((row) => (
                   <TableRow key={row.source_id}>
+                    <TableCell className="truncate">
+                      {titleBySourceId.get(row.source_id) ?? "—"}
+                    </TableCell>
                     <TableCell className="truncate">{row.source_id}</TableCell>
                     <TableCell className="text-right">{row.n}</TableCell>
                   </TableRow>
