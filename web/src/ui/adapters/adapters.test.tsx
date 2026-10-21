@@ -55,11 +55,12 @@ describe("ui adapters", () => {
     const onSelectPath = vi.fn();
     render(
       <FileTree
-        nodes={[{ id: "a/b.md", path: "a/b.md", label: "b.md" }]}
+        nodes={[{ id: "a/b.md", path: "a/b.md", label: "b.md", kind: "note" }]}
         onSelectPath={onSelectPath}
       />,
     );
     screen.getByRole("button", { name: "b.md" }).click();
     expect(onSelectPath).toHaveBeenCalledWith("a/b.md");
   });
+
 });

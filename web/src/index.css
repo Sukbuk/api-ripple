@@ -1,4 +1,10 @@
 @import "tailwindcss";
+@source "../node_modules/@adsk/weave-shadcn/dist/weave-shadcn.es.js";
+
+/* Nested TreeView lists: app utilities can override library pl-[var(--treeview-indent)] */
+[role="tree"] [role="group"] {
+  padding-left: var(--treeview-indent);
+}
 
 html,
 body,

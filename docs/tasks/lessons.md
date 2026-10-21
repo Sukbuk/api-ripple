@@ -10,7 +10,11 @@
 
 ## 2026-10-16 — Vault APS tree looked dead / notes not clickable
 - **Pattern:** Root `GET /api/vault/tree?depth=2` lists API folders but not their notes (depth budget). Folders had `children: []` in the UI, so TreeView showed no chevrons and note clicks never fired.
-- **Rule:** Lazy-load `GET /api/vault/tree?path=<folder>&depth=2` on expand/select; use empty `children: []` on folders so chevrons appear; open `.md` paths only via `/api/vault/file`.
+- **Rule:** Lazy-load `GET /api/vault/tree?path=<folder>&depth=2` on expand/select; empty `children: []` does **not** show chevrons in weave `TreeView` (needs `children.length > 0`); use a disabled placeholder child in the adapter or fetch before expand; open `.md` paths only via `/api/vault/file`.
+
+## 2026-10-21 — TreeView indent lost in app Tailwind build
+- **Pattern:** weave `TreeView` nests with `p-0` + `pl-[var(--treeview-indent)]`, but the app's Tailwind v4 bundle emitted `.p-0` after `.pl-*`, zeroing nested indent in Filters and Vault trees.
+- **Rule:** Add `@source` for weave-shadcn in `index.css` and/or a scoped `[role="tree"] [role="group"] { padding-left: var(--treeview-indent); }` fallback; verify nested padding in the browser, not only in Storybook/vendor CSS.
 
 ## 2026-10-16 — Vault UI 404 on folders after successful sync
 - **Pattern:** Sync wrote thousands of notes under `vault/APS/…`, but the workspace called `GET /api/vault/file` for folder paths (`APS`, `APS/Parameters API`). That endpoint only serves files → 404 while the tree API returned 200.

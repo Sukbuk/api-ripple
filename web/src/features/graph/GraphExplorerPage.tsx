@@ -4,16 +4,22 @@ import {
   BannerTitle,
   Box,
   Button,
-  Input,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
   EmptyState,
+  IconButton,
+  Input,
   PropertyEditorGroup,
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   SkeletonItem,
   Stack,
   Table,
@@ -25,20 +31,34 @@ import {
   TextLink,
   Toolbar,
   ToolbarSection,
+  ToolbarSeparator,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
   TreeView,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  type TreeNode,
   Typography,
 } from "@adsk/weave-shadcn";
+import {
+  LayoutPanelLeft,
+  PanelRight,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Plus,
+  RefreshCw,
+  Shrink,
+  Table2,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, api, postJson } from "@/api/client";
 import PageFrame from "@/components/PageFrame";
+import GraphViewSettings from "@/features/graph/GraphViewSettings";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useJobAction } from "@/jobs/useJobAction";
+import { useGraphViewStore } from "@/stores/graphViewStore";
 import GraphCanvas, { type GraphCanvasHandle } from "@/ui/adapters/GraphCanvas";
 import type { GraphGroupBy } from "@/ui/adapters/graph/graphGrouping";
 
@@ -68,11 +88,30 @@ export default function GraphExplorerPage() {
   const [neo4jDown, setNeo4jDown] = useState(false);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"canvas" | "table">("canvas");
-  const [showLegend, setShowLegend] = useState(true);
-  const [groupBy, setGroupBy] = useState<GraphGroupBy>("api");
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
   const [graphSearch, setGraphSearch] = useState("");
+  const [filterExpanded, setFilterExpanded] = useState<string[]>([]);
   const canvasRef = useRef<GraphCanvasHandle>(null);
+
+  const graphView = useGraphViewStore();
+  const {
+    filtersOpen,
+    inspectorOpen,
+    focusMode,
+    panelSizes,
+    groupBy,
+    showLegend,
+    layout,
+    spacing,
+    labelMode,
+    labelSize,
+    edgeLabels,
+    zoomSpeed,
+    setGraphView,
+    toggleFilters,
+    toggleInspector,
+    toggleFocusMode,
+  } = graphView;
 
   const graphJob = useJobAction("graph_rebuild");
   const neoJob = useJobAction("neo4j_sync");
@@ -84,6 +123,9 @@ export default function GraphExplorerPage() {
     try {
       const ont = await api<Ontology>("/api/ontology");
       setOntology(ont);
+      const cats = new Set<string>();
+      for (const meta of Object.values(ont.node_types)) cats.add(meta.category);
+      setFilterExpanded([...cats]);
       try {
         const ov = await api<GraphPayload>("/api/graph/overview?limit=200&edge_limit=1200");
         setGraph(ov);
@@ -117,6 +159,14 @@ export default function GraphExplorerPage() {
       .then(setDetail)
       .catch(() => setDetail(null));
   }, [selected]);
+
+  const typeCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const n of graph?.nodes ?? []) {
+      counts[n.type] = (counts[n.type] ?? 0) + 1;
+    }
+    return counts;
+  }, [graph]);
 
   const displayGraph = useMemo(() => {
     if (!graph || !typeFilter || !ontology) return graph;
@@ -158,7 +208,7 @@ export default function GraphExplorerPage() {
     if (focus) canvasRef.current?.focus(focus);
   }, [params, displayGraph]);
 
-  const typeTree = useMemo(() => {
+  const typeTree = useMemo((): TreeNode[] => {
     if (!ontology) return [];
     const byCat: Record<string, string[]> = {};
     for (const [name, meta] of Object.entries(ontology.node_types)) {
@@ -168,9 +218,19 @@ export default function GraphExplorerPage() {
     return Object.entries(byCat).map(([cat, types]) => ({
       id: cat,
       label: cat,
-      children: types.map((t) => ({ id: t, label: t })),
+      children: types.map((t) => ({
+        id: t,
+        label: `${t} (${typeCounts[t] ?? 0})`,
+        icon: (
+          <span
+            className="size-2 shrink-0 rounded-full"
+            style={{ background: ontology.node_types[t]?.color ?? "#8b949e" }}
+            aria-hidden
+          />
+        ),
+      })),
     }));
-  }, [ontology]);
+  }, [ontology, typeCounts]);
 
   const expandSelection = async () => {
     if (!selected) return;
@@ -205,6 +265,359 @@ export default function GraphExplorerPage() {
     return [...map.entries()];
   }, [detail]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement)?.isContentEditable) return;
+      if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        canvasRef.current?.zoomIn();
+      } else if (e.key === "-" || e.key === "_") {
+        e.preventDefault();
+        canvasRef.current?.zoomOut();
+      } else if (e.key === "0") {
+        e.preventDefault();
+        canvasRef.current?.fit();
+      } else if (e.key === "f" || e.key === "F") {
+        e.preventDefault();
+        toggleFocusMode();
+      } else if (e.key === "Escape" && focusMode) {
+        setGraphView({ focusMode: false });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focusMode, setGraphView, toggleFocusMode]);
+
+  const toolbar = (
+    <Toolbar orientation="horizontal" bordered={false} className="shrink-0 flex-wrap gap-1">
+      <ToolbarSection direction="row" className="flex-wrap gap-1">
+        <Button variant="outline" size="sm" onClick={() => void loadOverview()}>Refresh</Button>
+        <Button variant="outline" size="sm" onClick={() => void expandSelection()} disabled={!selected}>
+          Expand selection
+        </Button>
+      </ToolbarSection>
+      <ToolbarSeparator orientation="vertical" />
+      <ToolbarSection direction="row" className="gap-0.5">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton variant="outline" size="sm" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomIn()}>
+                <Plus className="size-4" />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent>Zoom in (+)</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton variant="outline" size="sm" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomOut()}>
+                <Minus className="size-4" />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent>Zoom out (−)</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton variant="outline" size="sm" aria-label="Fit graph" onClick={() => canvasRef.current?.fit()}>
+                <Shrink className="size-4" />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent>Fit (0)</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton
+                variant="outline"
+                size="sm"
+                aria-label="Re-run layout"
+                onClick={() => canvasRef.current?.runLayout(layout)}
+              >
+                <RefreshCw className="size-4" />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent>Re-run layout</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </ToolbarSection>
+      <ToolbarSeparator orientation="vertical" />
+      <ToolbarSection direction="row" className="flex-wrap items-center gap-1">
+        <Select value={groupBy} onValueChange={(v) => setGraphView({ groupBy: v as GraphGroupBy })}>
+          <SelectTrigger className="h-8 w-[9.5rem]">
+            <SelectValue placeholder="Group by" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">No grouping</SelectItem>
+            <SelectItem value="api">Group by API</SelectItem>
+            <SelectItem value="category">Group by category</SelectItem>
+            <SelectItem value="type">Group by type</SelectItem>
+          </SelectContent>
+        </Select>
+        <Input
+          className="h-8 w-44"
+          placeholder="Find node…"
+          value={graphSearch}
+          onChange={(e) => setGraphSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && displayGraph?.nodes.length) {
+              const q = graphSearch.toLowerCase();
+              const hit = displayGraph.nodes.find(
+                (n) => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q),
+              );
+              if (hit) onNodeSelect(hit.id);
+            }
+          }}
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setViewMode((m) => (m === "canvas" ? "table" : "canvas"))}
+        >
+          <Table2 className="mr-1 size-4 inline" />
+          {viewMode === "canvas" ? "Table" : "Canvas"}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setGraphView({ showLegend: !showLegend })}>
+          {showLegend ? "Hide legend" : "Show legend"}
+        </Button>
+      </ToolbarSection>
+      <ToolbarSeparator orientation="vertical" />
+      <ToolbarSection direction="row" className="gap-0.5">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton
+                variant={filtersOpen ? "solid" : "outline"}
+                size="sm"
+                aria-label="Toggle filters panel"
+                onClick={() => toggleFilters()}
+              >
+                <LayoutPanelLeft className="size-4" />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent>Filters panel</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton
+                variant={inspectorOpen ? "solid" : "outline"}
+                size="sm"
+                aria-label="Toggle inspector panel"
+                onClick={() => toggleInspector()}
+              >
+                <PanelRight className="size-4" />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent>Inspector panel</TooltipContent>
+          </Tooltip>
+          <GraphViewSettings canvasRef={canvasRef} />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton
+                variant={focusMode ? "solid" : "outline"}
+                size="sm"
+                aria-label="Focus mode"
+                onClick={() => toggleFocusMode()}
+              >
+                {focusMode ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent>Focus mode (F)</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </ToolbarSection>
+      <ToolbarSeparator orientation="vertical" />
+      <ToolbarSection direction="row">
+        <Button variant="outline" size="sm" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
+          Rebuild graph
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => void neoJob.start()} disabled={neoJob.isStarting}>
+          Publish to Neo4j
+        </Button>
+      </ToolbarSection>
+    </Toolbar>
+  );
+
+  const workspace = (
+    <ResizablePanelGroup
+      direction="horizontal"
+      className="min-h-0 flex-1 rounded border border-[var(--border)]"
+      onLayout={(sizes) => {
+        const names: ("filters" | "canvas" | "inspector")[] = [];
+        if (filtersOpen) names.push("filters");
+        names.push("canvas");
+        if (inspectorOpen) names.push("inspector");
+        if (names.length === sizes.length) {
+          const next = { ...panelSizes };
+          names.forEach((name, i) => {
+            next[name] = sizes[i];
+          });
+          setGraphView({ panelSizes: next });
+        }
+      }}
+    >
+      {filtersOpen ? (
+        <>
+          <ResizablePanel defaultSize={panelSizes.filters} minSize={14} maxSize={40}>
+            <Card className="flex h-full min-h-0 flex-col border-0 shadow-none">
+              <CardHeader className="shrink-0 flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle>Filters</CardTitle>
+                {typeFilter ? (
+                  <Button variant="ghost" size="sm" onClick={() => setTypeFilter(null)}>Clear</Button>
+                ) : null}
+              </CardHeader>
+              <CardContent className="min-h-0 flex-1 overflow-auto">
+                <TreeView
+                  guidelines
+                  nodes={typeTree}
+                  selected={typeFilter ?? undefined}
+                  expanded={filterExpanded}
+                  onExpandedChange={setFilterExpanded}
+                  onSelect={(id: string) => setTypeFilter(id)}
+                />
+              </CardContent>
+            </Card>
+          </ResizablePanel>
+          <ResizableHandle />
+        </>
+      ) : null}
+      <ResizablePanel defaultSize={panelSizes.canvas} minSize={30}>
+        <Box className="relative h-full min-h-0 w-full">
+          {loading ? <SkeletonItem className="absolute inset-0 z-10 opacity-80" /> : null}
+          {viewMode === "table" ? (
+            <div className="h-full overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Label</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>API</TableHead>
+                    <TableHead>Category</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(displayGraph?.nodes ?? [])
+                    .filter((n) =>
+                      !graphSearch.trim()
+                        ? true
+                        : n.label.toLowerCase().includes(graphSearch.toLowerCase()) ||
+                          n.type.toLowerCase().includes(graphSearch.toLowerCase()),
+                    )
+                    .map((n) => (
+                      <TableRow key={n.id} className="cursor-pointer" onClick={() => onNodeSelect(n.id)}>
+                        <TableCell>{n.label}</TableCell>
+                        <TableCell>{n.type}</TableCell>
+                        <TableCell>{n.api_id ?? "—"}</TableCell>
+                        <TableCell>{n.category ?? "—"}</TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (displayGraph?.nodes.length ?? 0) === 0 ? (
+            <Banner variant="informational">
+              <BannerTitle>No nodes to display</BannerTitle>
+              <BannerDescription>Run sync and rebuild the knowledge graph, or publish to Neo4j.</BannerDescription>
+            </Banner>
+          ) : (
+            <GraphCanvas
+              ref={canvasRef}
+              nodes={displayGraph?.nodes ?? []}
+              edges={displayGraph?.edges ?? []}
+              colors={colorMap}
+              selectedId={selected}
+              groupBy={groupBy}
+              collapsedGroups={collapsedGroups}
+              layout={layout}
+              spacing={spacing}
+              labelMode={labelMode}
+              labelSize={labelSize}
+              edgeLabels={edgeLabels}
+              zoomSpeed={zoomSpeed}
+              onNodeClick={onNodeSelect}
+              onGroupDoubleClick={(groupId) => {
+                setCollapsedGroups((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(groupId)) next.delete(groupId);
+                  else next.add(groupId);
+                  return next;
+                });
+              }}
+            />
+          )}
+          {showLegend && ontology && viewMode === "canvas" ? (
+            <div
+              className="pointer-events-none absolute bottom-2 left-2 z-20 max-h-[40%] max-w-[min(100%,28rem)] overflow-auto rounded-md border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface-100)_88%,transparent)] p-2 text-xs shadow-sm backdrop-blur-sm"
+            >
+              <Stack direction="row" gap="sm" className="flex-wrap">
+                {Object.entries(ontology.node_types).map(([name, meta]) => (
+                  <span key={name} className="inline-flex items-center gap-1">
+                    <span className="size-2 rounded-full" style={{ background: meta.color }} aria-hidden />
+                    {name}
+                  </span>
+                ))}
+              </Stack>
+            </div>
+          ) : null}
+        </Box>
+      </ResizablePanel>
+      {inspectorOpen ? (
+        <>
+          <ResizableHandle />
+          <ResizablePanel defaultSize={panelSizes.inspector} minSize={14} maxSize={40}>
+            <Card className="flex h-full min-h-0 flex-col border-0 shadow-none">
+              <CardHeader className="shrink-0"><CardTitle>Inspector</CardTitle></CardHeader>
+              <CardContent className="min-h-0 flex-1 overflow-auto">
+                {!detail && <Typography variant="body">Select a node</Typography>}
+                {detail && (
+                  <Stack gap="sm">
+                    <PropertyEditorGroup label="Entity">
+                      <div className="text-sm">{String(detail.label)}</div>
+                      <div className="text-xs text-[var(--foreground-muted)]">{String(detail.entity_type)}</div>
+                    </PropertyEditorGroup>
+                    {neighborsByRelation.length > 0 ? (
+                      <PropertyEditorGroup label="Neighbours">
+                        {neighborsByRelation.map(([rel, items]) => (
+                          <div key={rel} className="mb-2">
+                            <div className="text-xs font-medium">{rel}</div>
+                            <ul className="text-xs">
+                              {items.map((n) => (
+                                <li key={n.id}>
+                                  <button
+                                    type="button"
+                                    className="text-left underline"
+                                    onClick={() => n.id && onNodeSelect(String(n.id))}
+                                  >
+                                    {n.label ?? n.id}
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </PropertyEditorGroup>
+                    ) : null}
+                    {detail.props && typeof detail.props === "object" ? (
+                      <PropertyEditorGroup label="Properties">
+                        {Object.entries(detail.props as Record<string, unknown>).map(([k, v]) => (
+                          <div key={k} className="flex justify-between gap-2 text-xs">
+                            <span>{k}</span>
+                            <span className="truncate">{String(v)}</span>
+                          </div>
+                        ))}
+                      </PropertyEditorGroup>
+                    ) : null}
+                    {typeof detail.portal_url === "string" && detail.portal_url ? (
+                      <TextLink href={detail.portal_url} external>Open in portal</TextLink>
+                    ) : null}
+                  </Stack>
+                )}
+              </CardContent>
+            </Card>
+          </ResizablePanel>
+        </>
+      ) : null}
+    </ResizablePanelGroup>
+  );
+
   if (error && !graph) {
     return (
       <PageFrame
@@ -220,6 +633,20 @@ export default function GraphExplorerPage() {
       </PageFrame>
     );
   }
+
+  const body = focusMode ? (
+    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--surface-100)] p-[var(--space-panel)]">
+      <Stack gap="sm" className="flex min-h-0 flex-1 flex-col">
+        {toolbar}
+        {workspace}
+      </Stack>
+    </div>
+  ) : (
+    <Stack gap="sm" className="flex min-h-0 flex-1 flex-col">
+      {toolbar}
+      {workspace}
+    </Stack>
+  );
 
   return (
     <PageFrame
@@ -243,200 +670,7 @@ export default function GraphExplorerPage() {
         </Banner>
       ) : null}
     >
-      <Stack gap="md" className="flex min-h-0 flex-1 flex-col">
-      <Toolbar className="shrink-0">
-        <ToolbarSection>
-          <Button variant="outline" size="sm" onClick={() => void loadOverview()}>Refresh</Button>
-          <Button variant="outline" size="sm" onClick={() => void expandSelection()} disabled={!selected}>
-            Expand selection
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => canvasRef.current?.zoomIn()}>Zoom +</Button>
-          <Button variant="outline" size="sm" onClick={() => canvasRef.current?.zoomOut()}>Zoom −</Button>
-          <Button variant="outline" size="sm" onClick={() => canvasRef.current?.fit()}>Fit</Button>
-          <Select value={groupBy} onValueChange={(v) => setGroupBy(v as GraphGroupBy)}>
-            <SelectTrigger className="h-8 w-[9rem]">
-              <SelectValue placeholder="Group by" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">No grouping</SelectItem>
-              <SelectItem value="api">Group by API</SelectItem>
-              <SelectItem value="category">Group by category</SelectItem>
-              <SelectItem value="type">Group by type</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" size="sm" onClick={() => setViewMode((m) => (m === "canvas" ? "table" : "canvas"))}>
-            {viewMode === "canvas" ? "Table view" : "Canvas view"}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setShowLegend((v) => !v)}>
-            {showLegend ? "Hide legend" : "Show legend"}
-          </Button>
-          <Input
-            className="h-8 w-48"
-            placeholder="Find node…"
-            value={graphSearch}
-            onChange={(e) => setGraphSearch(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && displayGraph?.nodes.length) {
-                const q = graphSearch.toLowerCase();
-                const hit = displayGraph.nodes.find(
-                  (n) => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q),
-                );
-                if (hit) onNodeSelect(hit.id);
-              }
-            }}
-          />
-        </ToolbarSection>
-        <ToolbarSection>
-          <Button variant="outline" size="sm" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
-            Rebuild graph
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => void neoJob.start()} disabled={neoJob.isStarting}>
-            Publish to Neo4j
-          </Button>
-        </ToolbarSection>
-      </Toolbar>
-      {showLegend && ontology ? (
-        <Stack direction="row" gap="sm" className="flex-wrap text-xs">
-          {Object.entries(ontology.node_types).map(([name, meta]) => (
-            <span key={name} className="inline-flex items-center gap-1">
-              <span className="size-2 rounded-full" style={{ background: meta.color }} aria-hidden />
-              {name}
-            </span>
-          ))}
-        </Stack>
-      ) : null}
-      <ResizablePanelGroup direction="horizontal" className="min-h-0 flex-1 rounded border border-[var(--border)]">
-        <ResizablePanel defaultSize={22} minSize={15}>
-          <Card className="h-full border-0 shadow-none">
-            <CardHeader><CardTitle>Filters</CardTitle></CardHeader>
-            <CardContent>
-              <TreeView
-                nodes={typeTree}
-                selected={typeFilter ?? undefined}
-                onSelect={(id: string) => setTypeFilter(id)}
-              />
-            </CardContent>
-          </Card>
-        </ResizablePanel>
-        <ResizableHandle />
-        <ResizablePanel defaultSize={56} minSize={30}>
-          <Box className="relative h-full min-h-[400px] w-full">
-            {loading ? (
-              <SkeletonItem className="absolute inset-0 z-10 opacity-80" />
-            ) : null}
-            {viewMode === "table" ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Label</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>API</TableHead>
-                    <TableHead>Category</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(displayGraph?.nodes ?? [])
-                    .filter((n) =>
-                      !graphSearch.trim()
-                        ? true
-                        : n.label.toLowerCase().includes(graphSearch.toLowerCase()) ||
-                          n.type.toLowerCase().includes(graphSearch.toLowerCase()),
-                    )
-                    .map((n) => (
-                    <TableRow
-                      key={n.id}
-                      className="cursor-pointer"
-                      onClick={() => onNodeSelect(n.id)}
-                    >
-                      <TableCell>{n.label}</TableCell>
-                      <TableCell>{n.type}</TableCell>
-                      <TableCell>{n.api_id ?? "—"}</TableCell>
-                      <TableCell>{n.category ?? "—"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (displayGraph?.nodes.length ?? 0) === 0 ? (
-              <Banner variant="informational">
-                <BannerTitle>No nodes to display</BannerTitle>
-                <BannerDescription>Run sync and rebuild the knowledge graph, or publish to Neo4j.</BannerDescription>
-              </Banner>
-            ) : (
-              <GraphCanvas
-                ref={canvasRef}
-                nodes={displayGraph?.nodes ?? []}
-                edges={displayGraph?.edges ?? []}
-                colors={colorMap}
-                selectedId={selected}
-                groupBy={groupBy}
-                collapsedGroups={collapsedGroups}
-                onNodeClick={onNodeSelect}
-                onGroupDoubleClick={(groupId) => {
-                  setCollapsedGroups((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(groupId)) next.delete(groupId);
-                    else next.add(groupId);
-                    return next;
-                  });
-                }}
-              />
-            )}
-          </Box>
-        </ResizablePanel>
-        <ResizableHandle />
-        <ResizablePanel defaultSize={22} minSize={15}>
-          <Card className="h-full overflow-auto border-0 shadow-none">
-            <CardHeader><CardTitle>Inspector</CardTitle></CardHeader>
-            <CardContent>
-              {!detail && <Typography variant="body">Select a node</Typography>}
-              {detail && (
-                <Stack gap="sm">
-                  <PropertyEditorGroup label="Entity">
-                    <div className="text-sm">{String(detail.label)}</div>
-                    <div className="text-xs text-[var(--foreground-muted)]">{String(detail.entity_type)}</div>
-                  </PropertyEditorGroup>
-                  {neighborsByRelation.length > 0 ? (
-                    <PropertyEditorGroup label="Neighbours">
-                      {neighborsByRelation.map(([rel, items]) => (
-                        <div key={rel} className="mb-2">
-                          <div className="text-xs font-medium">{rel}</div>
-                          <ul className="text-xs">
-                            {items.map((n) => (
-                              <li key={n.id}>
-                                <button
-                                  type="button"
-                                  className="text-left underline"
-                                  onClick={() => n.id && onNodeSelect(String(n.id))}
-                                >
-                                  {n.label ?? n.id}
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </PropertyEditorGroup>
-                  ) : null}
-                  {detail.props && typeof detail.props === "object" ? (
-                    <PropertyEditorGroup label="Properties">
-                      {Object.entries(detail.props as Record<string, unknown>).map(([k, v]) => (
-                        <div key={k} className="flex justify-between gap-2 text-xs">
-                          <span>{k}</span>
-                          <span className="truncate">{String(v)}</span>
-                        </div>
-                      ))}
-                    </PropertyEditorGroup>
-                  ) : null}
-                  {typeof detail.portal_url === "string" && detail.portal_url ? (
-                    <TextLink href={detail.portal_url} external>Open in portal</TextLink>
-                  ) : null}
-                </Stack>
-              )}
-            </CardContent>
-          </Card>
-        </ResizablePanel>
-      </ResizablePanelGroup>
-      </Stack>
+      {body}
     </PageFrame>
   );
 }

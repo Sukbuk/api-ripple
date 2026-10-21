@@ -33,7 +33,7 @@ export function buildCompoundElements(
 ): { nodes: CyElement[]; edges: CyElement[] } {
   if (groupBy === "none") {
     return {
-      nodes: nodes.map((n) => ({ data: { id: n.id, label: n.label, nodeType: n.type, ...n } })),
+      nodes: nodes.map((n) => ({ data: { ...n, nodeType: n.type } })),
       edges: edges.map((e) => ({
         data: { id: e.id, source: e.source, target: e.target, label: e.type },
       })),
@@ -57,7 +57,7 @@ export function buildCompoundElements(
     }
     if (!collapsed.has(parentId)) {
       cyNodes.push({
-        data: { id: n.id, label: n.label, parent: parentId, nodeType: n.type, ...n },
+        data: { ...n, parent: parentId, nodeType: n.type },
       });
     }
   }

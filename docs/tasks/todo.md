@@ -272,5 +272,19 @@ Plan: `docs/plan/v2/17-ui-polish-plan.md`
 - Jobs empty state; e2e `baseline-screenshots` + `vault-crud` specs added.
 - Run `cd web && npm install` then `npm run typecheck && npm test && npm run build` (new deps in package.json).
 
+## Graph explorer & tree UX (2026-10-21)
+
+- [x] Horizontal graph toolbar, canvas-first layout, legend overlay
+- [x] Cytoscape label/zoom/layout improvements + `graphViewStore` (panels, focus mode, view settings)
+- [x] Scrollable filters tree with guidelines, counts, clear filter
+- [x] Vault `FileTree` guidelines, icons, pending-folder chevrons; tree indent CSS fix
+- [x] Vitest + Playwright `graph-explorer.spec.ts`; `npm run typecheck` + `npm run build`
+
+### Review (graph explorer UX, 2026-10-21)
+
+- Root cause for flat trees: Tailwind utility order overriding weave `pl-[var(--treeview-indent)]`; fixed via `@source` + scoped group padding in `web/src/index.css`.
+- Graph: persisted `graphViewStore`, horizontal toolbar, toggleable filters/inspector, focus mode (Esc), view-settings popover, Cytoscape init-once + cursor-anchored wheel zoom and label chips below nodes.
+- Vault: `FileTree` shows chevrons for unloaded folders via disabled placeholder child; folder/file lucide icons.
+
 ### Review (plan stage)
 Audit found the core product broken despite P0–P5 "done": ~70% empty notes after repeat runs, scoped sync wipes other APIs, change history deleted each run, every UI route crashes (React #185), Neo4j driver closed after first call. Root process cause: no end-to-end vault test and no route-render test. v2 makes the vault contract + golden tests the first deliverable (R0/R1).

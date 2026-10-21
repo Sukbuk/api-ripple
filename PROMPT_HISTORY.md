@@ -64,3 +64,5 @@ Implement UI/UX Polish Overhaul (doc 17): layout system, Vault CRUD + CodeMirror
 make a visual studio build and debug profile
 
 now create a vs solution file
+
+finetune the graph explorer interface (horizontal toolbar, taller canvas, readable node labels, scroll zoom, scrollable filters tree, staggered tree indent, vault tree improvements, on-demand graph viewer reconfiguration: panel toggles, focus mode, view settings).

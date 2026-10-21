@@ -399,7 +399,7 @@ export default function VaultWorkspacePage() {
   };
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "s") {
         e.preventDefault();
         void save();
@@ -553,7 +553,7 @@ export default function VaultWorkspacePage() {
               void refetchTree();
             }}
           >
-            <Stack gap="sm" className="p-2">
+            <Stack gap="sm">
               <Input
                 placeholder="Filter tree…"
                 value={filter}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export function useDirtyGuard<T>(baseline: T, current: T, isEqual?: (a: T, b: T) => boolean) {
   const eq = isEqual ?? ((a, b) => JSON.stringify(a) === JSON.stringify(b));
@@ -10,8 +10,6 @@ export function useDirtyGuard<T>(baseline: T, current: T, isEqual?: (a: T, b: T)
   }, [baseline]);
 
   const markSaved = () => setSavedBaseline(current);
-
-  const discard = () => setSavedBaseline(savedBaseline);
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
