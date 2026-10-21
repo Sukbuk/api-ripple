@@ -1,0 +1,52 @@
+{
+  "version": "0.2.1",
+  "tasks": [
+    {
+      "taskName": "Python: pip install editable",
+      "appliesTo": "*",
+      "type": "launch",
+      "contextType": "build",
+      "command": "${env.COMSPEC}",
+      "args": [
+        "/d",
+        "/c",
+        "cd /d \"${workspaceRoot}\" && if not exist .venv\\Scripts\\python.exe (python -m venv .venv) && .venv\\Scripts\\python.exe -m pip install -e \".[dev]\""
+      ]
+    },
+    {
+      "taskName": "Web: npm ci && build",
+      "appliesTo": "*",
+      "type": "launch",
+      "contextType": "build",
+      "command": "${env.COMSPEC}",
+      "args": [
+        "/d",
+        "/c",
+        "cd /d \"${workspaceRoot}\\web\" && npm ci && npm run build"
+      ]
+    },
+    {
+      "taskName": "Full dev build (Python + dashboard)",
+      "appliesTo": "*",
+      "type": "launch",
+      "contextType": "rebuild",
+      "command": "${env.COMSPEC}",
+      "args": [
+        "/d",
+        "/c",
+        "cd /d \"${workspaceRoot}\" && if not exist .venv\\Scripts\\python.exe (python -m venv .venv) && .venv\\Scripts\\python.exe -m pip install -e \".[dev]\" && cd web && npm ci && npm run build"
+      ]
+    },
+    {
+      "taskName": "Web: npm run dev (Vite)",
+      "appliesTo": "*",
+      "type": "default",
+      "command": "${env.COMSPEC}",
+      "args": [
+        "/d",
+        "/c",
+        "cd /d \"${workspaceRoot}\\web\" && npm run dev"
+      ]
+    }
+  ]
+}

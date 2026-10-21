@@ -20,3 +20,45 @@ body,
   src: local("Segoe UI"), local("Helvetica Neue"), local("Arial");
   font-display: swap;
 }
+
+/* Density-aware spacing (sync with weave density via data-density on html). */
+html[data-density="low"],
+html:not([data-density]) {
+  --space-page: 24px;
+  --space-section: 16px;
+  --space-panel: 16px;
+  --toolbar-h: 40px;
+  --panel-header-h: 40px;
+}
+
+html[data-density="medium"] {
+  --space-page: 20px;
+  --space-section: 16px;
+  --space-panel: 12px;
+  --toolbar-h: 36px;
+  --panel-header-h: 36px;
+}
+
+html[data-density="high"] {
+  --space-page: 16px;
+  --space-section: 12px;
+  --space-panel: 12px;
+  --toolbar-h: 32px;
+  --panel-header-h: 32px;
+}
+
+.text-foreground-muted {
+  color: var(--foreground-muted);
+}
+
+.border-border {
+  border-color: var(--border);
+}
+
+.cm-protected-region {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.cm-editor {
+  background: var(--surface-100);
+}

@@ -4,6 +4,7 @@ import {
   BannerTitle,
   Box,
   Button,
+  Input,
   Card,
   CardContent,
   CardHeader,
@@ -25,42 +26,35 @@ import {
   Toolbar,
   ToolbarSection,
   TreeView,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Typography,
 } from "@adsk/weave-shadcn";
-import { InteractiveNvlWrapper } from "@neo4j-nvl/react";
-import type { Node, Relationship } from "@neo4j-nvl/base";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, api, postJson } from "@/api/client";
 import PageFrame from "@/components/PageFrame";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useJobAction } from "@/jobs/useJobAction";
+import GraphCanvas, { type GraphCanvasHandle } from "@/ui/adapters/GraphCanvas";
+import type { GraphGroupBy } from "@/ui/adapters/graph/graphGrouping";
 
 type GraphPayload = {
-  nodes: { id: string; type: string; label: string; props?: Record<string, unknown> }[];
+  nodes: {
+    id: string;
+    type: string;
+    label: string;
+    api_id?: string | null;
+    category?: string;
+    note_path?: string | null;
+    props?: Record<string, unknown>;
+  }[];
   edges: { id: string; type: string; source: string; target: string }[];
 };
 type Ontology = { node_types: Record<string, { category: string; color: string; lod: number }> };
-
-function toNvl(data: GraphPayload, ontology: Ontology | null): { nodes: Node[]; rels: Relationship[] } {
-  const nodes: Node[] = data.nodes.map((n) => {
-    const pr = (n.props?.pagerank ?? n.props?.page_rank) as number | undefined;
-    const size = typeof pr === "number" ? 6 + Math.min(14, pr * 40) : n.type === "Api" ? 12 : 6;
-    return {
-      id: n.id,
-      caption: n.label,
-      color: ontology?.node_types[n.type]?.color ?? "var(--foreground-muted)",
-      size,
-    };
-  });
-  const rels: Relationship[] = data.edges.map((e) => ({
-    id: e.id,
-    from: e.source,
-    to: e.target,
-    caption: e.type,
-  }));
-  return { nodes, rels };
-}
 
 export default function GraphExplorerPage() {
   useDocumentTitle("Graph");
@@ -75,6 +69,10 @@ export default function GraphExplorerPage() {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"canvas" | "table">("canvas");
   const [showLegend, setShowLegend] = useState(true);
+  const [groupBy, setGroupBy] = useState<GraphGroupBy>("api");
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
+  const [graphSearch, setGraphSearch] = useState("");
+  const canvasRef = useRef<GraphCanvasHandle>(null);
 
   const graphJob = useJobAction("graph_rebuild");
   const neoJob = useJobAction("neo4j_sync");
@@ -136,20 +134,29 @@ export default function GraphExplorerPage() {
     return { nodes, edges };
   }, [graph, typeFilter, ontology]);
 
-  const nvl = useMemo(
-    () => (displayGraph ? toNvl(displayGraph, ontology) : { nodes: [], rels: [] }),
-    [displayGraph, ontology],
-  );
+  const colorMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    if (ontology) {
+      for (const [name, meta] of Object.entries(ontology.node_types)) {
+        map[name] = meta.color;
+      }
+    }
+    return map;
+  }, [ontology]);
 
-  const onNodeClick = useCallback(
-    (node: Node) => {
-      setSelected(node.id);
-      setParams({ focus: node.id });
+  const onNodeSelect = useCallback(
+    (id: string) => {
+      setSelected(id);
+      setParams({ focus: id });
+      canvasRef.current?.focus(id);
     },
     [setParams],
   );
 
-  const mouseEventCallbacks = useMemo(() => ({ onNodeClick }), [onNodeClick]);
+  useEffect(() => {
+    const focus = params.get("focus");
+    if (focus) canvasRef.current?.focus(focus);
+  }, [params, displayGraph]);
 
   const typeTree = useMemo(() => {
     if (!ontology) return [];
@@ -166,7 +173,7 @@ export default function GraphExplorerPage() {
   }, [ontology]);
 
   const expandSelection = async () => {
-    if (!selected || neo4jDown) return;
+    if (!selected) return;
     const more = await postJson<GraphPayload>("/api/graph/expand", {
       ids: [selected],
       direction: "both",
@@ -197,18 +204,6 @@ export default function GraphExplorerPage() {
     }
     return [...map.entries()];
   }, [detail]);
-
-  if (loading) {
-    return (
-      <PageFrame
-        fill
-        title="Graph explorer"
-        description="Explore entities and relationships from synced documentation."
-      >
-        <SkeletonItem className="min-h-0 flex-1 w-full" />
-      </PageFrame>
-    );
-  }
 
   if (error && !graph) {
     return (
@@ -252,15 +247,44 @@ export default function GraphExplorerPage() {
       <Toolbar className="shrink-0">
         <ToolbarSection>
           <Button variant="outline" size="sm" onClick={() => void loadOverview()}>Refresh</Button>
-          <Button variant="outline" size="sm" onClick={() => void expandSelection()} disabled={!selected || neo4jDown}>
+          <Button variant="outline" size="sm" onClick={() => void expandSelection()} disabled={!selected}>
             Expand selection
           </Button>
+          <Button variant="outline" size="sm" onClick={() => canvasRef.current?.zoomIn()}>Zoom +</Button>
+          <Button variant="outline" size="sm" onClick={() => canvasRef.current?.zoomOut()}>Zoom −</Button>
+          <Button variant="outline" size="sm" onClick={() => canvasRef.current?.fit()}>Fit</Button>
+          <Select value={groupBy} onValueChange={(v) => setGroupBy(v as GraphGroupBy)}>
+            <SelectTrigger className="h-8 w-[9rem]">
+              <SelectValue placeholder="Group by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">No grouping</SelectItem>
+              <SelectItem value="api">Group by API</SelectItem>
+              <SelectItem value="category">Group by category</SelectItem>
+              <SelectItem value="type">Group by type</SelectItem>
+            </SelectContent>
+          </Select>
           <Button variant="outline" size="sm" onClick={() => setViewMode((m) => (m === "canvas" ? "table" : "canvas"))}>
             {viewMode === "canvas" ? "Table view" : "Canvas view"}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setShowLegend((v) => !v)}>
             {showLegend ? "Hide legend" : "Show legend"}
           </Button>
+          <Input
+            className="h-8 w-48"
+            placeholder="Find node…"
+            value={graphSearch}
+            onChange={(e) => setGraphSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && displayGraph?.nodes.length) {
+                const q = graphSearch.toLowerCase();
+                const hit = displayGraph.nodes.find(
+                  (n) => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q),
+                );
+                if (hit) onNodeSelect(hit.id);
+              }
+            }}
+          />
         </ToolbarSection>
         <ToolbarSection>
           <Button variant="outline" size="sm" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
@@ -273,7 +297,7 @@ export default function GraphExplorerPage() {
       </Toolbar>
       {showLegend && ontology ? (
         <Stack direction="row" gap="sm" className="flex-wrap text-xs">
-          {Object.entries(ontology.node_types).slice(0, 12).map(([name, meta]) => (
+          {Object.entries(ontology.node_types).map(([name, meta]) => (
             <span key={name} className="inline-flex items-center gap-1">
               <span className="size-2 rounded-full" style={{ background: meta.color }} aria-hidden />
               {name}
@@ -297,41 +321,64 @@ export default function GraphExplorerPage() {
         <ResizableHandle />
         <ResizablePanel defaultSize={56} minSize={30}>
           <Box className="relative h-full min-h-[400px] w-full">
+            {loading ? (
+              <SkeletonItem className="absolute inset-0 z-10 opacity-80" />
+            ) : null}
             {viewMode === "table" ? (
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Label</TableHead>
                     <TableHead>Type</TableHead>
+                    <TableHead>API</TableHead>
+                    <TableHead>Category</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {(displayGraph?.nodes ?? []).map((n) => (
+                  {(displayGraph?.nodes ?? [])
+                    .filter((n) =>
+                      !graphSearch.trim()
+                        ? true
+                        : n.label.toLowerCase().includes(graphSearch.toLowerCase()) ||
+                          n.type.toLowerCase().includes(graphSearch.toLowerCase()),
+                    )
+                    .map((n) => (
                     <TableRow
                       key={n.id}
                       className="cursor-pointer"
-                      onClick={() => {
-                        setSelected(n.id);
-                        setParams({ focus: n.id });
-                      }}
+                      onClick={() => onNodeSelect(n.id)}
                     >
                       <TableCell>{n.label}</TableCell>
                       <TableCell>{n.type}</TableCell>
+                      <TableCell>{n.api_id ?? "—"}</TableCell>
+                      <TableCell>{n.category ?? "—"}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            ) : nvl.nodes.length === 0 ? (
+            ) : (displayGraph?.nodes.length ?? 0) === 0 ? (
               <Banner variant="informational">
                 <BannerTitle>No nodes to display</BannerTitle>
                 <BannerDescription>Run sync and rebuild the knowledge graph, or publish to Neo4j.</BannerDescription>
               </Banner>
             ) : (
-              <InteractiveNvlWrapper
-                nodes={nvl.nodes}
-                rels={nvl.rels}
-                mouseEventCallbacks={mouseEventCallbacks}
-                style={{ width: "100%", height: "100%" }}
+              <GraphCanvas
+                ref={canvasRef}
+                nodes={displayGraph?.nodes ?? []}
+                edges={displayGraph?.edges ?? []}
+                colors={colorMap}
+                selectedId={selected}
+                groupBy={groupBy}
+                collapsedGroups={collapsedGroups}
+                onNodeClick={onNodeSelect}
+                onGroupDoubleClick={(groupId) => {
+                  setCollapsedGroups((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(groupId)) next.delete(groupId);
+                    else next.add(groupId);
+                    return next;
+                  });
+                }}
               />
             )}
           </Box>
@@ -359,7 +406,7 @@ export default function GraphExplorerPage() {
                                 <button
                                   type="button"
                                   className="text-left underline"
-                                  onClick={() => n.id && onNodeClick({ id: n.id } as Node)}
+                                  onClick={() => n.id && onNodeSelect(String(n.id))}
                                 >
                                   {n.label ?? n.id}
                                 </button>

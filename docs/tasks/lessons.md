@@ -1,5 +1,9 @@
 # Lessons
 
+## 2026-10-19 — Unanchored `vault/` in .gitignore hid frontend Vault feature
+- **Pattern:** `.gitignore` contained unanchored `vault/`, which matched `web/src/features/vault/`; the entire Vault workspace shipped only on local disks and never entered git despite a "V0–V1 implemented" commit.
+- **Rule:** Ignore the data vault with anchored `/vault/` only; never use bare `vault/` in repo-root ignore files. After ignore changes, `git check-ignore -v` on critical source paths before marking UI phases done.
+
 ## 2026-10-16 — Vault browser UI lockup
 - **Pattern:** Lazy `tree?depth=2` pulled nested subtrees; SDK folders can list 300+ `.md` siblings; filter cloned the whole in-memory tree on every keystroke → main thread freeze.
 - **Rule:** Lazy-load with `depth=1`, dedupe in-flight folder fetches, defer filter input, cap folder children (API + UI), use Quick Open for large folders.

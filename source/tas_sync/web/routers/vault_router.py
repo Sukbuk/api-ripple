@@ -10,7 +10,17 @@ from pydantic import BaseModel, Field
 from tas_sync.config import get_settings
 from tas_sync.store.db import Store
 from tas_sync.vault.indexer import extract_wikilinks
-from tas_sync.vault.regions import parse_note
+from tas_sync.vault.fs_ops import (
+    VaultFsError,
+    create_folder,
+    create_note,
+    move_path,
+    reindex_note,
+    restore_trash,
+    rewrite_wikilinks,
+    trash_path,
+)
+from tas_sync.vault.regions import generated_char_range, parse_note
 from tas_sync.vault.wikilink_resolve import backlink_source_candidates, resolve_wikilink
 from tas_sync.web.vault_paths import resolve_vault_path, safe_vault_relative
 
@@ -166,6 +176,7 @@ def api_vault_file(path: str) -> dict[str, Any]:
         "links": links,
         "backlinks": backlinks,
         "backlinks_count": len(backlinks),
+        "generated_range": generated_char_range(text),
     }
 
 
@@ -216,9 +227,16 @@ def api_vault_put_file(
     if target.is_file():
         existing = target.read_bytes()
         current_etag = _etag_for_bytes(existing)
-        if etag_header and etag_header != current_etag:
-            raise HTTPException(status_code=409, detail="File changed on disk (etag mismatch)")
         old_text = existing.decode("utf-8")
+        if etag_header and etag_header != current_etag:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "message": "File changed on disk (etag mismatch)",
+                    "current_etag": current_etag,
+                    "current_content": old_text[:50_000],
+                },
+            )
         if owner == "tool":
             old_parsed = parse_note(old_text)
             new_parsed = parse_note(body.content)
@@ -259,3 +277,138 @@ def api_vault_conflicts(limit: int = 50) -> dict[str, Any]:
     store = Store(settings.db_path())
     items = store.list_vault_conflicts(limit=limit)
     return {"items": items}
+
+
+class VaultFileCreate(BaseModel):
+    path: str = Field(..., min_length=1, max_length=2048)
+    content: str = Field(default="# New note\n\n", max_length=5_000_000)
+
+
+class VaultFileMove(BaseModel):
+    from_path: str = Field(..., min_length=1, max_length=2048)
+    to_path: str = Field(..., min_length=1, max_length=2048)
+    rewrite_links: bool = True
+
+
+class VaultFolderCreate(BaseModel):
+    path: str = Field(default="", max_length=2048)
+    name: str = Field(..., min_length=1, max_length=256)
+
+
+class VaultTrashRestore(BaseModel):
+    trash_key: str = Field(..., min_length=1, max_length=4096)
+    original_path: str = Field(..., min_length=1, max_length=2048)
+
+
+@router.post("/file")
+def api_vault_create_file(body: VaultFileCreate) -> dict[str, Any]:
+    settings = get_settings()
+    vault = settings.resolved_vault_dir()
+    rel = safe_vault_relative(body.path)
+    if "/" in rel:
+        parent, name = rel.rsplit("/", 1)
+    else:
+        parent, name = "", rel
+    try:
+        if name.lower().endswith(".md"):
+            created = create_note(vault, parent, name, body.content)
+        else:
+            created = create_note(vault, parent, name, body.content)
+    except VaultFsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    store = Store(settings.db_path())
+    reindex_note(store, vault, created)
+    raw = resolve_vault_path(vault, created).read_bytes()
+    return {"path": created, "etag": _etag_for_bytes(raw)}
+
+
+@router.patch("/file")
+def api_vault_move_file(body: VaultFileMove) -> dict[str, Any]:
+    settings = get_settings()
+    vault = settings.resolved_vault_dir()
+    store = Store(settings.db_path())
+    try:
+        new_rel = move_path(vault, body.from_path, body.to_path)
+    except VaultFsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    store.delete_vault_manifest(body.from_path)
+    store.delete_note_index(body.from_path)
+    manifest = store.get_vault_manifest(body.to_path)
+    if manifest:
+        store.upsert_vault_manifest(
+            body.to_path,
+            page_id=manifest.get("page_id"),
+            owner=manifest.get("owner", "user"),
+            generated_sha=manifest.get("generated_sha"),
+        )
+    reindex_note(store, vault, new_rel)
+    rewritten: list[str] = []
+    if body.rewrite_links:
+        rewritten = rewrite_wikilinks(vault, body.from_path, new_rel)
+    return {"path": new_rel, "rewritten_notes": rewritten}
+
+
+@router.delete("/file")
+def api_vault_delete_file(
+    path: str,
+    if_match: str | None = Header(default=None, alias="If-Match"),
+) -> dict[str, Any]:
+    settings = get_settings()
+    vault = settings.resolved_vault_dir()
+    rel = safe_vault_relative(path)
+    target = resolve_vault_path(vault, rel)
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+    if if_match:
+        current = _etag_for_bytes(target.read_bytes())
+        if if_match != current:
+            raise HTTPException(status_code=409, detail="etag mismatch")
+    try:
+        trash_key, original = trash_path(vault, rel)
+    except VaultFsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    store = Store(settings.db_path())
+    store.delete_vault_manifest(rel)
+    store.delete_note_index(rel)
+    return {"trash_key": trash_key, "original_path": original}
+
+
+@router.post("/folder")
+def api_vault_create_folder(body: VaultFolderCreate) -> dict[str, Any]:
+    settings = get_settings()
+    vault = settings.resolved_vault_dir()
+    try:
+        created = create_folder(vault, body.path, body.name)
+    except VaultFsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"path": created}
+
+
+@router.delete("/folder")
+def api_vault_delete_folder(path: str, recursive: bool = False) -> dict[str, Any]:
+    settings = get_settings()
+    vault = settings.resolved_vault_dir()
+    rel = safe_vault_relative(path)
+    target = resolve_vault_path(vault, rel)
+    if not target.is_dir():
+        raise HTTPException(status_code=404, detail="Folder not found")
+    if not recursive and any(target.iterdir()):
+        raise HTTPException(status_code=400, detail="Folder is not empty")
+    try:
+        trash_key, original = trash_path(vault, rel)
+    except VaultFsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"trash_key": trash_key, "original_path": original}
+
+
+@router.post("/trash/restore")
+def api_vault_restore_trash(body: VaultTrashRestore) -> dict[str, Any]:
+    settings = get_settings()
+    vault = settings.resolved_vault_dir()
+    store = Store(settings.db_path())
+    try:
+        restored = restore_trash(vault, body.trash_key, body.original_path)
+    except VaultFsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    reindex_note(store, vault, restored)
+    return {"path": restored}

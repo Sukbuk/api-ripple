@@ -118,6 +118,19 @@ export function putJson<T>(path: string, body: unknown): Promise<T> {
   });
 }
 
+export function patchJson<T>(path: string, body: unknown): Promise<T> {
+  return api(path, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function deleteJson<T>(path: string, params?: Record<string, string>): Promise<T> {
+  const qs = params ? `?${new URLSearchParams(params).toString()}` : "";
+  return api(`${path}${qs}`, { method: "DELETE" });
+}
+
 export function postEmpty<T>(path: string): Promise<T> {
   return api(path, { method: "POST" });
 }

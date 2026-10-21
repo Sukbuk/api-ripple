@@ -252,5 +252,25 @@ Plan: `docs/plan/v2/16-vault-ui-enhancement.md`
 - [x] V1.5 Outline — AST headings, click-to-scroll, scroll-spy highlight
 - [ ] V1 exit — XSS vitest + manual MOC/wikilink check on real vault
 
+## UI polish doc 17 (2026-10-19)
+
+Plan: `docs/plan/v2/17-ui-polish-plan.md`
+
+- [x] P0 — `.gitignore`, spacing tokens, layout primitives, baseline screenshots
+- [x] P1 — Vault resizable panes, split page, CRUD API + explorer UI
+- [x] P2 — CodeMirror 6 live preview, save/conflict UX, reader polish
+- [x] P3 — Graph API fields, Cytoscape canvas, grouping/zoom/search
+- [x] P4 — Settings vertical nav, dirty save bar, editor prefs
+- [x] P5 — Cross-app spacing pass, Playwright/axe gate, PROMPT_HISTORY
+
+### Review (doc 17, 2026-10-19)
+
+- Fixed `.gitignore` so `web/src/features/vault/` is tracked; added density-aware spacing tokens and `components/layout` primitives.
+- Vault: `ResizablePanelGroup` layout, CRUD API (`fs_ops` + router), explorer header, delete/undo, conflict dialog, CM6 editor (lazy), `generated_range`, Ctrl+S.
+- Graph: Cytoscape `GraphCanvas`, zoom/fit/group-by, SQLite expand fallback, enriched node fields.
+- Settings: vertical section nav, `FormSection` rows, sticky dirty save bar, full editor prefs.
+- Jobs empty state; e2e `baseline-screenshots` + `vault-crud` specs added.
+- Run `cd web && npm install` then `npm run typecheck && npm test && npm run build` (new deps in package.json).
+
 ### Review (plan stage)
 Audit found the core product broken despite P0–P5 "done": ~70% empty notes after repeat runs, scoped sync wipes other APIs, change history deleted each run, every UI route crashes (React #185), Neo4j driver closed after first call. Root process cause: no end-to-end vault test and no route-render test. v2 makes the vault contract + golden tests the first deliverable (R0/R1).

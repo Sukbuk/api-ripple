@@ -1,4 +1,4 @@
-import { api, postJson, putJson } from "@/api/client";
+import { api, patchJson, postJson, putJson } from "@/api/client";
 import type {
   ChangeRecord,
   ChangesPage,
@@ -110,6 +110,38 @@ export function putVaultFile(path: string, content: string, ifMatch?: string): P
 
 export function fetchVaultConflicts(): Promise<VaultConflictList> {
   return api("/api/vault/conflicts");
+}
+
+export function createVaultFile(path: string, content = "# New note\n\n"): Promise<{ path: string; etag: string }> {
+  return postJson("/api/vault/file", { path, content });
+}
+
+export function moveVaultFile(
+  fromPath: string,
+  toPath: string,
+  rewriteLinks = true,
+): Promise<{ path: string; rewritten_notes: string[] }> {
+  return patchJson("/api/vault/file", {
+    from_path: fromPath,
+    to_path: toPath,
+    rewrite_links: rewriteLinks,
+  });
+}
+
+export function deleteVaultFile(path: string, ifMatch?: string): Promise<{ trash_key: string; original_path: string }> {
+  const headers = ifMatch ? { "If-Match": ifMatch } : undefined;
+  return api(`/api/vault/file?path=${encodeURIComponent(path)}`, {
+    method: "DELETE",
+    headers,
+  });
+}
+
+export function createVaultFolder(parentPath: string, name: string): Promise<{ path: string }> {
+  return postJson("/api/vault/folder", { path: parentPath, name });
+}
+
+export function restoreVaultTrash(trashKey: string, originalPath: string): Promise<{ path: string }> {
+  return postJson("/api/vault/trash/restore", { trash_key: trashKey, original_path: originalPath });
 }
 
 export type { ChangeRecord };

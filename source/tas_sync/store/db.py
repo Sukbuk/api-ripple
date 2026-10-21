@@ -891,6 +891,61 @@ class Store:
                 ],
             }
 
+    def expand_graph_subgraph(self, seed_ids: list[str], limit: int = 200) -> dict[str, Any]:
+        cap = max(1, min(limit, 2000))
+        node_ids: set[str] = set(seed_ids)
+        frontier = list(seed_ids)
+        edge_rows: list[Any] = []
+        seen_edges: set[str] = set()
+        while frontier and len(node_ids) < cap:
+            eid = frontier.pop()
+            for row in self.entity_neighbors(eid, limit=80):
+                nid = str(row["id"])
+                edge_id = f"{row.get('src_id')}:{row.get('edge_type')}:{row.get('dst_id')}"
+                if edge_id not in seen_edges:
+                    seen_edges.add(edge_id)
+                    edge_rows.append(row)
+                if nid not in node_ids and len(node_ids) < cap:
+                    node_ids.add(nid)
+                    frontier.append(nid)
+        if not node_ids:
+            return {"nodes": [], "edges": []}
+        placeholders = ",".join("?" for _ in node_ids)
+        with self.connect() as conn:
+            nodes = conn.execute(
+                f"SELECT id, entity_type, label, page_key, props_json FROM entities WHERE id IN ({placeholders})",
+                tuple(node_ids),
+            ).fetchall()
+            edges = conn.execute(
+                f"""
+                SELECT id, edge_type, src_id, dst_id, props_json FROM edges
+                WHERE src_id IN ({placeholders}) AND dst_id IN ({placeholders})
+                """,
+                (*node_ids, *node_ids),
+            ).fetchall()
+        return {
+            "nodes": [
+                {
+                    "id": n["id"],
+                    "type": n["entity_type"],
+                    "label": n["label"],
+                    "page_key": n["page_key"],
+                    "props": json.loads(n["props_json"]),
+                }
+                for n in nodes
+            ],
+            "edges": [
+                {
+                    "id": e["id"],
+                    "type": e["edge_type"],
+                    "source": e["src_id"],
+                    "target": e["dst_id"],
+                    "props": json.loads(e["props_json"]),
+                }
+                for e in edges
+            ],
+        }
+
     def search_entities(self, query: str, limit: int = 30) -> list[dict[str, Any]]:
         fts_q = escape_fts_query(query)
         if not fts_q:
@@ -1604,6 +1659,11 @@ class Store:
                 (like, like, cap),
             ).fetchall()
             return [dict(r) for r in rows]
+
+    def delete_note_index(self, note_path: str) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM note_index WHERE note_path = ?", (note_path,))
+            conn.execute("DELETE FROM note_links WHERE src = ? OR dst = ?", (note_path, note_path))
 
     def upsert_note_index(
         self,

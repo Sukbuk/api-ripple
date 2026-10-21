@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from tas_sync.config import get_settings
+from tas_sync.graph.enrich import enrich_graph_payload
 from tas_sync.graph.neo4j_store import (
     expand_neighborhood,
     graph_overview,
@@ -42,7 +43,7 @@ def api_graph_sqlite(
     settings = get_settings()
     store = Store(settings.db_path())
     types = [type] if type else None
-    return store.query_graph(entity_types=types, api=api, limit=limit)
+    return enrich_graph_payload(store.query_graph(entity_types=types, api=api, limit=limit))
 
 
 @router.get("/overview")
@@ -50,15 +51,19 @@ def api_graph_overview(limit: int = 400, edge_limit: int = 1500) -> dict[str, An
     health = neo4j_health()
     if not health.get("ok"):
         raise HTTPException(status_code=503, detail=health)
-    return graph_overview(limit=limit, edge_limit=edge_limit)
+    return enrich_graph_payload(graph_overview(limit=limit, edge_limit=edge_limit))
 
 
 @router.post("/expand")
 def api_graph_expand(body: ExpandPayload) -> dict[str, Any]:
     health = neo4j_health()
-    if not health.get("ok"):
-        raise HTTPException(status_code=503, detail=health)
-    return expand_neighborhood(body.ids, direction=body.direction, limit=body.limit)
+    if health.get("ok"):
+        return enrich_graph_payload(
+            expand_neighborhood(body.ids, direction=body.direction, limit=body.limit)
+        )
+    settings = get_settings()
+    store = Store(settings.db_path())
+    return enrich_graph_payload(store.expand_graph_subgraph(body.ids, limit=body.limit))
 
 
 @router.get("/neighborhood/{entity_id}")

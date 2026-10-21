@@ -17,7 +17,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("neo4j-nvl")) return "nvl";
+          if (id.includes("cytoscape")) return "cytoscape";
+          if (id.includes("@codemirror") || id.includes("@lezer")) return "codemirror";
+          if (id.includes("mermaid")) return "mermaid";
           if (id.includes("@adsk/weave-shadcn")) return "weave";
           if (id.includes("/features/graph/")) return "page-graph";
           if (id.includes("/features/cypher/")) return "page-cypher";

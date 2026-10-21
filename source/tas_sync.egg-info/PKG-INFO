@@ -225,6 +225,23 @@ Corporate SSL / offline PyPI: see [docker/certs/README.md](docker/certs/README.m
 
 Volumes: `tas-data` (SQLite, raw HTML), `tas-vault` (Obsidian vault).
 
+## Visual Studio
+
+Open **`tas-sync.sln`** (Python development workload) or use **File → Open → Folder** on the repo root. The solution loads `tas-sync.pyproj` (package + tests, startup `source\tas_sync\cli.py` with `serve` and `TAS_DISABLE_API_AUTH=1`). Project **Python** menu commands: **pip install -e .[dev]** and **web: npm ci && build**.
+
+Committed profiles:
+
+| File | Purpose |
+|------|---------|
+| `launch.vs.json` | F5 debug targets (`tas-sync serve`, `doctor`, plan sync) |
+| `tasks.vs.json` | Build / Rebuild tasks (editable Python install, `web` npm build) |
+
+1. Run **Build → Full dev build (Python + dashboard)** once (or the individual build tasks).
+2. In the debug dropdown, choose **tas-sync serve (API + dashboard)** and press F5.
+3. Set the Python environment to `.venv\Scripts\python.exe` if the default interpreter is wrong (**View → Other Windows → Python Environments**).
+
+`TAS_DISABLE_API_AUTH=1` is set on the serve profile so the dashboard works without copying the API token. For UI hot reload, start **Run Web: npm run dev (Vite)** from a file’s context menu while the API is running, then open http://127.0.0.1:5173.
+
 ## Frontend development
 
 After UI changes:

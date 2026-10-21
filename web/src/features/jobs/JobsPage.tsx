@@ -19,6 +19,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError, api, postEmpty } from "@/api/client";
 import JobDetailSheet from "@/components/JobDetailSheet";
+import { EmptyStatePanel } from "@/components/layout";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -93,6 +94,9 @@ export default function JobsPage() {
       >
       <PageBlock grow>
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
+        {(data ?? []).length === 0 ? (
+          <EmptyStatePanel title="No jobs yet" description="Run a sync from the sidebar to enqueue background work." />
+        ) : (
         <Table className="w-full">
           <TableHeader>
             <TableRow>
@@ -133,6 +137,7 @@ export default function JobsPage() {
             ))}
           </TableBody>
         </Table>
+        )}
       </StateBoundary>
       </PageBlock>
       </PageFrame>

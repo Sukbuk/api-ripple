@@ -31,11 +31,11 @@ export default function PageFrame({
   children,
 }: PageFrameProps) {
   const bodyClass = fill
-    ? "flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden"
-    : "flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden overscroll-y-contain";
+    ? "flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--space-section)] overflow-hidden"
+    : "flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--space-section)] overflow-y-auto overflow-x-hidden overscroll-y-contain";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-section)] overflow-hidden">
       <PageHeader title={title} description={description} actions={actions} />
       <div className={bodyClass}>
         {before}
@@ -76,7 +76,7 @@ export function PageBlock({
     .join(" ");
 
   return (
-    <Card className={`border-[var(--border)] ${growClass} ${scroll && !grow ? "overflow-hidden" : ""} ${className}`.trim()}>
+    <Card className={`border-border ${growClass} ${scroll && !grow ? "overflow-hidden" : ""} ${className}`.trim()}>
       {title ? (
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
           <CardTitle className="text-base">{title}</CardTitle>

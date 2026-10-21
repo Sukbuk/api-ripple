@@ -102,6 +102,10 @@ export default function AppThemeProvider({ children }: { children: ReactNode }) 
     document.documentElement.dataset.tasTheme = prefs.appearance;
   }, [prefs.appearance]);
 
+  useEffect(() => {
+    document.documentElement.dataset.density = prefs.density;
+  }, [prefs.density]);
+
   const contextValue = useMemo(
     () => ({
       prefs,

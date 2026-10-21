@@ -127,6 +127,7 @@ export type VaultFile = {
   links?: VaultResolvedLink[];
   backlinks?: string[];
   backlinks_count?: number;
+  generated_range?: { start: number; end: number } | null;
 };
 
 export type VaultConflictList = {

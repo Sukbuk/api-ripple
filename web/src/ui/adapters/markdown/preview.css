@@ -1,3 +1,33 @@
+@import "highlight.js/styles/github.css";
+
+.vault-md-preview {
+  max-width: 75ch;
+}
+
+.vault-md-preview.vault-md-preview--full {
+  max-width: none;
+}
+
+.vault-md-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+
+.vault-md-preview th,
+.vault-md-preview td {
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+}
+
+.vault-md-preview blockquote.vault-callout {
+  border-left: 4px solid var(--color-primary);
+  padding: 0.5rem 0.75rem;
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
 .vault-md-preview .vault-wikilink--resolved {
   color: var(--link, var(--color-primary));
   text-decoration: underline;

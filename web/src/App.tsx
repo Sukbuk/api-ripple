@@ -20,14 +20,18 @@ import {
   SourcesPage,
   VaultWorkspacePage,
 } from "@/routes/lazyPages";
+import { SkeletonItem, Stack } from "@adsk/weave-shadcn";
 import AppThemeProvider from "@/theme/AppThemeProvider";
 
 const queryClient = createQueryClient();
 
 function RouteFallback() {
   return (
-    <div className="p-6 text-sm text-[var(--foreground-muted)]" role="status">
-      Loading…
+    <div className="p-[var(--space-page)]" role="status" aria-label="Loading page">
+      <Stack gap="md">
+        <SkeletonItem className="h-8 w-48" />
+        <SkeletonItem className="h-32 w-full" />
+      </Stack>
     </div>
   );
 }
