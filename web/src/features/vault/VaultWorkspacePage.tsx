@@ -320,10 +320,6 @@ export default function VaultWorkspacePage() {
     }
   }, []);
 
-  const ensureFolderExpanded = useCallback((folderPath: string) => {
-    setExpanded((prev) => (prev.includes(folderPath) ? prev : [...prev, folderPath]));
-  }, []);
-
   const handleTreeSelect = useCallback(
     (path: string) => {
       if (!path) return;
@@ -334,15 +330,11 @@ export default function VaultWorkspacePage() {
         return;
       }
       if (isVaultTreeSyntheticPath(path)) return;
-      const node = findNodeByPath(treeNodesRef.current, path);
-      if (node?.kind === "folder") {
-        ensureFolderExpanded(path);
-        void loadFolderChildren(path, 0);
-        return;
-      }
+      // Folder expand/collapse + lazy load are handled in handleExpandedChange (TreeView
+      // toggles expansion before onSelect; re-expanding here prevented collapse).
       openNotePath(path);
     },
-    [ensureFolderExpanded, loadFolderChildren, openNotePath],
+    [loadFolderChildren, openNotePath],
   );
 
   const handleExpandedChange = useCallback(
