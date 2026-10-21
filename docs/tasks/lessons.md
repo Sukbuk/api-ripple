@@ -12,6 +12,10 @@
 - **Pattern:** Root `GET /api/vault/tree?depth=2` lists API folders but not their notes (depth budget). Folders had `children: []` in the UI, so TreeView showed no chevrons and note clicks never fired.
 - **Rule:** Lazy-load `GET /api/vault/tree?path=<folder>&depth=2` on expand/select; empty `children: []` does **not** show chevrons in weave `TreeView` (needs `children.length > 0`); use a disabled placeholder child in the adapter or fetch before expand; open `.md` paths only via `/api/vault/file`.
 
+## 2026-10-21 — Resizable panels inside `<>...</>` did not resize or persist
+- **Pattern:** Graph and Vault wrap optional side columns in fragments (`{open ? <> <Panel/> <Handle/> </> : null}`). `ResizablePanelGroup` only flattened top-level children, so it saw one center panel; side panels rendered without flex indices and drag math used `sizes.length === 1`.
+- **Rule:** Flatten `Fragment` children when building panel/handle lists; assign stable keys (`panel-0`, `handle-0`); on drag end call `onLayout` → Zustand persist (`tas-graph-view-v1`, `tas-shell-ui-v2`).
+
 ## 2026-10-21 — TreeView indent lost in app Tailwind build
 - **Pattern:** weave `TreeView` nests with `p-0` + `pl-[var(--treeview-indent)]`, but the app's Tailwind v4 bundle emitted `.p-0` after `.pl-*`, zeroing nested indent in Filters and Vault trees.
 - **Rule:** Add `@source` for weave-shadcn in `index.css` and/or a scoped `[role="tree"] [role="group"] { padding-left: var(--treeview-indent); }` fallback; verify nested padding in the browser, not only in Storybook/vendor CSS.

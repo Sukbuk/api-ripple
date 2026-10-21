@@ -86,7 +86,7 @@ Only 6 tests. Untested: `run_sync`, Store (jobs/runs/graph), job runner & cancel
 | F-H4 | `AppShell.tsx:72-75` | SSE only refreshes health; no `invalidateQueries` on job completion → Overview/Jobs/Changes/Sources stale; toast fires on every `job_*` incl. noisy `job_updated`; `job_failed` drops its `error`. | Central `useJobEvents` → store + query invalidation map. |
 | F-H5 | `GraphExplorerPage.tsx:153` | `if (loading) return <Skeleton/>` unmounts the NVL canvas on every refresh (layout/zoom/selection lost; WebGL context churn, ~16 cap). | Keep canvas mounted; overlay progress. |
 | F-H6 | `GraphExplorerPage.tsx:154-162` | Neo4j down/unconfigured → raw 503 JSON; no guidance. | Setup-state `EmptyState` with steps/actions (§ spec 03). |
-| F-H7 | `GraphExplorerPage.tsx:78-86,222` | Detail fetch has no abort → race; `portal_url` read from payload that has no such column (button never appears); `neighbors` never shown; `[object Object]` property values; `?focus=` not highlighted/centred. | AbortController/React Query; backend join to `pages.portal_url`; render neighbours; JSON-aware value renderer. |
+| F-H7 | `GraphExplorerPage.tsx:78-86,222` | Detail fetch has no abort → race; `portal_url` read from payload that has no such column (button never appears); `neighbors` never shown; `[object Object]` property values; `?focus=` not highlighted/centred. | AbortController/React Query; backend join to `pages.portal_url`; render Neighbors; JSON-aware value renderer. |
 | F-H8 | `CypherPage.tsx` | `truncated` unused; `[object Object]`; columns from row 0; example buttons both "Example"; no loading/empty/Ctrl+Enter/history; errors as raw JSON in `<p>`; `text-red-600` token bypass. | Redesign per spec 03 §Cypher. |
 
 ### Medium

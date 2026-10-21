@@ -12,9 +12,6 @@ import {
   IconButton,
   Input,
   PropertyEditorGroup,
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
   Select,
   SelectContent,
   SelectItem,
@@ -55,6 +52,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, api, postJson } from "@/api/client";
 import PageFrame from "@/components/PageFrame";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/layout";
 import GraphViewSettings from "@/features/graph/GraphViewSettings";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useJobAction } from "@/jobs/useJobAction";
@@ -436,10 +434,19 @@ export default function GraphExplorerPage() {
     </Toolbar>
   );
 
+  const graphLayoutSizes = useMemo(() => {
+    const sizes: number[] = [];
+    if (filtersOpen) sizes.push(panelSizes.filters);
+    sizes.push(panelSizes.canvas);
+    if (inspectorOpen) sizes.push(panelSizes.inspector);
+    return sizes;
+  }, [filtersOpen, inspectorOpen, panelSizes]);
+
   const workspace = (
     <ResizablePanelGroup
       direction="horizontal"
       className="min-h-0 flex-1 rounded border border-[var(--border)]"
+      layoutSizes={graphLayoutSizes}
       onLayout={(sizes) => {
         const names: ("filters" | "canvas" | "inspector")[] = [];
         if (filtersOpen) names.push("filters");
@@ -574,7 +581,7 @@ export default function GraphExplorerPage() {
                       <div className="text-xs text-[var(--foreground-muted)]">{String(detail.entity_type)}</div>
                     </PropertyEditorGroup>
                     {neighborsByRelation.length > 0 ? (
-                      <PropertyEditorGroup label="Neighbours">
+                      <PropertyEditorGroup label="Neighbors">
                         {neighborsByRelation.map(([rel, items]) => (
                           <div key={rel} className="mb-2">
                             <div className="text-xs font-medium">{rel}</div>

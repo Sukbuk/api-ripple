@@ -76,7 +76,7 @@ Per [spec 02](02-job-progress-spec.md) §4.2.5: table + detail drawer with logs,
 - Keep canvas mounted; loading/expanding = overlay; errors = banner above canvas.
 - **Toolbar** (`Toolbar`): search node (uses `/api/search`), type filter chips, "Top-ranked / Neighbourhood / Path" mode switch (exposes unused `/api/graph/neighborhood`, `/api/graph/path`), fit, zoom, layout toggle, legend toggle, "Rebuild / Publish" buttons with job state.
 - **Legend** by node type (token-mapped colours, plus shape/ icon for colour-blind safety), node size by PageRank, edge captions only on hover/selection.
-- **Inspector**: header with type icon + name, key facts, properties (JSON-aware renderer, copyable), **neighbours list grouped by relation** (also the keyboard-accessible alternative to the canvas), actions: *Expand*, *Open docs* (portal), *Open in vault*, *Copy Cypher*.
+- **Inspector**: header with type icon + name, key facts, properties (JSON-aware renderer, copyable), **Neighbors list grouped by relation** (also the keyboard-accessible alternative to the canvas), actions: *Expand*, *Open docs* (portal), *Open in vault*, *Copy Cypher*.
 - **Table view toggle** (accessible alternative listing nodes/edges).
 - Setup-state when Neo4j unreachable (no raw JSON): `EmptyState` with numbered steps — 1. Set password (Settings link) 2. `docker compose up neo4j` copy-button 3. *Publish to Neo4j* — with live "Check connection" button.
 - Deep link `?focus=` highlights + centres; selection in URL via `replace`.

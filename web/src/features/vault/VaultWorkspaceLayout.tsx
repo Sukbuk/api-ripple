@@ -1,11 +1,8 @@
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-  Sheet,
-  SheetContent,
-} from "@adsk/weave-shadcn";
+import { Sheet, SheetContent } from "@adsk/weave-shadcn";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/layout";
+import { vaultLayoutFromPercentages, vaultLayoutPercentages } from "@/components/layout/resizableLayout";
 import type { ReactNode } from "react";
+import { useMemo } from "react";
 import { useShellUiStore } from "@/stores/shellUiStore";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { Panel } from "@/components/layout";
@@ -42,15 +39,35 @@ export default function VaultWorkspaceLayout({
     );
   }
 
+  const vaultLayoutSizes = useMemo(
+    () =>
+      vaultLayoutPercentages(
+        vaultLayout.explorerOpen,
+        vaultLayout.inspectorOpen,
+        vaultLayout.explorerSize,
+        vaultLayout.inspectorSize,
+      ),
+    [
+      vaultLayout.explorerOpen,
+      vaultLayout.inspectorOpen,
+      vaultLayout.explorerSize,
+      vaultLayout.inspectorSize,
+    ],
+  );
+
   return (
     <Panel grow className="min-h-0 flex-1 overflow-hidden">
       <ResizablePanelGroup
         direction="horizontal"
         className="min-h-0 flex-1"
+        layoutSizes={vaultLayoutSizes}
         onLayout={(sizes) => {
-          if (sizes.length >= 3) {
-            setVaultLayout({ explorerSize: sizes[0], inspectorSize: sizes[2] });
-          }
+          const patch = vaultLayoutFromPercentages(
+            sizes,
+            vaultLayout.explorerOpen,
+            vaultLayout.inspectorOpen,
+          );
+          if (Object.keys(patch).length > 0) setVaultLayout(patch);
         }}
       >
         {vaultLayout.explorerOpen ? (
@@ -61,7 +78,9 @@ export default function VaultWorkspaceLayout({
             <ResizableHandle />
           </>
         ) : null}
-        <ResizablePanel minSize={30}>{editor}</ResizablePanel>
+        <ResizablePanel defaultSize={vaultLayoutSizes[vaultLayout.explorerOpen ? 1 : 0]} minSize={30}>
+          {editor}
+        </ResizablePanel>
         {vaultLayout.inspectorOpen ? (
           <>
             <ResizableHandle />
