@@ -1,11 +1,18 @@
-# E2E / visual baseline (P2)
+# E2E / visual baseline
 
-Capture "before" screenshots for UI validation (spec 03 §9):
+Playwright starts a **hermetic** API via `scripts/e2e_serve.py` (golden vault workspace, random/high port — never `:8765`).
 
 ```bash
 cd web
+npm run build   # required once so tas-sync can serve the SPA bundle
 npx playwright install
-npx playwright test
+npm run test:e2e
 ```
 
-Add `playwright.config.ts` and specs when the dashboard is running (`tas-sync serve` on port 8765).
+To hit the Vite dev server instead (proxies API to your local `:8765`):
+
+```bash
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:5173 npm run test:e2e
+```
+
+Do not set `PLAYWRIGHT_BASE_URL` to port `8765`; the config refuses it to avoid touching a developer's live vault.

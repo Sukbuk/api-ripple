@@ -217,17 +217,42 @@ def neo4j_health(settings: Settings | None = None) -> dict[str, Any]:
         return {"ok": False, "error": str(exc)[:200]}
 
 
+_CYPHER_DENY = (
+    "load csv",
+    "call dbms",
+    "call apoc",
+    "apoc.",
+    "dbms.",
+    "create ",
+    "merge ",
+    "delete ",
+    "detach ",
+    "set ",
+    "remove ",
+    "drop ",
+    "foreach",
+)
+
+
+def _reject_dangerous_cypher(query: str) -> None:
+    lowered = query.strip().lower()
+    for token in _CYPHER_DENY:
+        if token in lowered:
+            raise ValueError(f"Query not allowed: {token.strip()}")
+
+
 def run_cypher_read(
     query: str,
     *,
     settings: Settings | None = None,
     limit: int = 200,
-    timeout_s: float = 30.0,
+    timeout_s: float = 15.0,
 ) -> dict[str, Any]:
     settings = settings or get_settings()
     q = query.strip().rstrip(";")
     if not q:
         raise ValueError("Empty query")
+    _reject_dangerous_cypher(q)
     cap = max(1, min(int(limit), 1000))
 
     def _read(tx: Any) -> list[dict[str, Any]]:

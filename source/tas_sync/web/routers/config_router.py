@@ -14,6 +14,7 @@ from tas_sync.config_persist import (
 )
 from tas_sync.graph.neo4j_store import neo4j_health
 from tas_sync.path_safety import env_disables_path_checks, validate_path_updates
+from tas_sync.web.restart_only import RESTART_ONLY_FIELDS
 
 router = APIRouter(prefix="/api/config", tags=["config"])
 
@@ -70,6 +71,11 @@ def api_put_config(payload: ConfigUpdatePayload) -> dict[str, str]:
     for key in updates:
         if key not in PERSIST_FIELDS:
             raise HTTPException(status_code=400, detail=f"Field not persistable: {key}")
+        if key in RESTART_ONLY_FIELDS:
+            raise HTTPException(
+                status_code=403,
+                detail=f"{key} can only be changed in settings.yaml (restart required)",
+            )
     typed: dict[str, Any] = {}
     for key, value in updates.items():
         if value is None:

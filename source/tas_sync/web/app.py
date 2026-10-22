@@ -23,6 +23,7 @@ from tas_sync.web.routers.targets_router import router as targets_router
 from tas_sync.web.routers.system_router import mount_spa, router as system_router
 from tas_sync.web.scheduler import init_scheduler
 from tas_sync.web.security import LocalApiGuardMiddleware, api_token, auth_disabled
+from tas_sync.web.security_headers import SecurityHeadersMiddleware
 
 
 @asynccontextmanager
@@ -45,7 +46,8 @@ async def _lifespan(app: FastAPI):
 app = FastAPI(title="tas-sync dashboard", lifespan=_lifespan)
 
 _settings = get_settings()
-app.add_middleware(LocalApiGuardMiddleware, bind_host=_settings.ui_bind_host)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(LocalApiGuardMiddleware, bind_host=_settings.ui_bind_host, port=8765)
 
 app.include_router(config_router)
 app.include_router(sources_router)

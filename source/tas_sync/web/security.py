@@ -39,29 +39,58 @@ def auth_disabled() -> bool:
 
 
 def _allowed_hosts(bind_host: str) -> set[str]:
-    hosts = {"localhost", "127.0.0.1", "::1", bind_host}
+    hosts = {"localhost", "127.0.0.1", "::1", bind_host.split(":")[0].lower()}
     if bind_host == "0.0.0.0":
         hosts.update({"localhost", "127.0.0.1"})
+    extra = os.environ.get("TAS_TEST_ALLOW_HOSTS", "")
+    for item in extra.split(","):
+        item = item.strip().lower()
+        if item:
+            hosts.add(item)
     return hosts
 
 
 def _host_ok(request: Request, bind_host: str) -> bool:
     host = (request.headers.get("host") or "").split(":")[0].lower()
     if not host:
-        return True
+        return False
     return host in _allowed_hosts(bind_host)
 
 
-def _origin_ok(request: Request) -> bool:
+def _origin_ok(request: Request, bind_host: str, port: int | None) -> bool:
     origin = request.headers.get("origin")
     if not origin:
+        site = (request.headers.get("sec-fetch-site") or "").lower()
+        if site in ("cross-site", "cross-origin"):
+            return False
         return True
-    if origin.startswith("http://localhost:") or origin.startswith("http://127.0.0.1:"):
+    allowed_prefixes = {
+        "http://localhost:",
+        "http://127.0.0.1:",
+        "http://[::1]:",
+    }
+    if any(origin.startswith(p) for p in allowed_prefixes):
         return True
     if os.environ.get("TAS_ALLOW_DEV_ORIGIN", "").strip() in ("1", "true", "yes"):
         if origin.startswith("http://localhost:5173") or origin.startswith("http://127.0.0.1:5173"):
             return True
     return False
+
+
+def _json_body_ok(request: Request) -> bool:
+    if request.method not in ("POST", "PUT", "PATCH"):
+        return True
+    content_length = request.headers.get("content-length")
+    if content_length in (None, "0"):
+        return True
+    content_type = (request.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
+    if not content_type:
+        return False
+    return content_type == "application/json"
+
+
+def is_loopback_bind(bind_host: str) -> bool:
+    return bind_host.strip().lower() in {"127.0.0.1", "localhost", "::1"}
 
 
 def _extract_token(request: Request) -> str | None:
@@ -76,25 +105,32 @@ def _extract_token(request: Request) -> str | None:
 
 
 class LocalApiGuardMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app: Callable, *, bind_host: str) -> None:
+    def __init__(self, app: Callable, *, bind_host: str, port: int = 8765) -> None:
         super().__init__(app)
         self.bind_host = bind_host
+        self.port = port
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
         path = request.url.path
         if not path.startswith("/api"):
             return await call_next(request)
 
-        if auth_disabled():
-            return await call_next(request)
-
         if not _host_ok(request, self.bind_host):
             return JSONResponse(status_code=403, content={"detail": "Host not allowed"})
 
-        if request.method not in ("GET", "HEAD", "OPTIONS") and not _origin_ok(request):
-            return JSONResponse(status_code=403, content={"detail": "Origin not allowed"})
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            if not _origin_ok(request, self.bind_host, self.port):
+                return JSONResponse(status_code=403, content={"detail": "Origin not allowed"})
+            if not _json_body_ok(request):
+                return JSONResponse(
+                    status_code=415,
+                    content={"detail": "JSON content type required"},
+                )
 
         if path == "/api/system/session":
+            return await call_next(request)
+
+        if auth_disabled():
             return await call_next(request)
 
         supplied = _extract_token(request)

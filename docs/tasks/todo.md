@@ -297,14 +297,38 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
 - [x] Ten parallel audits on sandbox copies of real data (pipeline, vault, platform, frontend, live journeys, visual/a11y, graph, quality-ops, security, research)
 - [x] Curated findings with IDs/evidence/fix/verify: 152 findings (12 Critical, 55 High) + 20 ideas — 3 areas partial (usage limit), completed from saved probe outputs
 - [x] Architecture (SourceAdapter/Sink, data-model completion, relations, invariants), UX spec, agents & AI, production readiness, roadmap M0–M9 with full traceability
-- [ ] **Owner review of the v3 plan** and answers to roadmap §6 open questions (Q1–Q5) — required before implementation
-- [ ] M0 Stop the bleeding (security guard always-on, restart-only dangerous settings, scoped-archive guard, vault write policy, editor integrity FE-1/FE-2, dialog z-index hotfix UX-1, test sandboxing, reparse guard)
+- [x] **Owner review of the v3 plan** — proceed with implementation (2026-10-22); open questions Q1–Q5 use roadmap defaults until answered
+- [x] **M0 Stop the bleeding** (2026-10-22)
+  - [x] Always-on Host/Origin/`Sec-Fetch-Site` + JSON body check; empty Host rejected (`web/security.py`)
+  - [x] Non-loopback `serve` refuses without `TAS_API_TOKEN` when auth would be off (`cli.py`)
+  - [x] Restart-only API fields: `ui_bind_host`, `*_dir`, `neo4j_uri`, `user_agent` (`restart_only.py`, `config_router.py`)
+  - [x] Scoped sync archive guard — no archive when `sync_scope` is narrow without explicit whole-source sync (`sync_service._vault_archive_allowed`)
+  - [x] Vault write policy: markdown-only, path canonicalisation, tool ownership from markers, `.trash/` restore prefix (`vault/policy.py`, `vault_router`, `fs_ops`)
+  - [x] Editor: `key={filePath}`, onChange ref + programmatic bypass (`CmMarkdownEditor`, `VaultWorkspacePage`)
+  - [x] Settings render loop: memoised `serverBaseline` (`SettingsPage`)
+  - [x] Dialog z-index hotfix (`web/src/index.css`)
+  - [x] Cypher lexical deny list + shorter default timeout (`neo4j_store.py`)
+  - [x] Security headers middleware (`security_headers.py`)
+  - [x] `reparse` blocked until M2 unless `--force` (`maintenance_guard.py`, `cli.py`)
+  - [x] Tests: `tests/test_m0_stop_bleeding.py`; conftest drops global `TAS_DISABLE_PATH_CHECKS`, adds `TAS_TEST_ALLOW_HOSTS`
+  - [x] Per-file YAML/encoding isolation in sync writer (VAULT-6) — `parse_note` YAML errors; per-file skip/errors in `build_plan`/`apply_plan`; GET `frontmatter_error`
+  - [x] Hermetic Playwright server + refuse `:8765` (`scripts/e2e_serve.py`, `playwright.config.ts`, CI e2e job)
+  - [x] Dialog click-through e2e (`web/e2e/dialog-click.spec.ts`)
+  - [x] Docker Neo4j/dashboard loopback bind (`docker/docker-compose.yml`)
 - [ ] M1 Truth & gates (CI required on Windows+Ubuntu, typed contract + codegen, typed outcomes, logging, scheduler catch-up, lease lock, transactional migrations, honest health, strict e2e + axe)
 - [ ] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
 - [ ] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
 - [ ] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
 - [ ] M5 Release 1.0 (wheel with UI, `init`, OS schedule, backup/restore, Docker topology, security remainder, release engineering, docs IA)
 - [ ] M6 Alerts & tracking · M7 Agents/search/relationships · M8 OpenAPI source & drift · M9 More sources & outputs
+
+### M0 review (2026-10-22)
+
+- API guard always on; restart-only dangerous settings; scoped archive guard; vault write policy; editor/tab integrity; dialog z-index hotfix; `reparse` gated until M2.
+- VAULT-6: malformed YAML no longer aborts sync; `GET /api/vault/file` returns `frontmatter_error`.
+- Hermetic e2e: `scripts/e2e_serve.py` seeds golden vault workspace; Playwright refuses `:8765`; `dialog-click.spec.ts` verifies mouse input in modals.
+- Docker publishes Neo4j and dashboard on `127.0.0.1` only.
+- Verify: full pytest green; `npm run test:e2e -- e2e/dialog-click.spec.ts` passes.
 
 ### Review (plan stage, 2026-10-22)
 - Real vault never received v2 output (VAULT-1); ~70% empty bodies (VAULT-3/PIPE-2); the documented `reparse` fix corrupts identity and floods changes (PIPE-1).

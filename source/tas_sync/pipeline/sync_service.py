@@ -37,6 +37,30 @@ from tas_sync.vault.scope import aps_folder_names_for_source_filter
 console = Console()
 
 
+def _vault_archive_allowed(
+    *,
+    discovery_failures: bool,
+    pages_failed: int,
+    source_filter: list[str] | None,
+    sync_scope: SourceScope | None,
+) -> bool:
+    """Archive missing tool notes only on full or whole-source syncs (VAULT-2)."""
+    if discovery_failures or pages_failed != 0:
+        return False
+    if sync_scope is not None:
+        if sync_scope.mode != "whole":
+            return False
+        if sync_scope.include_prefixes or sync_scope.exclude_prefixes or sync_scope.page_url_paths:
+            return False
+    if source_filter is None and sync_scope is None:
+        return True
+    if source_filter is not None and sync_scope is None:
+        return True
+    if source_filter is not None and sync_scope is not None and sync_scope.mode == "whole":
+        return True
+    return False
+
+
 def _copy_dashboards(src: Path, dest: Path) -> None:
     if not src.exists():
         return
@@ -280,10 +304,11 @@ class SyncService:
                 scope_ids: set[str] | None = None
                 if source_filter:
                     scope_ids = {s.id for s in enabled if s.id in source_filter}
-                discovery_complete = (
-                    not discovery_failures
-                    and source_filter is None
-                    and stats.pages_failed == 0
+                discovery_complete = _vault_archive_allowed(
+                    discovery_failures=discovery_failures,
+                    pages_failed=stats.pages_failed,
+                    source_filter=source_filter,
+                    sync_scope=sync_scope,
                 )
                 atomic_swap_staging(
                     staging,

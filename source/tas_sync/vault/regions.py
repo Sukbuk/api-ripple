@@ -44,18 +44,22 @@ class ParsedNote:
     user_region: str
     generated_sha: str | None
     has_markers: bool
+    frontmatter_error: str | None = None
 
 
-def _split_frontmatter(text: str) -> tuple[dict, str]:
+def _split_frontmatter(text: str) -> tuple[dict, str, str | None]:
     if not text.startswith("---"):
-        return {}, text
+        return {}, text, None
     parts = text.split("---", 2)
     if len(parts) < 3:
-        return {}, text
-    fm = yaml.safe_load(parts[1]) or {}
+        return {}, text, None
+    try:
+        fm = yaml.safe_load(parts[1]) or {}
+    except yaml.YAMLError as exc:
+        return {}, parts[2].lstrip("\n"), f"Invalid YAML frontmatter: {exc}"
     if not isinstance(fm, dict):
         fm = {}
-    return fm, parts[2].lstrip("\n")
+    return fm, parts[2].lstrip("\n"), None
 
 
 def _generated_sha(body: str) -> str:
@@ -63,7 +67,7 @@ def _generated_sha(body: str) -> str:
 
 
 def parse_note(text: str) -> ParsedNote:
-    fm, body = _split_frontmatter(text)
+    fm, body, fm_error = _split_frontmatter(text)
     match = BEGIN_RE.search(body)
     if not match:
         return ParsedNote(
@@ -72,6 +76,7 @@ def parse_note(text: str) -> ParsedNote:
             user_region="",
             generated_sha=None,
             has_markers=False,
+            frontmatter_error=fm_error,
         )
     begin_end = match.end()
     end_idx = body.find(END_MARKER, begin_end)
@@ -87,6 +92,7 @@ def parse_note(text: str) -> ParsedNote:
         user_region=user,
         generated_sha=match.group(2),
         has_markers=True,
+        frontmatter_error=fm_error,
     )
 
 
@@ -147,7 +153,7 @@ def merge_with_existing(
         return content, sha, False
 
     parsed = parse_note(existing_text)
-    conflict = False
+    conflict = bool(parsed.frontmatter_error)
     if parsed.has_markers and parsed.generated_sha:
         actual_sha = _generated_sha(parsed.generated)
         if actual_sha != parsed.generated_sha:

@@ -4,6 +4,8 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
+from tas_sync.vault.policy import VaultPolicyError, validate_path_segments
+
 
 def safe_vault_relative(rel: str) -> str:
     cleaned = rel.strip().replace("\\", "/").lstrip("/")
@@ -13,6 +15,10 @@ def safe_vault_relative(rel: str) -> str:
     for part in parts:
         if part == "..":
             raise HTTPException(status_code=400, detail="Invalid path")
+    try:
+        validate_path_segments("/".join(parts))
+    except VaultPolicyError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return "/".join(parts)
 
 

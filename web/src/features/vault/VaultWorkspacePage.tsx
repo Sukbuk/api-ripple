@@ -708,6 +708,7 @@ export default function VaultWorkspacePage() {
                       <MarkdownPreview {...previewProps} />
                     ) : mode === "edit" ? (
                       <MarkdownEditor
+                        key={filePath}
                         value={draft}
                         readOnlyRanges={readOnlyRanges}
                         onChange={(v) => {
@@ -719,6 +720,7 @@ export default function VaultWorkspacePage() {
                     ) : (
                       <div className="grid min-w-0 gap-3 md:grid-cols-2">
                         <MarkdownEditor
+                          key={filePath}
                           value={draft}
                           readOnlyRanges={readOnlyRanges}
                           onChange={(v) => {

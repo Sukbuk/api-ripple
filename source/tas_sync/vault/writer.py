@@ -72,6 +72,15 @@ def _staging_generated(staging_text: str) -> tuple[dict, str]:
     return parsed.frontmatter, generated
 
 
+def _read_note_text(path: Path) -> tuple[str | None, str | None]:
+    if not path.is_file():
+        return None, None
+    try:
+        return path.read_text(encoding="utf-8"), None
+    except UnicodeDecodeError:
+        return None, "invalid_encoding"
+
+
 def _should_skip_existing_path(
     existing_text: str | None,
     staging_page_id: str,
@@ -115,14 +124,22 @@ def build_plan(
             if not _in_aps_scope(rel, aps_subdirs):
                 continue
             staged_paths.add(rel)
-            staging_text = src.read_text(encoding="utf-8")
+            staging_text, staging_err = _read_note_text(src)
+            if staging_err or staging_text is None:
+                plan.items.append(
+                    VaultPlanItem(VaultAction.SKIP, rel, None, staging_err or "missing_staging")
+                )
+                continue
             tool_fm, generated = _staging_generated(staging_text)
             page_id = str(tool_fm.get("page_id") or "")
             manifest_row = store.get_vault_manifest(rel)
             existing_path = vault_dir / rel
-            existing_text = (
-                existing_path.read_text(encoding="utf-8") if existing_path.is_file() else None
-            )
+            existing_text, read_err = _read_note_text(existing_path)
+            if read_err:
+                plan.items.append(
+                    VaultPlanItem(VaultAction.SKIP, rel, page_id or None, read_err)
+                )
+                continue
             if _should_skip_existing_path(existing_text, page_id, manifest_row):
                 plan.items.append(
                     VaultPlanItem(VaultAction.SKIP, rel, page_id or None, "user-owned")
@@ -182,91 +199,109 @@ def apply_plan(
     *,
     run_id: int | None = None,
 ) -> dict[str, int]:
-    stats = {"writes": 0, "skips": 0, "archives": 0, "conflicts": 0, "moves": 0}
+    stats = {"writes": 0, "skips": 0, "archives": 0, "conflicts": 0, "moves": 0, "errors": 0}
     today = date.today().isoformat()
 
     for item in plan.items:
-        if item.action == VaultAction.SKIP:
-            stats["skips"] += 1
-            continue
-
-        if item.action == VaultAction.ARCHIVE:
-            src = vault_dir / item.note_path
-            if not src.is_file():
-                store.delete_vault_manifest(item.note_path)
+        try:
+            if item.action == VaultAction.SKIP:
+                stats["skips"] += 1
                 continue
-            dest = vault_dir / archive_vault_rel(item.note_path)
-            out = _archive_note_content(src.read_text(encoding="utf-8"), today)
-            _atomic_write(dest, out)
-            src.unlink()
-            store.delete_vault_manifest(item.note_path)
+
+            if item.action == VaultAction.ARCHIVE:
+                src = vault_dir / item.note_path
+                if not src.is_file():
+                    store.delete_vault_manifest(item.note_path)
+                    continue
+                existing, read_err = _read_note_text(src)
+                if read_err or existing is None:
+                    stats["errors"] += 1
+                    continue
+                dest = vault_dir / archive_vault_rel(item.note_path)
+                out = _archive_note_content(existing, today)
+                _atomic_write(dest, out)
+                src.unlink()
+                store.delete_vault_manifest(item.note_path)
+                if item.page_id:
+                    store.update_page_registry_status(item.page_id, "removed")
+                stats["archives"] += 1
+                continue
+
+            if item.action not in (VaultAction.WRITE, VaultAction.CONFLICT, VaultAction.MOVE):
+                continue
+
+            staging_file = staging_dir / item.note_path
+            if not staging_file.is_file():
+                continue
+
+            staging_text, staging_err = _read_note_text(staging_file)
+            if staging_err or staging_text is None:
+                stats["errors"] += 1
+                continue
+
+            tool_fm, generated = _staging_generated(staging_text)
+            dest = vault_dir / item.note_path
+            old_paths: list[str] = []
+            if item.from_path and item.from_path != item.note_path:
+                old_paths.append(item.from_path)
             if item.page_id:
-                store.update_page_registry_status(item.page_id, "removed")
-            stats["archives"] += 1
-            continue
+                prior = store.get_vault_manifest_by_page_id(item.page_id)
+                if prior and prior["note_path"] != item.note_path:
+                    if prior["note_path"] not in old_paths:
+                        old_paths.append(prior["note_path"])
 
-        if item.action not in (VaultAction.WRITE, VaultAction.CONFLICT, VaultAction.MOVE):
-            continue
+            existing_text: str | None = None
+            if dest.is_file():
+                existing_text, read_err = _read_note_text(dest)
+                if read_err:
+                    stats["errors"] += 1
+                    continue
+            else:
+                for old_path in old_paths:
+                    old = vault_dir / old_path
+                    if old.is_file():
+                        existing_text, read_err = _read_note_text(old)
+                        if read_err:
+                            stats["errors"] += 1
+                            existing_text = None
+                            break
+                        break
 
-        staging_file = staging_dir / item.note_path
-        if not staging_file.is_file():
-            continue
+            content, sha, conflict = merge_with_existing(existing_text, tool_fm, generated)
+            if conflict and existing_text:
+                conflict_dir = vault_dir / "_Meta" / "Conflicts" / today
+                safe_name = item.note_path.replace("/", "__")
+                conflict_path = conflict_dir / safe_name
+                conflict_dir.mkdir(parents=True, exist_ok=True)
+                conflict_path.write_text(existing_text, encoding="utf-8")
+                store.record_vault_conflict(
+                    item.note_path,
+                    page_id=item.page_id,
+                    saved_path=conflict_path.relative_to(vault_dir).as_posix(),
+                )
+                stats["conflicts"] += 1
 
-        staging_text = staging_file.read_text(encoding="utf-8")
-        tool_fm, generated = _staging_generated(staging_text)
-        dest = vault_dir / item.note_path
-        old_paths: list[str] = []
-        if item.from_path and item.from_path != item.note_path:
-            old_paths.append(item.from_path)
-        if item.page_id:
-            prior = store.get_vault_manifest_by_page_id(item.page_id)
-            if prior and prior["note_path"] != item.note_path:
-                if prior["note_path"] not in old_paths:
-                    old_paths.append(prior["note_path"])
-
-        existing_text: str | None = None
-        if dest.is_file():
-            existing_text = dest.read_text(encoding="utf-8")
-        else:
-            for old_path in old_paths:
-                old = vault_dir / old_path
-                if old.is_file():
-                    existing_text = old.read_text(encoding="utf-8")
-                    break
-
-        content, sha, conflict = merge_with_existing(existing_text, tool_fm, generated)
-        if conflict and existing_text:
-            conflict_dir = vault_dir / "_Meta" / "Conflicts" / today
-            safe_name = item.note_path.replace("/", "__")
-            conflict_path = conflict_dir / safe_name
-            conflict_dir.mkdir(parents=True, exist_ok=True)
-            conflict_path.write_text(existing_text, encoding="utf-8")
-            store.record_vault_conflict(
+            _atomic_write(dest, content)
+            store.upsert_vault_manifest(
                 item.note_path,
                 page_id=item.page_id,
-                saved_path=conflict_path.relative_to(vault_dir).as_posix(),
+                owner="tool",
+                generated_sha=sha,
             )
-            stats["conflicts"] += 1
+            index_note_file(store, vault_dir, item.note_path)
 
-        _atomic_write(dest, content)
-        store.upsert_vault_manifest(
-            item.note_path,
-            page_id=item.page_id,
-            owner="tool",
-            generated_sha=sha,
-        )
-        index_note_file(store, vault_dir, item.note_path)
+            for old_path in old_paths:
+                if old_path == item.note_path:
+                    continue
+                old_file = vault_dir / old_path
+                if old_file.is_file():
+                    old_file.unlink()
+                    stats["moves"] += 1
+                store.delete_vault_manifest(old_path)
 
-        for old_path in old_paths:
-            if old_path == item.note_path:
-                continue
-            old_file = vault_dir / old_path
-            if old_file.is_file():
-                old_file.unlink()
-                stats["moves"] += 1
-            store.delete_vault_manifest(old_path)
-
-        stats["writes"] += 1
+            stats["writes"] += 1
+        except OSError:
+            stats["errors"] += 1
 
     return stats
 

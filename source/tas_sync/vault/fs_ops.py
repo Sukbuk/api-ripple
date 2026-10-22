@@ -94,6 +94,8 @@ def trash_path(vault: Path, rel: str) -> tuple[str, str]:
 
 def restore_trash(vault: Path, trash_key: str, original_rel: str) -> str:
     key = safe_vault_relative(trash_key)
+    if not key.startswith(".trash/"):
+        raise VaultFsError("trash_key must be under .trash/")
     orig = safe_vault_relative(original_rel)
     trash_file = resolve_vault_path(vault, key)
     if not trash_file.exists():

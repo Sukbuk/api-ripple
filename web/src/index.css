@@ -20,6 +20,11 @@ body,
   transform: translate3d(0, 0, 0);
 }
 
+/* UX-1: weave-shadcn 1.1.0 dialog overlay stacks above content (hotfix until upstream). */
+[data-slot="dialog-content"] {
+  z-index: 10002;
+}
+
 /* Weave references /fonts/*.woff2 — place Artifakt files in public/fonts (see public/fonts/README.md). */
 @font-face {
   font-family: "Artifakt Element";

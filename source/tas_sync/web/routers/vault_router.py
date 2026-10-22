@@ -20,6 +20,13 @@ from tas_sync.vault.fs_ops import (
     rewrite_wikilinks,
     trash_path,
 )
+from tas_sync.vault.policy import (
+    VaultPolicyError,
+    assert_user_owned_path,
+    normalize_note_text,
+    note_owner,
+    require_markdown_path,
+)
 from tas_sync.vault.regions import generated_char_range, parse_note
 from tas_sync.vault.wikilink_resolve import backlink_source_candidates, resolve_wikilink
 from tas_sync.web.vault_paths import resolve_vault_path, safe_vault_relative
@@ -173,6 +180,7 @@ def api_vault_file(path: str) -> dict[str, Any]:
         "generated": parsed.generated,
         "user_region": parsed.user_region,
         "has_markers": parsed.has_markers,
+        "frontmatter_error": parsed.frontmatter_error,
         "links": links,
         "backlinks": backlinks,
         "backlinks_count": len(backlinks),
@@ -218,16 +226,29 @@ def api_vault_put_file(
     settings = get_settings()
     vault = settings.resolved_vault_dir()
     rel = safe_vault_relative(body.path)
+    try:
+        require_markdown_path(rel)
+    except VaultPolicyError as exc:
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
     target = resolve_vault_path(vault, rel)
     store = Store(settings.db_path())
     manifest = store.get_vault_manifest(rel)
-    owner = manifest["owner"] if manifest else "user"
     etag_header = if_match or body.if_match
+    old_text: str | None = None
+    if target.is_file():
+        try:
+            existing = target.read_bytes()
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail="Could not read file") from exc
+        current_etag = _etag_for_bytes(existing)
+        try:
+            old_text = normalize_note_text(existing.decode("utf-8"))
+        except UnicodeDecodeError as exc:
+            raise HTTPException(status_code=415, detail="File is not valid UTF-8") from exc
+    owner = note_owner(manifest, old_text)
+    content = normalize_note_text(body.content)
 
     if target.is_file():
-        existing = target.read_bytes()
-        current_etag = _etag_for_bytes(existing)
-        old_text = existing.decode("utf-8")
         if etag_header and etag_header != current_etag:
             raise HTTPException(
                 status_code=409,
@@ -239,7 +260,7 @@ def api_vault_put_file(
             )
         if owner == "tool":
             old_parsed = parse_note(old_text)
-            new_parsed = parse_note(body.content)
+            new_parsed = parse_note(content)
             if old_parsed.has_markers:
                 if old_parsed.generated.strip() != new_parsed.generated.strip():
                     raise HTTPException(
@@ -250,7 +271,7 @@ def api_vault_put_file(
         raise HTTPException(status_code=403, detail="Cannot create tool-owned notes via API")
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    encoded = body.content.encode("utf-8")
+    encoded = content.encode("utf-8")
     target.write_bytes(encoded)
     return {"path": rel, "etag": _etag_for_bytes(encoded), "owner": owner}
 
@@ -305,6 +326,11 @@ def api_vault_create_file(body: VaultFileCreate) -> dict[str, Any]:
     settings = get_settings()
     vault = settings.resolved_vault_dir()
     rel = safe_vault_relative(body.path)
+    try:
+        require_markdown_path(rel)
+        assert_user_owned_path(rel, "user", action="create")
+    except VaultPolicyError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     if "/" in rel:
         parent, name = rel.rsplit("/", 1)
     else:
@@ -327,6 +353,21 @@ def api_vault_move_file(body: VaultFileMove) -> dict[str, Any]:
     settings = get_settings()
     vault = settings.resolved_vault_dir()
     store = Store(settings.db_path())
+    from_rel = safe_vault_relative(body.from_path)
+    to_rel = safe_vault_relative(body.to_path)
+    try:
+        require_markdown_path(from_rel)
+        require_markdown_path(to_rel)
+        manifest = store.get_vault_manifest(from_rel)
+        src_text = None
+        src_path = resolve_vault_path(vault, from_rel)
+        if src_path.is_file():
+            src_text = normalize_note_text(src_path.read_text(encoding="utf-8"))
+        owner = note_owner(manifest, src_text)
+        assert_user_owned_path(from_rel, owner, action="move")
+        assert_user_owned_path(to_rel, "user", action="create")
+    except VaultPolicyError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     try:
         new_rel = move_path(vault, body.from_path, body.to_path)
     except VaultFsError as exc:
@@ -359,6 +400,17 @@ def api_vault_delete_file(
     target = resolve_vault_path(vault, rel)
     if not target.is_file():
         raise HTTPException(status_code=404, detail="File not found")
+    store = Store(settings.db_path())
+    manifest = store.get_vault_manifest(rel)
+    try:
+        old_text = normalize_note_text(target.read_text(encoding="utf-8"))
+    except UnicodeDecodeError as exc:
+        raise HTTPException(status_code=415, detail="File is not valid UTF-8") from exc
+    owner = note_owner(manifest, old_text)
+    try:
+        assert_user_owned_path(rel, owner, action="delete")
+    except VaultPolicyError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     if if_match:
         current = _etag_for_bytes(target.read_bytes())
         if if_match != current:
@@ -367,7 +419,6 @@ def api_vault_delete_file(
         trash_key, original = trash_path(vault, rel)
     except VaultFsError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    store = Store(settings.db_path())
     store.delete_vault_manifest(rel)
     store.delete_note_index(rel)
     return {"trash_key": trash_key, "original_path": original}
@@ -389,6 +440,10 @@ def api_vault_delete_folder(path: str, recursive: bool = False) -> dict[str, Any
     settings = get_settings()
     vault = settings.resolved_vault_dir()
     rel = safe_vault_relative(path)
+    try:
+        assert_user_owned_path(rel, "user", action="folder")
+    except VaultPolicyError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     target = resolve_vault_path(vault, rel)
     if not target.is_dir():
         raise HTTPException(status_code=404, detail="Folder not found")

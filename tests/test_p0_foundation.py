@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 from fastapi.testclient import TestClient
 
@@ -106,8 +107,5 @@ def test_cypher_rejects_obvious_writes(monkeypatch) -> None:
             return None
 
     monkeypatch.setattr(neo4j_store, "_driver", lambda _s: _Driver())
-    try:
+    with pytest.raises(ValueError, match="not allowed"):
         neo4j_store.run_cypher_read("CREATE (n:Test) RETURN n")
-        assert False, "expected error"
-    except RuntimeError:
-        pass

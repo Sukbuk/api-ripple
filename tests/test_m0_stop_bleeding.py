@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+
+from tas_sync.config import clear_settings_cache, get_settings
+from tas_sync.graph import neo4j_store
+from tas_sync.path_safety import PATH_MARKER
+from tas_sync.pipeline.sync_service import _vault_archive_allowed
+from tas_sync.sources.scope import SourceScope
+from tas_sync.store.db import Store
+from tas_sync.web.app import app
+
+
+def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    data = tmp_path / "data"
+    vault = data / "vault"
+    cfg = tmp_path / "config"
+    for p in (data, vault, cfg):
+        p.mkdir(parents=True)
+    (vault / PATH_MARKER).write_text("test", encoding="utf-8")
+    (cfg / "settings.yaml").write_text("vault_dir: {}\n".format(vault.as_posix()), encoding="utf-8")
+    (cfg / "sources.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "toc_base_url": "https://example.com",
+                "page_base_url": "https://example.com",
+                "portal_base_url": "https://example.com",
+                "sources": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
+    monkeypatch.setenv("TAS_DATA_DIR", str(data))
+    monkeypatch.setenv("TAS_VAULT_DIR", str(vault))
+    monkeypatch.setenv("TAS_DISABLE_API_AUTH", "1")
+    monkeypatch.setenv("TAS_TEST_ALLOW_HOSTS", "testserver")
+    clear_settings_cache()
+    Store(get_settings().db_path()).init_schema()
+    return TestClient(app)
+
+
+def test_api_rejects_foreign_host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _client(tmp_path, monkeypatch)
+    r = client.get("/api/config", headers={"Host": "evil.example"})
+    assert r.status_code == 403
+
+
+def test_api_rejects_foreign_origin_on_put(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _client(tmp_path, monkeypatch)
+    r = client.put(
+        "/api/config",
+        json={"max_concurrency": 4},
+        headers={"Origin": "http://evil.example"},
+    )
+    assert r.status_code == 403
+
+
+def test_config_rejects_restart_only_fields(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _client(tmp_path, monkeypatch)
+    r = client.put("/api/config", json={"ui_bind_host": "0.0.0.0"})
+    assert r.status_code == 403
+
+
+def test_vault_put_rejects_non_markdown(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _client(tmp_path, monkeypatch)
+    settings = get_settings()
+    plugin = settings.resolved_vault_dir() / ".obsidian" / "plugins" / "x"
+    plugin.mkdir(parents=True)
+    r = client.put(
+        "/api/vault/file",
+        json={"path": ".obsidian/plugins/x/main.js", "content": "alert(1)"},
+    )
+    assert r.status_code in (400, 415)
+
+
+def test_restore_trash_requires_dot_trash_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _client(tmp_path, monkeypatch)
+    r = client.post(
+        "/api/vault/trash/restore",
+        json={"trash_key": "_Dashboards", "original_path": "Moved/_Dashboards"},
+    )
+    assert r.status_code == 400
+
+
+def test_scoped_sync_without_sources_never_archives() -> None:
+    scope = SourceScope(mode="pages", page_url_paths=["acc/reference/http/foo"])
+    assert _vault_archive_allowed(
+        discovery_failures=False,
+        pages_failed=0,
+        source_filter=None,
+        sync_scope=scope,
+    ) is False
+
+
+def test_cypher_deny_list_blocks_load_csv() -> None:
+    with pytest.raises(ValueError, match="not allowed"):
+        neo4j_store.run_cypher_read("LOAD CSV FROM 'file:///etc/passwd' AS row RETURN row")
+
+
+def test_bad_yaml_frontmatter_does_not_raise(tmp_path: Path) -> None:
+    from tas_sync.store.db import Store
+    from tas_sync.vault.regions import merge_with_existing, parse_note
+    from tas_sync.vault.writer import VaultAction, apply_plan, build_plan
+
+    bad = "---\nmy_alias: [oops\n---\n\n# Body\n"
+    parsed = parse_note(bad)
+    assert parsed.frontmatter_error is not None
+
+    store = Store(tmp_path / "state.db")
+    store.init_schema()
+    vault = tmp_path / "vault"
+    staging = tmp_path / "staging"
+    vault.mkdir()
+    staging.mkdir()
+    good_rel = "APS/Test/Good.md"
+    (vault / "APS" / "Test").mkdir(parents=True)
+    (vault / good_rel).write_text(bad, encoding="utf-8")
+    store.upsert_vault_manifest(good_rel, page_id="t:good", owner="tool", generated_sha="deadbeef")
+    (staging / "APS" / "Test").mkdir(parents=True)
+    fm = {"page_id": "t:good", "aps_api": "Test"}
+    good_staging, _, _ = merge_with_existing(None, fm, "# Good\n\nsynced")
+    (staging / good_rel).write_text(good_staging, encoding="utf-8")
+
+    plan = build_plan(
+        staging,
+        vault,
+        store,
+        seen_page_ids={"t:good"},
+        discovery_complete=False,
+        scope_source_ids=None,
+        aps_subdirs=None,
+    )
+    assert any(i.action == VaultAction.WRITE for i in plan.items)
+    stats = apply_plan(plan, staging, vault, store)
+    assert stats["writes"] >= 1
+    assert "synced" in (vault / good_rel).read_text(encoding="utf-8")
+
+
+def test_get_file_returns_frontmatter_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _client(tmp_path, monkeypatch)
+    vault = get_settings().resolved_vault_dir()
+    rel = "Notes/broken.md"
+    path = vault / rel
+    path.parent.mkdir(parents=True)
+    path.write_text("---\nkey: [unclosed\n---\n\n# x\n", encoding="utf-8")
+    r = client.get(f"/api/vault/file?path={rel}")
+    assert r.status_code == 200
+    assert r.json().get("frontmatter_error")

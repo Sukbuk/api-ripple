@@ -73,6 +73,17 @@ export default function CmMarkdownEditor({
 }: CmMarkdownEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const onChangeRef = useRef(onChange);
+  const programmaticRef = useRef(false);
+  const rangesRef = useRef(readOnlyRanges);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    rangesRef.current = readOnlyRanges;
+  }, [readOnlyRanges]);
 
   useEffect(() => {
     if (!hostRef.current) return;
@@ -84,13 +95,14 @@ export default function CmMarkdownEditor({
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
       EditorView.lineWrapping,
       EditorView.updateListener.of((update) => {
-        if (update.docChanged) onChange(update.state.doc.toString());
+        if (update.docChanged && !programmaticRef.current) {
+          onChangeRef.current(update.state.doc.toString());
+        }
       }),
       EditorState.readOnly.of(readOnly),
+      protectedRangesExtension(rangesRef.current),
+      protectedHighlight(rangesRef.current),
     ];
-    if (readOnlyRanges.length > 0) {
-      extensions.push(protectedRangesExtension(readOnlyRanges), protectedHighlight(readOnlyRanges));
-    }
     const state = EditorState.create({ doc: value, extensions });
     const view = new EditorView({ state, parent: hostRef.current });
     viewRef.current = view;
@@ -105,9 +117,11 @@ export default function CmMarkdownEditor({
     if (!view) return;
     const current = view.state.doc.toString();
     if (current !== value) {
+      programmaticRef.current = true;
       view.dispatch({
         changes: { from: 0, to: current.length, insert: value },
       });
+      programmaticRef.current = false;
     }
   }, [value]);
 

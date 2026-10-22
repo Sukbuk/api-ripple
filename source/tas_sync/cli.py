@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from typing import Optional
 
 import typer
@@ -101,8 +102,17 @@ def migrate_v2_cmd(
 @app.command("reparse")
 def reparse_cmd(
     limit: Optional[int] = typer.Option(None, help="Limit pages for testing"),
+    force: bool = typer.Option(
+        False,
+        "--force",
+        help="Bypass M0 safety guard (not recommended)",
+    ),
 ) -> None:
     """Re-parse archived raw HTML into snapshots (offline)."""
+    if not force:
+        from tas_sync.maintenance_guard import block_until_m2_repair
+
+        block_until_m2_repair()
     raise typer.Exit(reparse_all(limit=limit))
 
 
@@ -153,6 +163,19 @@ def serve_cmd(
 
     settings = get_settings()
     bind = host if host is not None else settings.ui_bind_host
+    from tas_sync.web.security import auth_disabled, is_loopback_bind
+
+    if not is_loopback_bind(bind) and auth_disabled():
+        console.print(
+            "[red]Refusing to bind to a non-loopback address without API auth.[/red] "
+            "Set TAS_API_TOKEN or bind to 127.0.0.1."
+        )
+        raise typer.Exit(1)
+    if not is_loopback_bind(bind) and not os.environ.get("TAS_API_TOKEN", "").strip():
+        console.print(
+            "[red]Non-loopback bind requires TAS_API_TOKEN[/red] (or pass --host 127.0.0.1)."
+        )
+        raise typer.Exit(1)
     static_index = Path(__file__).resolve().parent / "web" / "static" / "index.html"
     if not static_index.is_file():
         console.print(

@@ -6,7 +6,7 @@ import {
   Typography,
 } from "@adsk/weave-shadcn";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import { ApiError, api, postEmpty, putJson } from "@/api/client";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
@@ -44,17 +44,20 @@ export default function SettingsPage() {
   const [neoTest, setNeoTest] = useState<string | null>(null);
   const [section, setSection] = useState(() => window.location.hash.replace("#", "") || "general");
 
-  const serverBaseline = {
-    max_concurrency: Number(data?.settings?.max_concurrency ?? 8),
-    requests_per_second: Number(data?.settings?.requests_per_second ?? 4),
-    sdk_member_limit: Number(data?.settings?.sdk_member_limit ?? 500),
-    vault_dir: String(data?.settings?.vault_dir ?? ""),
-    neo4j_uri: String(data?.settings?.neo4j_uri ?? ""),
-    neo4j_user: String(data?.settings?.neo4j_user ?? ""),
-    neo4j_database: String(data?.settings?.neo4j_database ?? ""),
-    feature_graph: Boolean(data?.settings?.feature_graph ?? true),
-    feature_neo4j: Boolean(data?.settings?.feature_neo4j ?? false),
-  };
+  const serverBaseline = useMemo(
+    () => ({
+      max_concurrency: Number(data?.settings?.max_concurrency ?? 8),
+      requests_per_second: Number(data?.settings?.requests_per_second ?? 4),
+      sdk_member_limit: Number(data?.settings?.sdk_member_limit ?? 500),
+      vault_dir: String(data?.settings?.vault_dir ?? ""),
+      neo4j_uri: String(data?.settings?.neo4j_uri ?? ""),
+      neo4j_user: String(data?.settings?.neo4j_user ?? ""),
+      neo4j_database: String(data?.settings?.neo4j_database ?? ""),
+      feature_graph: Boolean(data?.settings?.feature_graph ?? true),
+      feature_neo4j: Boolean(data?.settings?.feature_neo4j ?? false),
+    }),
+    [data?.settings],
+  );
   const { dirty, markSaved, resetToBaseline } = useDirtyGuard(serverBaseline, form);
 
   useEffect(() => {
