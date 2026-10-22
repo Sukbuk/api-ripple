@@ -26,6 +26,7 @@ Provides-Extra: dev
 Requires-Dist: pytest>=8.2; extra == "dev"
 Requires-Dist: pytest-asyncio>=0.23; extra == "dev"
 Requires-Dist: ruff>=0.8; extra == "dev"
+Requires-Dist: schemathesis>=3.30; extra == "dev"
 Requires-Dist: watchfiles>=0.21; extra == "dev"
 Provides-Extra: watch
 Requires-Dist: watchfiles>=0.21; extra == "watch"

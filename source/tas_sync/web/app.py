@@ -25,6 +25,7 @@ from tas_sync.web.routers.targets_router import router as targets_router
 from tas_sync.web.routers.system_router import mount_spa, router as system_router
 from tas_sync.web.scheduler import init_scheduler
 from tas_sync.web.security import LocalApiGuardMiddleware, api_token, auth_disabled
+from tas_sync.web.api_v1 import ApiV1MirrorMiddleware, attach_openapi_v1_aliases
 from tas_sync.web.security_headers import SecurityHeadersMiddleware
 
 
@@ -42,10 +43,18 @@ async def _lifespan(app: FastAPI):
     mount_spa(app)
     if not auth_disabled():
         print(f"tas-sync API token (use X-TAS-API-Token header): {api_token()}")
-    yield
+    try:
+        yield
+    finally:
+        import os
+
+        from tas_sync.sync_lock import release_sync_lock
+
+        release_sync_lock(store, os.getpid())
 
 
-app = FastAPI(title="tas-sync dashboard", lifespan=_lifespan)
+app = FastAPI(title="tas-sync dashboard", lifespan=_lifespan, version="1.0.0")
+attach_openapi_v1_aliases(app)
 
 
 def _problem_response(
@@ -67,6 +76,22 @@ def _problem_response(
 
 @app.exception_handler(StarletteHTTPException)
 async def http_problem_handler(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    if isinstance(exc.detail, dict):
+        title = str(exc.detail.get("error") or exc.detail.get("title") or "HTTP error")
+        body: dict[str, object] = {
+            "type": "about:blank",
+            "title": title,
+            "status": exc.status_code,
+            "detail": exc.detail,
+        }
+        for key, value in exc.detail.items():
+            if key not in body:
+                body[key] = value
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=body,
+            media_type="application/problem+json",
+        )
     detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
     return _problem_response(exc.status_code, title=detail, detail=detail)
 
@@ -90,6 +115,7 @@ def root_readyz() -> dict[str, object]:
 
 
 _settings = get_settings()
+app.add_middleware(ApiV1MirrorMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(LocalApiGuardMiddleware, bind_host=_settings.ui_bind_host, port=8765)
 

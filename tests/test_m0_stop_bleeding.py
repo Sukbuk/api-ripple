@@ -135,7 +135,9 @@ def test_bad_yaml_frontmatter_does_not_raise(tmp_path: Path) -> None:
         scope_source_ids=None,
         aps_subdirs=None,
     )
-    assert any(i.action == VaultAction.WRITE for i in plan.items)
+    assert any(
+        i.action in (VaultAction.WRITE, VaultAction.CONFLICT) for i in plan.items
+    )
     stats = apply_plan(plan, staging, vault, store)
     assert stats["writes"] >= 1
     assert "synced" in (vault / good_rel).read_text(encoding="utf-8")

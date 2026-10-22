@@ -323,14 +323,17 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
   - [x] Scheduler `last_fired_at` persisted on fire (`scheduler.py`)
   - [x] Honest `sync_health` in `/api/system/health` + Overview badge (`health/sync_health.py`)
   - [x] `config/settings.example.yaml`
-  - [ ] Full `/api/v1` + schemathesis; structured logging file; graceful shutdown; SSE ring fixes; axe/strict e2e
+  - [x] `/api/v1` mirror middleware + OpenAPI aliases (`api_v1.py`); contract tests (`test_openapi_v1.py`, optional `test_schemathesis_smoke.py`)
+  - [x] Graceful shutdown releases sync lock (`app` lifespan)
+  - [ ] Schemathesis in CI (needs dev dep); structured logging file; SSE ring fixes; axe/strict e2e
 - [ ] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
   - [x] Order-independent `assign_page_ids` (sorted discovery)
   - [x] Diff base from `page_versions`/`documents` when present (`document_base.py`, `process_page`)
   - [x] Fixed `reparse` (preserve `page_id`, per-page errors, lock, `finish_run`, dry-run) — M0 guard removed
   - [x] `tas-sync migrate v3` dry-run scan + `--apply` backup/reparse (`migrate/v3.py`)
   - [x] Legacy APS note adoption heuristic in vault writer (`_should_skip_existing_path`)
-  - [ ] Full migrate v3 adopt/sync/reindex; renderer fidelity; MOC/digest fixes; compaction; real-data rehearsal metrics
+  - [x] `migrate v3 --apply --sync --reindex` + before/after metrics (`migrate/verify.py`, `vault reindex`)
+  - [ ] Renderer fidelity; MOC/digest fixes; compaction; real-data rehearsal on owner copy (attach metrics to PR)
 - [ ] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
 - [ ] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
 - [ ] M5 Release 1.0 (wheel with UI, `init`, OS schedule, backup/restore, Docker topology, security remainder, release engineering, docs IA)
@@ -338,7 +341,7 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
 
 ### M1/M2 review (2026-10-22, in progress)
 
-M1 slice: multi-OS/Python CI, health/readiness, problem+json errors, lease heartbeats, migration backups, scheduler `last_fired_at`, honest sync health KPI. M2 slice: identity/diff cut-over helpers, fixed reparse, `migrate v3` orchestration, vault legacy adoption. Tests: `tests/test_m1_m2_core.py`. Remaining: OpenAPI v1/schemathesis, full repair pipeline on real data, renderer/MOC/compaction work.
+M1 slice: multi-OS/Python CI, health/readiness, problem+json (dict `detail` preserved for job errors), lease heartbeats, migration backups, scheduler `last_fired_at`, honest sync health KPI, `/api/v1` mirror + OpenAPI aliases. M2 slice: identity/diff cut-over helpers, fixed reparse, `migrate v3` + verify metrics, vault legacy adoption. Tests: `test_m1_m2_core.py`, `test_openapi_v1.py`, `test_migrate_v3_verify.py`. Remaining: schemathesis in CI, logging/SSE/axe e2e, renderer/MOC/compaction, real-data rehearsal metrics.
 
 ### M0 review (2026-10-22)
 

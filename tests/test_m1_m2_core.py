@@ -68,10 +68,26 @@ def test_sync_health_degraded_on_failed_run(tmp_path: Path) -> None:
 
 
 def test_healthz_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import yaml
+
     data = tmp_path / "data"
+    cfg = tmp_path / "config"
     data.mkdir()
+    cfg.mkdir()
+    (cfg / "sources.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "toc_base_url": "https://example.com",
+                "page_base_url": "https://example.com",
+                "portal_base_url": "https://example.com",
+                "sources": [],
+            }
+        ),
+        encoding="utf-8",
+    )
     db = data / "state.db"
     Store(db).init_schema()
+    monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
     monkeypatch.setenv("TAS_DATA_DIR", str(data))
     monkeypatch.setenv("TAS_TEST_ALLOW_HOSTS", "testserver")
     monkeypatch.setenv("TAS_DISABLE_API_AUTH", "1")

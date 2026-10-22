@@ -72,3 +72,5 @@ Analyze the files, functionality, UI/UX, and intent of this project. Create a co
 analyze the v3 plans, and start implementation
 
 M1 and M2
+
+yes continue (OpenAPI `/api/v1`, schemathesis smoke, migrate v3 sync/reindex/verify, test fixes)

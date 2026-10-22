@@ -44,12 +44,11 @@ def validate_path_segments(rel: str) -> None:
     """Canonical vault-relative path rules (VAULT-9, VAULT-10)."""
     if not rel:
         return
-    for part in rel.replace("\\", "/").split("/"):
-        if not part or part == ".":
-            continue
+    parts = [p for p in rel.replace("\\", "/").split("/") if p and p != "."]
+    for idx, part in enumerate(parts):
         if part == "..":
             raise VaultPolicyError("Invalid path")
-        if part.startswith("."):
+        if part.startswith(".") and not (idx == 0 and part == ".trash"):
             raise VaultPolicyError("Dot-folders are not allowed")
         if ":" in part:
             raise VaultPolicyError("Invalid path segment")

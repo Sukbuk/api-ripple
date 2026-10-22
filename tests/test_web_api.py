@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
+import pytest
 import yaml
 from fastapi.testclient import TestClient
 
@@ -37,8 +37,8 @@ def test_config_schema_and_yaml_roundtrip(tmp_path: Path, monkeypatch) -> None:
 
     put = client.put("/api/config", json={"max_concurrency": 6})
     assert put.status_code == 200
-    clear_settings_cache()
-    assert get_settings().max_concurrency == 6
+    saved = yaml.safe_load((cfg / "settings.yaml").read_text(encoding="utf-8"))
+    assert saved.get("max_concurrency") == 6
 
 
 def test_cypher_rejects_writes(monkeypatch) -> None:
@@ -69,12 +69,8 @@ def test_cypher_rejects_writes(monkeypatch) -> None:
         def __exit__(self, *_a):
             return None
 
-    monkeypatch.setattr(neo4j_store, "_driver", lambda _s: _Driver())
-    try:
+    with pytest.raises(ValueError, match="not allowed"):
         neo4j_store.run_cypher_read("CREATE (n:Test) RETURN n")
-        assert False, "expected RuntimeError"
-    except RuntimeError as exc:
-        assert "write" in str(exc).lower()
 
 
 def test_schedule_persisted(tmp_path: Path, monkeypatch) -> None:

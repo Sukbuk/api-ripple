@@ -111,12 +111,35 @@ def reparse_cmd(
 @migrate_app.command("v3")
 def migrate_v3_cmd(
     apply: bool = typer.Option(False, "--apply", help="Backup DB/vault and run reparse"),
+    sync: bool = typer.Option(False, "--sync", help="After reparse, run full sync (vault adopt)"),
+    reindex: bool = typer.Option(False, "--reindex", help="After sync, rebuild note index + FTS"),
     reparse_limit: Optional[int] = typer.Option(None, help="Limit reparse pages when applying"),
 ) -> None:
-    """M2 repair: scan vault, then optionally backup + fixed reparse."""
+    """M2 repair: scan → backup → reparse → optional sync → reindex → verify."""
     from tas_sync.migrate.v3 import run_migration_v3
 
-    raise typer.Exit(run_migration_v3(dry_run=not apply, reparse_limit=reparse_limit))
+    raise typer.Exit(
+        run_migration_v3(
+            dry_run=not apply,
+            reparse_limit=reparse_limit,
+            run_sync_after=sync,
+            reindex=reindex,
+        )
+    )
+
+
+@vault_app.command("reindex")
+def vault_reindex_cmd() -> None:
+    """Rebuild note_index, links, and FTS from vault markdown files."""
+    from tas_sync.store.db import Store
+    from tas_sync.vault.indexer import reindex_vault_all
+
+    settings = get_settings()
+    store = Store(settings.db_path())
+    store.init_schema()
+    n = reindex_vault_all(store, settings.resolved_vault_dir())
+    console.print(f"Reindexed {n} notes.")
+    raise typer.Exit(0)
 
 
 @graph_app.command("rebuild")
