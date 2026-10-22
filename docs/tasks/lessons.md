@@ -1,5 +1,19 @@
 # Lessons
 
+## 2026-10-22 — "Done" boxes ticked without proof, again (v3 audit)
+- **Pattern:** twelve v2 items were ticked done, but the code or data showed otherwise: generated client, CI, untracked bundle, core-without-graph, note index, axe gate, Changes pagination, and others (`docs/plan/v3/20-assessment.md` §4). CI only triggered on `main`, so nothing ever ran. The e2e suite passed while every dialog rejected mouse clicks.
+- **Rule:** tick a box only with a link to a CI run where that item's Verify check passed. A checkbox without a link stays open.
+- **Rule:** before trusting a gate, prove it can fail. Break the thing deliberately once (e.g. a console error, an axe violation, a dialog click) and confirm CI goes red.
+- **Rule:** e2e drives UI with the **mouse** as well as the keyboard; keyboard-only tests hid an overlay stacking bug.
+
+## 2026-10-22 — Recovery tools must be rehearsed on a copy first
+- **Pattern:** `reparse`, the documented fix for empty notes, forked 560 page identities, recorded 56k noise changes and left its run `running` when tried on a sandbox copy of the real DB (PIPE-1).
+- **Rule:** any bulk data operation (reparse, migrate, adopt, reindex) needs a `--dry-run` with counts, an automatic backup, and a rehearsal on a copy of real data, with before/after counts recorded in the PR, before it touches the owner's data.
+
+## 2026-10-22 — Tests and audits must not be able to reach real data
+- **Pattern:** tests load the repo `.env` and `config/settings.yaml` (whose `vault_dir` points at the real vault), conftest disables path checks, routers keep their own imported `get_settings`, and Playwright defaults to the live `:8765` server. A sandboxed audit probe resolved a DELETE to the real vault path; it returned 404 and nothing changed.
+- **Rule:** one autouse workspace fixture sets every path, disables dotenv, and clears every settings cache. Routers get settings via DI. e2e starts its own seeded server and refuses `:8765`.
+
 ## 2026-10-19 — Unanchored `vault/` in .gitignore hid frontend Vault feature
 - **Pattern:** `.gitignore` contained unanchored `vault/`, which matched `web/src/features/vault/`; the entire Vault workspace shipped only on local disks and never entered git despite a "V0–V1 implemented" commit.
 - **Rule:** Ignore the data vault with anchored `/vault/` only; never use bare `vault/` in repo-root ignore files. After ignore changes, `git check-ignore -v` on critical source paths before marking UI phases done.

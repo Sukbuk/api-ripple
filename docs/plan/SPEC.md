@@ -41,6 +41,10 @@ Environment prefix: `TAS_` (see `source/tas_sync/config.py`).
 
 Authoritative v2 architecture and roadmap: `docs/plan/v2/` (supersedes `docs/plan/00–03` for IA, vault contract, and packaging). Legacy P0–P5 notes remain for history.
 
+## v3 plan (proposed, 2026-10-22)
+
+Evidence-based production-readiness plan: `docs/plan/v3/` (assessment, 152 findings, agnostic source/output architecture, UX v3, agents and AI, production readiness, roadmap M0–M9). Note that parts of this SPEC are inaccurate today (for example, the API token is *not* enforced on loopback by default; see `docs/plan/v3/findings/platform.md`). They will be corrected when v3 M1/M5 land.
+
 ## Deployment
 
 Docker image with `supercronic` runs `tas-sync run` weekly (see `docker/`).

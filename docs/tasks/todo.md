@@ -288,3 +288,27 @@ Plan: `docs/plan/v2/17-ui-polish-plan.md`
 
 ### Review (plan stage)
 Audit found the core product broken despite P0–P5 "done": ~70% empty notes after repeat runs, scoped sync wipes other APIs, change history deleted each run, every UI route crashes (React #185), Neo4j driver closed after first call. Root process cause: no end-to-end vault test and no route-render test. v2 makes the vault contract + golden tests the first deliverable (R0/R1).
+
+## v3 plan — production readiness, agnostic core, agents (2026-10-21/22)
+
+Plan docs: `docs/plan/v3/` (README index · 20 assessment · findings/ · 21 architecture · 22 UX · 23 agents & AI · 24 production readiness · 25 roadmap).
+Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 agnostic = pluggable sources + outputs · D-3 AI opt-in, any provider, off by default.
+
+- [x] Ten parallel audits on sandbox copies of real data (pipeline, vault, platform, frontend, live journeys, visual/a11y, graph, quality-ops, security, research)
+- [x] Curated findings with IDs/evidence/fix/verify: 152 findings (12 Critical, 55 High) + 20 ideas — 3 areas partial (usage limit), completed from saved probe outputs
+- [x] Architecture (SourceAdapter/Sink, data-model completion, relations, invariants), UX spec, agents & AI, production readiness, roadmap M0–M9 with full traceability
+- [ ] **Owner review of the v3 plan** and answers to roadmap §6 open questions (Q1–Q5) — required before implementation
+- [ ] M0 Stop the bleeding (security guard always-on, restart-only dangerous settings, scoped-archive guard, vault write policy, editor integrity FE-1/FE-2, dialog z-index hotfix UX-1, test sandboxing, reparse guard)
+- [ ] M1 Truth & gates (CI required on Windows+Ubuntu, typed contract + codegen, typed outcomes, logging, scheduler catch-up, lease lock, transactional migrations, honest health, strict e2e + axe)
+- [ ] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
+- [ ] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
+- [ ] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
+- [ ] M5 Release 1.0 (wheel with UI, `init`, OS schedule, backup/restore, Docker topology, security remainder, release engineering, docs IA)
+- [ ] M6 Alerts & tracking · M7 Agents/search/relationships · M8 OpenAPI source & drift · M9 More sources & outputs
+
+### Review (plan stage, 2026-10-22)
+- Real vault never received v2 output (VAULT-1); ~70% empty bodies (VAULT-3/PIPE-2); the documented `reparse` fix corrupts identity and floods changes (PIPE-1).
+- Default loopback mode skips Host/Origin checks → any web page can drive the API (SEC-1/PLAT-3); `--host 0.0.0.0` exposes it unauthenticated (PLAT-1).
+- Mouse clicks can't reach any weave dialog (overlay z-index above content, UX-1); editor tab switch can overwrite the wrong note (FE-1).
+- CI never ran on v2 work and is red (OPS-2); tests and e2e can touch the developer's real vault (OPS-3, FE-9, VAULT-25); the existing e2e suite passed despite UX-1/UX-5.
+- Twelve v2 items ticked done that aren't (20-assessment §4) → new rule: tick only with a CI link.

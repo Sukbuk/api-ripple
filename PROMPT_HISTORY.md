@@ -66,3 +66,5 @@ make a visual studio build and debug profile
 now create a vs solution file
 
 finetune the graph explorer interface (horizontal toolbar, taller canvas, readable node labels, scroll zoom, scrollable filters tree, staggered tree indent, vault tree improvements, on-demand graph viewer reconfiguration: panel toggles, focus mode, view settings).
+
+Analyze the files, functionality, UI/UX, and intent of this project. Create a comprehensive plan for fixes, improvements, and enhancements. This tool should be production ready. easy to use, and fully featured. Be inovative and agnostic. Think critically and ask clarifying questions if needed. Do your best. Create plans in @docs/plan/
