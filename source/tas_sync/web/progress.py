@@ -5,7 +5,10 @@ import threading
 import time
 from typing import Any
 
+import os
+
 from tas_sync.store.db import Store, utc_now_iso
+from tas_sync.sync_lock import refresh_sync_lock_heartbeat
 from tas_sync.web.event_bus import EventBus, JobEvent
 
 
@@ -88,6 +91,7 @@ class ProgressReporter:
         self.check_cancel()
 
     def advance(self, n: int = 1, message: str | None = None) -> None:
+        refresh_sync_lock_heartbeat(self.store, os.getpid())
         with self._lock:
             self._done += n
             if message:

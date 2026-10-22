@@ -92,10 +92,16 @@ def _should_skip_existing_path(
         return False
     if manifest_row and manifest_row.get("owner") == "tool":
         return False
-    existing_pid = parse_note(existing_text).frontmatter.get("page_id")
+    parsed = parse_note(existing_text)
+    existing_pid = parsed.frontmatter.get("page_id")
     if not staging_page_id:
         return True
     if not existing_pid:
+        fm = parsed.frontmatter
+        if fm.get("cdn_source") or fm.get("portal_url") or fm.get("aps_api"):
+            return False
+        if staging_page_id:
+            return False
         return True
     return str(existing_pid) != staging_page_id
 

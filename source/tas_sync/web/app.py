@@ -4,8 +4,10 @@ import asyncio
 import json
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, StreamingResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from tas_sync.config import get_settings
 from tas_sync.plugins.graph import register_graph_plugin
@@ -44,6 +46,48 @@ async def _lifespan(app: FastAPI):
 
 
 app = FastAPI(title="tas-sync dashboard", lifespan=_lifespan)
+
+
+def _problem_response(
+    status: int,
+    *,
+    title: str,
+    detail: str | None = None,
+    type_uri: str = "about:blank",
+) -> JSONResponse:
+    body: dict[str, object] = {
+        "type": type_uri,
+        "title": title,
+        "status": status,
+    }
+    if detail:
+        body["detail"] = detail
+    return JSONResponse(status_code=status, content=body, media_type="application/problem+json")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_problem_handler(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
+    return _problem_response(exc.status_code, title=detail, detail=detail)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_problem_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    return _problem_response(422, title="Validation error", detail=str(exc.errors()))
+
+
+@app.get("/healthz", include_in_schema=False)
+def root_healthz() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/readyz", include_in_schema=False)
+def root_readyz() -> dict[str, object]:
+    settings = get_settings()
+    if not settings.db_path().is_file():
+        return _problem_response(503, title="not ready", detail="database missing")
+    return {"status": "ready"}
+
 
 _settings = get_settings()
 app.add_middleware(SecurityHeadersMiddleware)

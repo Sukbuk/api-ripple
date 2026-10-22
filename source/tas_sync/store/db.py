@@ -201,6 +201,7 @@ class Store:
     def init_schema(self) -> None:
         with self.connect() as conn:
             conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
             conn.executescript(SCHEMA)
             self._migrate_schema(conn)
             from tas_sync.store.migrate_runner import apply_sql_migrations
@@ -1504,6 +1505,16 @@ class Store:
 
             conn.execute("UPDATE pages SET page_id = ? WHERE page_key = ?", (page_id, page_key))
             return version_id
+
+    def get_document_model_json(self, content_hash: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT model_json FROM documents WHERE content_hash = ?",
+                (content_hash,),
+            ).fetchone()
+        if not row or not row["model_json"]:
+            return None
+        return json.loads(row["model_json"])
 
     def get_page_version(self, page_id: str, version_no: int | None = None) -> dict[str, Any] | None:
         with self.connect() as conn:

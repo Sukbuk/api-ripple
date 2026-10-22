@@ -70,3 +70,5 @@ finetune the graph explorer interface (horizontal toolbar, taller canvas, readab
 Analyze the files, functionality, UI/UX, and intent of this project. Create a comprehensive plan for fixes, improvements, and enhancements. This tool should be production ready. easy to use, and fully featured. Be inovative and agnostic. Think critically and ask clarifying questions if needed. Do your best. Create plans in @docs/plan/
 
 analyze the v3 plans, and start implementation
+
+M1 and M2

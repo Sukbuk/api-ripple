@@ -26,10 +26,11 @@ def compute_page_id(page: DiscoveredPage, *, disambiguator: int | None = None) -
 
 
 def assign_page_ids(pages: list[DiscoveredPage]) -> dict[str, str]:
-    """Return map cdn_source → page_id; suffix duplicates with @N."""
+    """Return map cdn_source → page_id; suffix duplicates with @N (order-independent)."""
     seen: dict[str, int] = {}
     out: dict[str, str] = {}
-    for page in pages:
+    ordered = sorted(pages, key=lambda p: (p.source_id, p.cdn_source, p.url_path))
+    for page in ordered:
         base = compute_page_id(page)
         count = seen.get(base, 0)
         pid = compute_page_id(page, disambiguator=count if count else None)

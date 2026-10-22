@@ -128,14 +128,27 @@ export default function OverviewPage() {
   const running =
     active && (active.status === "running" || active.status === "queued");
 
+  const syncHealth = health?.sync_health as { state?: string; label?: string } | undefined;
+
   const healthLabel = useMemo(() => {
+    if (syncHealth?.label) {
+      const variant =
+        syncHealth.state === "healthy"
+          ? "success"
+          : syncHealth.state === "running"
+            ? "info"
+            : syncHealth.state === "never_synced"
+              ? "inactive"
+              : "warning";
+      return { text: syncHealth.label, variant: variant as "success" | "info" | "inactive" | "warning" };
+    }
     if (running) return { text: "Sync in progress", variant: "info" as const };
     if (lastRun?.status === "failed" || lastRun?.status === "partial") {
       return { text: "Needs attention", variant: "warning" as const };
     }
     if (hasCompletedSync) return { text: "Healthy", variant: "success" as const };
     return { text: "Not synced yet", variant: "inactive" as const };
-  }, [running, lastRun, hasCompletedSync]);
+  }, [running, lastRun, hasCompletedSync, syncHealth]);
 
   const successRatio =
     lastSuccess && lastSuccess.pages_total

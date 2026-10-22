@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -10,11 +11,13 @@ from rich.progress import Progress
 from tas_sync.config import Settings, get_settings
 from tas_sync.diff.engine import diff_documents
 from tas_sync.discovery.toc import DiscoveredPage
-from tas_sync.identity.page_id import assign_page_ids, compute_page_id
+from tas_sync.identity.page_id import compute_page_id
 from tas_sync.parse.html_parser import parse_html_page
+from tas_sync.pipeline.document_base import previous_document_snapshot
 from tas_sync.pipeline.page import render_page_markdown_for_store
 from tas_sync.pipeline.version import persist_page_version
 from tas_sync.store.db import Store, content_hash_bytes, page_key
+from tas_sync.sync_lock import refresh_sync_lock_heartbeat, release_sync_lock, try_acquire_sync_lock
 
 console = Console()
 
@@ -51,11 +54,23 @@ def reparse_all(
     limit: int | None = None,
     reporter: Any | None = None,
     run_id: int | None = None,
+    dry_run: bool = False,
 ) -> int:
+    """
+    Re-parse raw HTML for **current** ``pages`` rows only (PIPE-1 fix).
+    Preserves ``page_id`` from the DB; diffs against ``page_versions`` / documents when present.
+    """
     settings = settings or get_settings()
     store = Store(settings.db_path())
     store.init_schema()
-    if run_id is None:
+
+    acquired, lock_msg = try_acquire_sync_lock(store, os.getpid())
+    if not acquired:
+        console.print(f"[red]Cannot reparse: {lock_msg}[/red]")
+        return 2
+
+    own_run = run_id is None
+    if own_run:
         run_id = store.start_run(kind="reparse")
 
     with store.connect() as conn:
@@ -72,77 +87,117 @@ def reparse_all(
     if limit is not None:
         page_rows = page_rows[:limit]
 
-    discovered = [discovered_from_row(row) for row in page_rows]
-    page_id_by_cdn = assign_page_ids(discovered)
-
     total = len(page_rows)
     if reporter:
         reporter.phase("reparse", index=0, count=1, label="Reparsing pages", total=total, unit="pages")
 
     updated = 0
+    skipped = 0
     failed = 0
+    status = "success"
 
-    def _one_row(row) -> None:
-        nonlocal updated, failed
-        if reporter:
-            reporter.check_cancel()
-        raw = raw_path(settings, row["content_hash"])
-        if raw is None:
-            failed += 1
+    try:
+        def _one_row(row) -> None:
+            nonlocal updated, skipped, failed
+            if reporter:
+                reporter.check_cancel()
+            refresh_sync_lock_heartbeat(store, os.getpid())
+
+            raw = raw_path(settings, row["content_hash"])
+            if raw is None:
+                skipped += 1
+                if reporter:
+                    reporter.advance(1)
+                return
+
+            page = discovered_from_row(row)
+            key = page_key(page.source_id, page.cdn_source)
+            pid = (row["page_id"] or "").strip() or compute_page_id(page)
+
+            if dry_run:
+                updated += 1
+                if reporter:
+                    reporter.advance(1)
+                return
+
+            html = raw.read_bytes()
+            doc = parse_html_page(page, html)
+            doc.page_id = pid
+            digest = content_hash_bytes(html)
+
+            previous = previous_document_snapshot(store, page_id=pid, page_key=key)
+            change_set = diff_documents(page_key=key, previous=previous, current=doc, origin="tool")
+            if change_set.items:
+                for item in change_set.items:
+                    detail = item.as_detail()
+                    detail["origin"] = "tool"
+                    store.record_change(run_id, key, item.category, detail)
+
+            store.save_snapshot(key, digest, doc.model_snapshot())
+            store.upsert_page(
+                key,
+                source_id=page.source_id,
+                cdn_source=page.cdn_source,
+                portal_url=page.portal_url,
+                display_name=page.display_name,
+                etag=row["etag"],
+                last_modified=row["last_modified"],
+                content_hash=digest,
+                content_changed=row["content_hash"] != digest,
+                page_id=pid,
+            )
+            md = render_page_markdown_for_store(store, key, doc)
+            version_id = persist_page_version(
+                store,
+                page_id=pid,
+                page_key=key,
+                source_id=page.source_id,
+                doc=doc,
+                run_id=run_id,
+                markdown=md,
+                note_path=None,
+            )
+            if version_id is not None:
+                updated += 1
+            else:
+                skipped += 1
             if reporter:
                 reporter.advance(1)
-            return
-        html = raw.read_bytes()
-        page = discovered_from_row(row)
-        doc = parse_html_page(page, html)
-        pid = page_id_by_cdn.get(page.cdn_source) or compute_page_id(page)
-        doc.page_id = pid
-        key = page_key(page.source_id, page.cdn_source)
-        digest = content_hash_bytes(html)
-        previous = store.latest_snapshot(key)
-        change_set = diff_documents(page_key=key, previous=previous, current=doc)
-        if change_set.items:
-            for item in change_set.items:
-                detail = item.as_detail()
-                detail["origin"] = "tool"
-                store.record_change(run_id, key, item.category, detail)
-        store.save_snapshot(key, digest, doc.model_snapshot())
-        store.upsert_page(
-            key,
-            source_id=page.source_id,
-            cdn_source=page.cdn_source,
-            portal_url=page.portal_url,
-            display_name=page.display_name,
-            etag=row["etag"],
-            last_modified=row["last_modified"],
-            content_hash=digest,
-            content_changed=row["content_hash"] != digest,
-            page_id=pid,
-        )
-        md = render_page_markdown_for_store(store, key, doc)
-        persist_page_version(
-            store,
-            page_id=pid,
-            page_key=key,
-            source_id=page.source_id,
-            doc=doc,
-            run_id=run_id,
-            markdown=md,
-            note_path=None,
-        )
-        updated += 1
-        if reporter:
-            reporter.advance(1)
 
-    if reporter is None:
-        with Progress() as progress:
-            task = progress.add_task("Reparsing", total=total)
+        if reporter is None:
+            with Progress() as progress:
+                task = progress.add_task("Reparsing", total=total)
+                for row in page_rows:
+                    try:
+                        _one_row(row)
+                    except Exception:
+                        failed += 1
+                    progress.advance(task)
+        else:
             for row in page_rows:
-                _one_row(row)
-                progress.advance(task)
-    else:
-        for row in page_rows:
-            _one_row(row)
+                try:
+                    _one_row(row)
+                except Exception:
+                    failed += 1
 
-    console.print(f"Reparse done: updated={updated} failed={failed}")
+        if failed and updated:
+            status = "partial"
+        elif failed:
+            status = "failed"
+        elif skipped and not updated:
+            status = "partial"
+    finally:
+        release_sync_lock(store, os.getpid())
+        if own_run and run_id is not None:
+            store.finish_run(
+                run_id,
+                status=status if not dry_run else "success",
+                pages_total=total,
+                pages_ok=updated,
+                pages_not_modified=skipped,
+                pages_failed=failed,
+                summary={"dry_run": dry_run, "updated": updated, "skipped": skipped, "failed": failed},
+            )
+
+    console.print(f"Reparse done: updated={updated} skipped={skipped} failed={failed} dry_run={dry_run}")
     return 1 if failed else 0

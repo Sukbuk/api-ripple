@@ -25,6 +25,7 @@ class ScheduleState:
     interval_minutes: int = 10080
     cron: str = "0 3 * * 1"
     enabled: bool = False
+    last_fired_at: str | None = None
 
 
 def _store() -> Store:
@@ -44,6 +45,7 @@ def load_schedule_state() -> ScheduleState:
         interval_minutes=int(raw.get("interval_minutes", 10080)),
         cron=str(raw.get("cron", "0 3 * * 1")),
         enabled=bool(raw.get("enabled", False)),
+        last_fired_at=str(raw.get("last_fired_at")) if raw.get("last_fired_at") else None,
     )
 
 
@@ -61,6 +63,11 @@ async def _job_runner() -> None:
 
 
 async def _enqueue_sync_job() -> None:
+    from tas_sync.store.db import utc_now_iso
+
+    state = load_schedule_state()
+    state.last_fired_at = utc_now_iso()
+    persist_schedule_state(state)
     await enqueue_job("sync", {})
 
 

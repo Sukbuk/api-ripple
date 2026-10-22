@@ -15,6 +15,19 @@ MIGRATION_FILES: dict[int, str] = {
 }
 
 
+def _backup_db(conn: sqlite3.Connection) -> Path | None:
+    path = Path(conn.execute("PRAGMA database_list").fetchone()[2])
+    if not path.is_file():
+        return None
+    backup = path.parent / "backups" / f"pre-migration-{path.name}"
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    dest = backup.with_suffix(backup.suffix + f".{utc_now_iso().replace(':', '')}")
+    import shutil
+
+    shutil.copy2(path, dest)
+    return dest
+
+
 def apply_sql_migrations(conn: sqlite3.Connection) -> list[int]:
     """Apply numbered SQL migrations; returns versions applied this call."""
     conn.execute(
@@ -31,6 +44,7 @@ def apply_sql_migrations(conn: sqlite3.Connection) -> list[int]:
     for version in sorted(MIGRATION_FILES):
         if version in applied:
             continue
+        _backup_db(conn)
         path = MIGRATIONS_DIR / MIGRATION_FILES[version]
         sql = path.read_text(encoding="utf-8")
         conn.executescript(sql)

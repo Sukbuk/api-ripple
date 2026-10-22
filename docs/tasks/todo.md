@@ -316,11 +316,29 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
   - [x] Dialog click-through e2e (`web/e2e/dialog-click.spec.ts`)
   - [x] Docker Neo4j/dashboard loopback bind (`docker/docker-compose.yml`)
 - [ ] M1 Truth & gates (CI required on Windows+Ubuntu, typed contract + codegen, typed outcomes, logging, scheduler catch-up, lease lock, transactional migrations, honest health, strict e2e + axe)
+  - [x] CI matrix: Ubuntu + Windows, Python 3.11/3.13, ruff.toml, concurrency (`ci.yml`)
+  - [x] `/healthz`, `/readyz`, `/api/healthz`; RFC 9457 `application/problem+json` errors (`app.py`)
+  - [x] Writer job lease heartbeat on sync lock (`LEASE_SECONDS`, `refresh_sync_lock_heartbeat`, `ProgressReporter`)
+  - [x] SQL migrations auto-backup before apply (`migrate_runner.py`); `PRAGMA synchronous=NORMAL`
+  - [x] Scheduler `last_fired_at` persisted on fire (`scheduler.py`)
+  - [x] Honest `sync_health` in `/api/system/health` + Overview badge (`health/sync_health.py`)
+  - [x] `config/settings.example.yaml`
+  - [ ] Full `/api/v1` + schemathesis; structured logging file; graceful shutdown; SSE ring fixes; axe/strict e2e
 - [ ] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
+  - [x] Order-independent `assign_page_ids` (sorted discovery)
+  - [x] Diff base from `page_versions`/`documents` when present (`document_base.py`, `process_page`)
+  - [x] Fixed `reparse` (preserve `page_id`, per-page errors, lock, `finish_run`, dry-run) — M0 guard removed
+  - [x] `tas-sync migrate v3` dry-run scan + `--apply` backup/reparse (`migrate/v3.py`)
+  - [x] Legacy APS note adoption heuristic in vault writer (`_should_skip_existing_path`)
+  - [ ] Full migrate v3 adopt/sync/reindex; renderer fidelity; MOC/digest fixes; compaction; real-data rehearsal metrics
 - [ ] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
 - [ ] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
 - [ ] M5 Release 1.0 (wheel with UI, `init`, OS schedule, backup/restore, Docker topology, security remainder, release engineering, docs IA)
 - [ ] M6 Alerts & tracking · M7 Agents/search/relationships · M8 OpenAPI source & drift · M9 More sources & outputs
+
+### M1/M2 review (2026-10-22, in progress)
+
+M1 slice: multi-OS/Python CI, health/readiness, problem+json errors, lease heartbeats, migration backups, scheduler `last_fired_at`, honest sync health KPI. M2 slice: identity/diff cut-over helpers, fixed reparse, `migrate v3` orchestration, vault legacy adoption. Tests: `tests/test_m1_m2_core.py`. Remaining: OpenAPI v1/schemathesis, full repair pipeline on real data, renderer/MOC/compaction work.
 
 ### M0 review (2026-10-22)
 

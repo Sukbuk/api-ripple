@@ -51,6 +51,24 @@ def system_session() -> dict[str, Any]:
     return {"auth_disabled": False, "token": api_token()}
 
 
+@router.get("/healthz")
+def healthz() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@router.get("/readyz")
+def readyz() -> dict[str, Any]:
+    settings = get_settings()
+    store = Store(settings.db_path())
+    store.init_schema()
+    db_ok = settings.db_path().is_file()
+    if not db_ok:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=503, detail="database not ready")
+    return {"status": "ready", "database": True}
+
+
 @router.get("/system/health")
 def system_health() -> dict[str, Any]:
     settings = get_settings()
@@ -58,6 +76,10 @@ def system_health() -> dict[str, Any]:
     sched = init_scheduler()
     job = sched.get_job("tas-sync-run")
     schedule = get_schedule_state()
+    active = store.active_job()
+    from tas_sync.health.sync_health import compute_sync_health
+
+    sync_health = compute_sync_health(store, active_job=active)
     return {
         "database": {"ok": settings.db_path().is_file(), "path": str(settings.db_path())},
         "vault_dir": str(settings.resolved_vault_dir()),
@@ -65,13 +87,15 @@ def system_health() -> dict[str, Any]:
             "running": sched.running,
             "enabled": schedule.enabled,
             "next_run": job.next_run_time.isoformat() if job and job.next_run_time else None,
+            "last_fired_at": schedule.last_fired_at,
         },
         "neo4j": _neo4j_health_payload(),
         "features": {
             "graph": graph_enabled(settings),
             "neo4j": neo4j_enabled(settings),
         },
-        "active_job": store.active_job(),
+        "active_job": active,
+        "sync_health": sync_health,
     }
 
 

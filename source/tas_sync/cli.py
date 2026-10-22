@@ -102,18 +102,21 @@ def migrate_v2_cmd(
 @app.command("reparse")
 def reparse_cmd(
     limit: Optional[int] = typer.Option(None, help="Limit pages for testing"),
-    force: bool = typer.Option(
-        False,
-        "--force",
-        help="Bypass M0 safety guard (not recommended)",
-    ),
+    dry_run: bool = typer.Option(False, help="Count pages only; no writes"),
 ) -> None:
-    """Re-parse archived raw HTML into snapshots (offline)."""
-    if not force:
-        from tas_sync.maintenance_guard import block_until_m2_repair
+    """Re-parse raw HTML for current pages (offline, preserves page_id)."""
+    raise typer.Exit(reparse_all(limit=limit, dry_run=dry_run))
 
-        block_until_m2_repair()
-    raise typer.Exit(reparse_all(limit=limit))
+
+@migrate_app.command("v3")
+def migrate_v3_cmd(
+    apply: bool = typer.Option(False, "--apply", help="Backup DB/vault and run reparse"),
+    reparse_limit: Optional[int] = typer.Option(None, help="Limit reparse pages when applying"),
+) -> None:
+    """M2 repair: scan vault, then optionally backup + fixed reparse."""
+    from tas_sync.migrate.v3 import run_migration_v3
+
+    raise typer.Exit(run_migration_v3(dry_run=not apply, reparse_limit=reparse_limit))
 
 
 @graph_app.command("rebuild")

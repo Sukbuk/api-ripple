@@ -10,6 +10,7 @@ from tas_sync.identity.page_id import compute_page_id
 from tas_sync.parse.html_parser import parse_html_page
 from tas_sync.parse.models import PageDocument
 from tas_sync.pipeline.stats import RunStats
+from tas_sync.pipeline.document_base import previous_document_snapshot
 from tas_sync.pipeline.version import persist_page_version
 from tas_sync.render.markdown import render_page_markdown
 from tas_sync.store.db import Store, content_hash_bytes, page_key, write_raw_snapshot
@@ -138,7 +139,7 @@ async def process_page(
     write_raw_snapshot(settings.raw_html_dir(), digest, result.body)
     doc = parse_html_page(page, result.body)
     doc.page_id = pid
-    previous = store.latest_snapshot(key)
+    previous = previous_document_snapshot(store, page_id=pid, page_key=key)
     change_set = diff_documents(page_key=key, previous=previous, current=doc)
     if change_set.items:
         stats.page_changes.append(change_set)
