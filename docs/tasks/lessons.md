@@ -1,5 +1,9 @@
 # Lessons
 
+## 2026-10-22 — CSP `default-src 'self'` broke CodeMirror layout
+- **Pattern:** `SecurityHeadersMiddleware` set only `default-src 'self'`, so browsers blocked CodeMirror's `style-mod` injected `<style>` tags. The vault edit view showed line numbers stacked in a column with document text displaced below.
+- **Rule:** CSP must include `style-src 'self' 'unsafe-inline'` (or ship equivalent layout CSS from `'self'` files). After adding headers, smoke-test CodeMirror and any library that injects runtime styles.
+
 ## 2026-10-22 — "Done" boxes ticked without proof, again (v3 audit)
 - **Pattern:** twelve v2 items were ticked done, but the code or data showed otherwise: generated client, CI, untracked bundle, core-without-graph, note index, axe gate, Changes pagination, and others (`docs/plan/v3/20-assessment.md` §4). CI only triggered on `main`, so nothing ever ran. The e2e suite passed while every dialog rejected mouse clicks.
 - **Rule:** tick a box only with a link to a CI run where that item's Verify check passed. A checkbox without a link stays open.

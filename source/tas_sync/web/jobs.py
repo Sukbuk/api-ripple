@@ -221,6 +221,18 @@ def start_job_worker(loop: asyncio.AbstractEventLoop) -> None:
         _worker_task = loop.create_task(_worker_loop())
 
 
+async def stop_job_worker() -> None:
+    global _worker_task, _main_loop
+    if _worker_task is not None and not _worker_task.done():
+        _worker_task.cancel()
+        try:
+            await _worker_task
+        except asyncio.CancelledError:
+            pass
+    _worker_task = None
+    _main_loop = None
+
+
 def ensure_worker_started() -> None:
     try:
         loop = asyncio.get_running_loop()

@@ -92,9 +92,9 @@ def test_cancel_terminal_returns_409(tmp_path: Path, monkeypatch) -> None:
     job_id = store.create_job("sync", {})
     store.update_job(job_id, status="completed", finished_at=utc_now_iso())
 
-    client = TestClient(app)
-    r = client.post(f"/api/jobs/{job_id}/cancel")
-    assert r.status_code == 409
+    with TestClient(app) as client:
+        r = client.post(f"/api/jobs/{job_id}/cancel")
+        assert r.status_code == 409
 
 
 def test_graph_rebuild_enqueues_job(tmp_path: Path, monkeypatch) -> None:

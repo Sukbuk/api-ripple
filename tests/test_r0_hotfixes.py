@@ -147,12 +147,12 @@ def test_source_ids_with_dots_and_hyphens_allowed(tmp_path: Path, monkeypatch) -
     monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
     clear_settings_cache()
 
-    client = TestClient(app)
-    r = client.post(
-        "/api/sources",
-        json={"id": "design-automation_v3", "title": "Automation", "enabled": False},
-    )
-    assert r.status_code == 200
+    with TestClient(app) as client:
+        r = client.post(
+            "/api/sources",
+            json={"id": "design-automation_v3", "title": "Automation", "enabled": False},
+        )
+        assert r.status_code == 200
 
 
 def test_schedule_rejects_invalid_cron(tmp_path: Path, monkeypatch) -> None:
@@ -160,9 +160,9 @@ def test_schedule_rejects_invalid_cron(tmp_path: Path, monkeypatch) -> None:
     data.mkdir()
     monkeypatch.setenv("TAS_DATA_DIR", str(data))
     clear_settings_cache()
-    client = TestClient(app)
-    r = client.put(
-        "/api/schedule",
-        json={"mode": "cron", "cron": "not a cron", "enabled": False, "interval_minutes": 60},
-    )
-    assert r.status_code == 400
+    with TestClient(app) as client:
+        r = client.put(
+            "/api/schedule",
+            json={"mode": "cron", "cron": "not a cron", "enabled": False, "interval_minutes": 60},
+        )
+        assert r.status_code == 400

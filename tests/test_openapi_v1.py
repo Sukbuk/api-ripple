@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 import pytest
 import yaml
@@ -12,7 +14,8 @@ from tas_sync.store.db import Store
 from tas_sync.web.app import app
 
 
-def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+@contextmanager
+def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     data = tmp_path / "data"
     vault = data / "vault"
     cfg = tmp_path / "config"
@@ -38,7 +41,8 @@ def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("TAS_TEST_ALLOW_HOSTS", "testserver")
     clear_settings_cache()
     Store(get_settings().db_path()).init_schema()
-    return TestClient(app)
+    with TestClient(app) as client:
+        yield client
 
 
 def test_openapi_lists_v1_aliases() -> None:
@@ -48,19 +52,19 @@ def test_openapi_lists_v1_aliases() -> None:
 
 
 def test_v1_mirror_routes_to_same_handler(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _client(tmp_path, monkeypatch)
-    legacy = client.get("/api/system/health")
-    v1 = client.get("/api/v1/system/health")
-    assert legacy.status_code == 200
-    assert v1.status_code == 200
-    assert legacy.json()["sync_health"] == v1.json()["sync_health"]
+    with _client(tmp_path, monkeypatch) as client:
+        legacy = client.get("/api/system/health")
+        v1 = client.get("/api/v1/system/health")
+        assert legacy.status_code == 200
+        assert v1.status_code == 200
+        assert legacy.json()["sync_health"] == v1.json()["sync_health"]
 
 
 @pytest.mark.parametrize("path", ["/api/config", "/api/v1/config"])
 def test_get_config_safe_on_both_prefixes(
     path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    client = _client(tmp_path, monkeypatch)
-    r = client.get(path)
-    assert r.status_code == 200
-    assert "settings" in r.json()
+    with _client(tmp_path, monkeypatch) as client:
+        r = client.get(path)
+        assert r.status_code == 200
+        assert "settings" in r.json()

@@ -94,7 +94,7 @@ def test_healthz_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     from tas_sync.config import clear_settings_cache
 
     clear_settings_cache()
-    client = TestClient(app)
-    assert client.get("/healthz").status_code == 200
-    assert client.get("/readyz").status_code == 200
-    assert client.get("/api/healthz").status_code == 200
+    with TestClient(app) as client:
+        assert client.get("/healthz").status_code == 200
+        assert client.get("/readyz").status_code == 200
+        assert client.get("/api/healthz").status_code == 200

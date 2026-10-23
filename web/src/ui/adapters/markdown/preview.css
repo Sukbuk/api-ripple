@@ -2,6 +2,68 @@
 
 .vault-md-preview {
   max-width: 75ch;
+  color: var(--foreground);
+  line-height: 1.6;
+}
+
+.vault-md-preview h1,
+.vault-md-preview h2,
+.vault-md-preview h3,
+.vault-md-preview h4,
+.vault-md-preview h5,
+.vault-md-preview h6 {
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 1.25em 0 0.5em;
+}
+
+.vault-md-preview h1 {
+  font-size: 1.75rem;
+}
+
+.vault-md-preview h2 {
+  font-size: 1.375rem;
+}
+
+.vault-md-preview h3 {
+  font-size: 1.125rem;
+}
+
+.vault-md-preview p,
+.vault-md-preview ul,
+.vault-md-preview ol,
+.vault-md-preview pre,
+.vault-md-preview blockquote {
+  margin: 0.75em 0;
+}
+
+.vault-md-preview ul,
+.vault-md-preview ol {
+  padding-left: 1.5rem;
+}
+
+.vault-md-preview li {
+  margin: 0.25em 0;
+}
+
+.vault-md-preview a {
+  color: var(--link, var(--color-primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.vault-md-preview code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875em;
+  background: var(--surface-200);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.35em;
+}
+
+.vault-md-preview hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.5em 0;
 }
 
 .vault-md-preview.vault-md-preview--full {

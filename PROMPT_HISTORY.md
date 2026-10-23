@@ -74,3 +74,5 @@ analyze the v3 plans, and start implementation
 M1 and M2
 
 yes continue (OpenAPI `/api/v1`, schemathesis smoke, migrate v3 sync/reindex/verify, test fixes)
+
+Fix vault files page: CodeMirror edit layout (line numbers inline), markdown preview rendering, persist Preview/Edit/Split tab mode between sessions.

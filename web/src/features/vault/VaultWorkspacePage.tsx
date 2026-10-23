@@ -37,12 +37,14 @@ import {
   restoreVaultTrash,
 } from "@/api/tasSyncApi";
 import VaultWorkspaceLayout from "./VaultWorkspaceLayout";
+import "./vaultWorkspace.css";
 import VaultExplorerHeader from "./explorer/VaultExplorerHeader";
 import ConflictDialog from "./components/ConflictDialog";
 import { PanelBody } from "@/components/layout";
 import type { VaultTreeNode } from "@/api/generated/models";
 import { ApiError } from "@/api/client";
 import { appNotify } from "@/lib/notifyApp";
+import { useShellUiStore, type VaultEditorMode } from "@/stores/shellUiStore";
 import { useVaultTabsStore } from "@/stores/vaultTabsStore";
 import FileTree, { type FileTreeNode } from "@/ui/adapters/FileTree";
 import MarkdownEditor from "@/ui/adapters/MarkdownEditor";
@@ -63,8 +65,6 @@ import { splitFrontmatter } from "@/ui/adapters/markdown/splitFrontmatter";
 
 const LAZY_TREE_DEPTH = 1;
 const TREE_PAGE_SIZE = 200;
-
-type EditorMode = "preview" | "edit" | "split";
 
 function vaultNoteHref(path: string): string {
   return `/vault/${path.split("/").map(encodeURIComponent).join("/")}`;
@@ -93,7 +93,8 @@ export default function VaultWorkspacePage() {
 
   const [filter, setFilter] = useState("");
   const deferredFilter = useDeferredValue(filter);
-  const [mode, setMode] = useState<EditorMode>("preview");
+  const mode = useShellUiStore((s) => s.vaultEditorMode);
+  const setVaultEditorMode = useShellUiStore((s) => s.setVaultEditorMode);
   const [treeNodes, setTreeNodes] = useState<FileTreeNode[]>([]);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [folderHints, setFolderHints] = useState<Record<string, string>>({});
@@ -172,7 +173,6 @@ export default function VaultWorkspacePage() {
     if (!fileData || !filePath) return;
     setFromServer(filePath, fileData.content, fileData.etag);
     markDirty(filePath, isDirty(filePath));
-    setMode(fileData.owner === "user" ? "edit" : "preview");
   }, [fileData, filePath, markDirty, setFromServer]);
 
   useEffect(() => {
@@ -528,6 +528,7 @@ export default function VaultWorkspacePage() {
           }
         }}
       />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <VaultWorkspaceLayout
         explorer={
           <>
@@ -594,9 +595,9 @@ export default function VaultWorkspacePage() {
           </>
         }
         editor={
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-[var(--space-panel)]">
+          <div className="vault-editor-root gap-2 p-[var(--space-panel)]">
             <div
-              className="flex min-w-0 shrink-0 flex-nowrap gap-1 overflow-x-auto pb-1 [scrollbar-width:thin]"
+              className="vault-editor-root__tabs flex min-w-0 flex-nowrap gap-1 overflow-x-auto pb-1 [scrollbar-width:thin]"
               role="tablist"
               aria-label="Open note tabs"
               onKeyDown={onTabListKeyDown}
@@ -662,78 +663,96 @@ export default function VaultWorkspacePage() {
                   : "Select a note from the tree to open a tab."}
               </Typography>
             ) : activeTab ? (
-              <StateBoundary
-                isLoading={fileLoading}
-                error={fileError && !fileNotEditable ? fileError : null}
-                onRetry={() => void refetchFile()}
-              >
-                {fileNotEditable ? (
-                  <Typography variant="body" className="text-[var(--foreground-muted)]">
-                    {fileError instanceof ApiError ? fileError.message : "This file cannot be opened in the editor."}
-                    <span className="mt-2 block text-sm">Binary or oversized files must be opened externally.</span>
-                  </Typography>
-                ) : (
-                  <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-auto">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Typography variant="caption" className="min-w-0 break-all text-[var(--foreground-muted)]">
-                        {activeTab.path}
-                      </Typography>
-                      <Stack direction="row" gap="xs" className="shrink-0">
-                        <Tabs value={mode} onValueChange={(v) => setMode(v as EditorMode)}>
-                          <TabsList>
-                            <TabsTrigger value="preview">Preview</TabsTrigger>
-                            <TabsTrigger value="edit">Edit</TabsTrigger>
-                            <TabsTrigger value="split">Split</TabsTrigger>
-                          </TabsList>
-                        </Tabs>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => void handleDeleteNote()}
-                          disabled={!filePath}
-                        >
-                          Delete
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="solid"
-                          onClick={() => void save()}
-                          disabled={!fileData?.etag || !isDirty(filePath)}
-                        >
-                          Save
-                        </Button>
-                      </Stack>
-                    </div>
-                    {mode === "preview" ? (
-                      <MarkdownPreview {...previewProps} />
-                    ) : mode === "edit" ? (
-                      <MarkdownEditor
-                        key={filePath}
-                        value={draft}
-                        readOnlyRanges={readOnlyRanges}
-                        onChange={(v) => {
-                          setDraftForPath(filePath, v);
-                          markDirty(filePath, true);
-                        }}
-                        placeholder="Edit note…"
-                      />
-                    ) : (
-                      <div className="grid min-w-0 gap-3 md:grid-cols-2">
-                        <MarkdownEditor
-                          key={filePath}
-                          value={draft}
-                          readOnlyRanges={readOnlyRanges}
-                          onChange={(v) => {
-                            setDraftForPath(filePath, v);
-                            markDirty(filePath, true);
-                          }}
-                        />
-                        <MarkdownPreview {...previewProps} />
+              <div className="vault-editor-root__body">
+                <StateBoundary
+                  isLoading={fileLoading}
+                  error={fileError && !fileNotEditable ? fileError : null}
+                  onRetry={() => void refetchFile()}
+                >
+                  {fileNotEditable ? (
+                    <Typography variant="body" className="text-[var(--foreground-muted)]">
+                      {fileError instanceof ApiError ? fileError.message : "This file cannot be opened in the editor."}
+                      <span className="mt-2 block text-sm">Binary or oversized files must be opened externally.</span>
+                    </Typography>
+                  ) : (
+                    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
+                      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+                        <Typography variant="caption" className="min-w-0 break-all text-[var(--foreground-muted)]">
+                          {activeTab.path}
+                        </Typography>
+                        <Stack direction="row" gap="xs" className="shrink-0">
+                          <Tabs
+                            value={mode}
+                            onValueChange={(v) => setVaultEditorMode(v as VaultEditorMode)}
+                          >
+                            <TabsList>
+                              <TabsTrigger value="preview">Preview</TabsTrigger>
+                              <TabsTrigger value="edit">Edit</TabsTrigger>
+                              <TabsTrigger value="split">Split</TabsTrigger>
+                            </TabsList>
+                          </Tabs>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void handleDeleteNote()}
+                            disabled={!filePath}
+                          >
+                            Delete
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="solid"
+                            onClick={() => void save()}
+                            disabled={!fileData?.etag || !isDirty(filePath)}
+                          >
+                            Save
+                          </Button>
+                        </Stack>
                       </div>
-                    )}
-                  </div>
-                )}
-              </StateBoundary>
+                      {mode === "preview" ? (
+                        <div className="vault-editor-root__viewport">
+                          <MarkdownPreview {...previewProps} />
+                        </div>
+                      ) : mode === "edit" ? (
+                        <div className="vault-editor-root__viewport vault-editor-root__viewport--editor">
+                          <MarkdownEditor
+                            key={filePath}
+                            className="min-h-0 flex-1"
+                            value={draft}
+                            readOnlyRanges={readOnlyRanges}
+                            onChange={(v) => {
+                              setDraftForPath(filePath, v);
+                              markDirty(filePath, true);
+                            }}
+                            placeholder="Edit note…"
+                          />
+                        </div>
+                      ) : (
+                        <div className="vault-editor-root__viewport vault-editor-root__split">
+                          <div className="vault-editor-root__split-pane vault-editor-root__split-pane--editor">
+                            <MarkdownEditor
+                              key={filePath}
+                              className="min-h-0 flex-1"
+                              value={draft}
+                              readOnlyRanges={readOnlyRanges}
+                              onChange={(v) => {
+                                setDraftForPath(filePath, v);
+                                markDirty(filePath, true);
+                              }}
+                            />
+                          </div>
+                          <div className="vault-editor-root__split-pane">
+                            <MarkdownPreview
+                              {...previewProps}
+                              className="weave-prose vault-md-preview vault-md-preview--full max-w-none p-4"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </StateBoundary>
+              </div>
             ) : (
               <Typography variant="body">Select a note from the tree to open a tab.</Typography>
             )}
@@ -848,6 +867,7 @@ export default function VaultWorkspacePage() {
           </PanelBody>
         }
       />
+      </div>
     </PageFrame>
   );
 }

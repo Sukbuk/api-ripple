@@ -78,6 +78,19 @@ async def _run_sync_locked() -> None:
         await run_sync()
 
 
+def shutdown_scheduler() -> None:
+    """Stop APScheduler and release the SQLite job store (safe for tests and app shutdown)."""
+    global _scheduler
+    if _scheduler is None:
+        return
+    try:
+        if _scheduler.running:
+            _scheduler.shutdown(wait=False)
+    except Exception:  # noqa: BLE001
+        pass
+    _scheduler = None
+
+
 def init_scheduler() -> AsyncIOScheduler:
     global _scheduler
     if _scheduler is not None:

@@ -325,7 +325,8 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
   - [x] `config/settings.example.yaml`
   - [x] `/api/v1` mirror middleware + OpenAPI aliases (`api_v1.py`); contract tests (`test_openapi_v1.py`, optional `test_schemathesis_smoke.py`)
   - [x] Graceful shutdown releases sync lock (`app` lifespan)
-  - [ ] Schemathesis in CI (needs dev dep); structured logging file; SSE ring fixes; axe/strict e2e
+  - [x] App lifespan + tests: shutdown job worker/APScheduler; `TestClient` context managers (fixes local suite stalls)
+  - [ ] Schemathesis in CI; structured logging file; SSE ring fixes; axe/strict e2e
 - [ ] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
   - [x] Order-independent `assign_page_ids` (sorted discovery)
   - [x] Diff base from `page_versions`/`documents` when present (`document_base.py`, `process_page`)

@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from tas_sync.config import get_settings
 from tas_sync.plugins.graph import register_graph_plugin
 from tas_sync.store.db import Store
-from tas_sync.web.jobs import event_bus, start_job_worker
+from tas_sync.web.jobs import event_bus, start_job_worker, stop_job_worker
 from tas_sync.web.retention import run_retention
 from tas_sync.web.routers.changes_router import router as changes_router
 from tas_sync.web.routers.vault_router import router as vault_router
@@ -23,7 +23,7 @@ from tas_sync.web.routers.schedule_router import router as schedule_router
 from tas_sync.web.routers.sources_router import router as sources_router
 from tas_sync.web.routers.targets_router import router as targets_router
 from tas_sync.web.routers.system_router import mount_spa, router as system_router
-from tas_sync.web.scheduler import init_scheduler
+from tas_sync.web.scheduler import init_scheduler, shutdown_scheduler
 from tas_sync.web.security import LocalApiGuardMiddleware, api_token, auth_disabled
 from tas_sync.web.api_v1 import ApiV1MirrorMiddleware, attach_openapi_v1_aliases
 from tas_sync.web.security_headers import SecurityHeadersMiddleware
@@ -50,6 +50,8 @@ async def _lifespan(app: FastAPI):
 
         from tas_sync.sync_lock import release_sync_lock
 
+        await stop_job_worker()
+        shutdown_scheduler()
         release_sync_lock(store, os.getpid())
 
 

@@ -1,0 +1,91 @@
+/* CodeMirror 6 layout (fallback when CSP blocks style-mod injection). */
+.cm-editor {
+  display: flex !important;
+  flex-direction: column !important;
+  position: relative;
+  box-sizing: border-box;
+  min-height: 320px;
+  height: 100%;
+  background: var(--surface-100);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.cm-editor .cm-scroller {
+  display: flex !important;
+  align-items: flex-start !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  position: relative;
+}
+
+.cm-editor .cm-content {
+  margin: 0;
+  flex-grow: 2;
+  flex-shrink: 0;
+  display: block;
+  white-space: pre;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 4px 0;
+  outline: none;
+}
+
+.cm-editor.cm-lineWrapping .cm-content {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.cm-editor .cm-line {
+  display: block;
+  padding: 0 2px 0 6px;
+}
+
+.cm-editor .cm-gutters {
+  flex-shrink: 0;
+  display: flex;
+  height: 100%;
+  box-sizing: border-box;
+  background: var(--surface-200);
+  color: var(--foreground-muted);
+  border-right: 1px solid var(--border);
+}
+
+.cm-editor .cm-gutter {
+  display: flex !important;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 100%;
+}
+
+.cm-editor .cm-gutterElement {
+  padding: 0 8px 0 4px;
+  min-width: 2em;
+  text-align: right;
+}
+
+.cm-editor .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.cm-editor.cm-focused {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
+  outline-offset: -1px;
+}
+
+.vault-cm-host {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vault-cm-host .cm-editor {
+  flex: 1 1 auto;
+  border-radius: inherit;
+}

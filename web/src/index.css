@@ -69,7 +69,3 @@ html[data-density="high"] {
 .cm-protected-region {
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
-
-.cm-editor {
-  background: var(--surface-100);
-}

@@ -15,6 +15,14 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+            (
+                "default-src 'self'; "
+                "connect-src 'self'; "
+                "img-src 'self' https://*.autodesk.com data:; "
+                "script-src 'self'; "
+                "style-src 'self' 'unsafe-inline'; "
+                "frame-ancestors 'none'; "
+                "base-uri 'self'"
+            ),
         )
         return response

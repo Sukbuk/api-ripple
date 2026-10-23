@@ -30,13 +30,13 @@ def test_config_schema_and_yaml_roundtrip(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.delenv("TAS_MAX_CONCURRENCY", raising=False)
     clear_settings_cache()
 
-    client = TestClient(app)
-    schema = client.get("/api/config/schema")
-    assert schema.status_code == 200
-    assert "properties" in schema.json()
+    with TestClient(app) as client:
+        schema = client.get("/api/config/schema")
+        assert schema.status_code == 200
+        assert "properties" in schema.json()
 
-    put = client.put("/api/config", json={"max_concurrency": 6})
-    assert put.status_code == 200
+        put = client.put("/api/config", json={"max_concurrency": 6})
+        assert put.status_code == 200
     saved = yaml.safe_load((cfg / "settings.yaml").read_text(encoding="utf-8"))
     assert saved.get("max_concurrency") == 6
 
@@ -101,9 +101,12 @@ def test_schedule_persisted(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr("tas_sync.web.scheduler.init_scheduler", lambda: fake)
     monkeypatch.setattr("tas_sync.web.app.init_scheduler", lambda: fake)
 
-    client = TestClient(app)
-    r = client.put("/api/schedule", json={"mode": "interval", "interval_minutes": 120, "cron": "0 3 * * 1", "enabled": True})
-    assert r.status_code == 200
-    g = client.get("/api/schedule")
-    assert g.json()["interval_minutes"] == 120
-    assert g.json()["enabled"] is True
+    with TestClient(app) as client:
+        r = client.put(
+            "/api/schedule",
+            json={"mode": "interval", "interval_minutes": 120, "cron": "0 3 * * 1", "enabled": True},
+        )
+        assert r.status_code == 200
+        g = client.get("/api/schedule")
+        assert g.json()["interval_minutes"] == 120
+        assert g.json()["enabled"] is True

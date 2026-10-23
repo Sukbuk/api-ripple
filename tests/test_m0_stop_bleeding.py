@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 import pytest
 import yaml
@@ -15,7 +17,8 @@ from tas_sync.store.db import Store
 from tas_sync.web.app import app
 
 
-def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+@contextmanager
+def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     data = tmp_path / "data"
     vault = data / "vault"
     cfg = tmp_path / "config"
@@ -41,50 +44,51 @@ def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("TAS_TEST_ALLOW_HOSTS", "testserver")
     clear_settings_cache()
     Store(get_settings().db_path()).init_schema()
-    return TestClient(app)
+    with TestClient(app) as client:
+        yield client
 
 
 def test_api_rejects_foreign_host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _client(tmp_path, monkeypatch)
-    r = client.get("/api/config", headers={"Host": "evil.example"})
+    with _client(tmp_path, monkeypatch) as client:
+        r = client.get("/api/config", headers={"Host": "evil.example"})
     assert r.status_code == 403
 
 
 def test_api_rejects_foreign_origin_on_put(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _client(tmp_path, monkeypatch)
-    r = client.put(
-        "/api/config",
-        json={"max_concurrency": 4},
-        headers={"Origin": "http://evil.example"},
-    )
-    assert r.status_code == 403
+    with _client(tmp_path, monkeypatch) as client:
+        r = client.put(
+            "/api/config",
+            json={"max_concurrency": 4},
+            headers={"Origin": "http://evil.example"},
+        )
+        assert r.status_code == 403
 
 
 def test_config_rejects_restart_only_fields(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _client(tmp_path, monkeypatch)
-    r = client.put("/api/config", json={"ui_bind_host": "0.0.0.0"})
-    assert r.status_code == 403
+    with _client(tmp_path, monkeypatch) as client:
+        r = client.put("/api/config", json={"ui_bind_host": "0.0.0.0"})
+        assert r.status_code == 403
 
 
 def test_vault_put_rejects_non_markdown(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _client(tmp_path, monkeypatch)
-    settings = get_settings()
-    plugin = settings.resolved_vault_dir() / ".obsidian" / "plugins" / "x"
-    plugin.mkdir(parents=True)
-    r = client.put(
-        "/api/vault/file",
-        json={"path": ".obsidian/plugins/x/main.js", "content": "alert(1)"},
-    )
-    assert r.status_code in (400, 415)
+    with _client(tmp_path, monkeypatch) as client:
+        settings = get_settings()
+        plugin = settings.resolved_vault_dir() / ".obsidian" / "plugins" / "x"
+        plugin.mkdir(parents=True)
+        r = client.put(
+            "/api/vault/file",
+            json={"path": ".obsidian/plugins/x/main.js", "content": "alert(1)"},
+        )
+        assert r.status_code in (400, 415)
 
 
 def test_restore_trash_requires_dot_trash_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _client(tmp_path, monkeypatch)
-    r = client.post(
-        "/api/vault/trash/restore",
-        json={"trash_key": "_Dashboards", "original_path": "Moved/_Dashboards"},
-    )
-    assert r.status_code == 400
+    with _client(tmp_path, monkeypatch) as client:
+        r = client.post(
+            "/api/vault/trash/restore",
+            json={"trash_key": "_Dashboards", "original_path": "Moved/_Dashboards"},
+        )
+        assert r.status_code == 400
 
 
 def test_scoped_sync_without_sources_never_archives() -> None:
@@ -144,12 +148,12 @@ def test_bad_yaml_frontmatter_does_not_raise(tmp_path: Path) -> None:
 
 
 def test_get_file_returns_frontmatter_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _client(tmp_path, monkeypatch)
-    vault = get_settings().resolved_vault_dir()
-    rel = "Notes/broken.md"
-    path = vault / rel
-    path.parent.mkdir(parents=True)
-    path.write_text("---\nkey: [unclosed\n---\n\n# x\n", encoding="utf-8")
-    r = client.get(f"/api/vault/file?path={rel}")
-    assert r.status_code == 200
-    assert r.json().get("frontmatter_error")
+    with _client(tmp_path, monkeypatch) as client:
+        vault = get_settings().resolved_vault_dir()
+        rel = "Notes/broken.md"
+        path = vault / rel
+        path.parent.mkdir(parents=True)
+        path.write_text("---\nkey: [unclosed\n---\n\n# x\n", encoding="utf-8")
+        r = client.get(f"/api/vault/file?path={rel}")
+        assert r.status_code == 200
+        assert r.json().get("frontmatter_error")

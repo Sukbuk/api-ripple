@@ -78,8 +78,12 @@ export default function VaultWorkspaceLayout({
             <ResizableHandle />
           </>
         ) : null}
-        <ResizablePanel defaultSize={vaultLayoutSizes[vaultLayout.explorerOpen ? 1 : 0]} minSize={30}>
-          {editor}
+        <ResizablePanel
+          defaultSize={vaultLayoutSizes[vaultLayout.explorerOpen ? 1 : 0]}
+          minSize={30}
+          className="flex h-full min-h-0 flex-col"
+        >
+          <div className="flex h-full min-h-0 flex-col overflow-hidden">{editor}</div>
         </ResizablePanel>
         {vaultLayout.inspectorOpen ? (
           <>

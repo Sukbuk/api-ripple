@@ -40,15 +40,13 @@ def test_job_busy_returns_409(tmp_path: Path, monkeypatch) -> None:
     data.mkdir()
     monkeypatch.setenv("TAS_DATA_DIR", str(data))
     clear_settings_cache()
-    store = Store(get_settings().db_path())
-    store.init_schema()
-    job_id = store.create_job("sync", {})
-    store.update_job(job_id, status="running", started_at=utc_now_iso())
-
-    client = TestClient(app)
-    r = client.post("/api/jobs", json={"kind": "sync", "params": {}})
-    assert r.status_code == 409
-    assert r.json()["detail"]["error"] == "job_active"
+    with TestClient(app) as client:
+        store = Store(get_settings().db_path())
+        job_id = store.create_job("sync", {})
+        store.update_job(job_id, status="running", started_at=utc_now_iso())
+        r = client.post("/api/jobs", json={"kind": "sync", "params": {}})
+        assert r.status_code == 409
+        assert r.json()["detail"]["error"] == "job_active"
 
 
 def test_stale_running_job_recovered_on_startup(tmp_path: Path, monkeypatch) -> None:

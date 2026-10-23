@@ -13,6 +13,7 @@ import {
   lineNumbers,
 } from "@codemirror/view";
 import { useEffect, useRef } from "react";
+import "./cm-editor.css";
 
 export type CmMarkdownEditorProps = {
   value: string;
@@ -128,7 +129,7 @@ export default function CmMarkdownEditor({
   return (
     <div
       ref={hostRef}
-      className={`min-h-[320px] overflow-hidden rounded border border-border text-sm ${className ?? ""}`}
+      className={`vault-cm-host overflow-hidden rounded border border-border text-sm ${className ?? ""}`}
     />
   );
 }

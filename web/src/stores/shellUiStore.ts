@@ -8,6 +8,8 @@ type VaultLayoutState = {
   inspectorOpen: boolean;
 };
 
+export type VaultEditorMode = "preview" | "edit" | "split";
+
 type ShellUiState = {
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (collapsed: boolean) => void;
@@ -16,6 +18,8 @@ type ShellUiState = {
   setVaultLayout: (patch: Partial<VaultLayoutState>) => void;
   toggleVaultExplorer: () => void;
   toggleVaultInspector: () => void;
+  vaultEditorMode: VaultEditorMode;
+  setVaultEditorMode: (mode: VaultEditorMode) => void;
 };
 
 const defaultVaultLayout: VaultLayoutState = {
@@ -48,6 +52,8 @@ export const useShellUiStore = create<ShellUiState>()(
             inspectorOpen: !get().vaultLayout.inspectorOpen,
           },
         }),
+      vaultEditorMode: "preview",
+      setVaultEditorMode: (mode) => set({ vaultEditorMode: mode }),
     }),
     { name: "tas-shell-ui-v2" },
   ),
