@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
@@ -89,6 +90,38 @@ def shutdown_scheduler() -> None:
     except Exception:  # noqa: BLE001
         pass
     _scheduler = None
+
+
+def _parse_utc(iso: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def catch_up_schedule_if_due() -> None:
+    """Enqueue one sync when the server was down past the interval (PLAT-5)."""
+    state = load_schedule_state()
+    if not state.enabled or not state.last_fired_at:
+        return
+    last = _parse_utc(state.last_fired_at)
+    if last is None:
+        return
+    now = datetime.now(timezone.utc)
+    if state.mode == "interval":
+        due = last + timedelta(minutes=max(1, state.interval_minutes))
+        if now < due:
+            return
+    else:
+        trigger = CronTrigger.from_crontab(state.cron)
+        nxt = trigger.get_next_fire_time(None, last)
+        if nxt is None or now < nxt:
+            return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    loop.create_task(_enqueue_sync_job())
 
 
 def init_scheduler() -> AsyncIOScheduler:

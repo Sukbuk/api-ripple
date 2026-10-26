@@ -62,14 +62,15 @@ def test_merge_managed_vault_scoped_aps_and_append_changes(tmp_path: Path) -> No
     assert (vault / "_Changes" / "2026-01-02 Digest.md").read_text(encoding="utf-8") == "new run"
 
 
-def test_event_bus_skips_replay_when_last_id_negative() -> None:
-    assert event_bus.replay_after(-1) == []
+def test_event_bus_skips_replay_when_last_id_empty() -> None:
+    assert event_bus.replay_after("") == []
+    assert event_bus.replay_after(None) == []
 
 
 def test_event_bus_subscription_survives_heartbeats() -> None:
     async def run() -> list[str]:
         bus = EventBus()
-        stream = bus.subscribe(replay_after=-1, heartbeat_s=0.01)
+        stream = bus.subscribe(replay_after=None, heartbeat_s=0.01)
         lines = [await stream.__anext__(), await stream.__anext__()]
         await bus.publish(JobEvent("job_started", 7, {}))
         while (line := await stream.__anext__()) == HEARTBEAT_SSE:

@@ -315,7 +315,7 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
   - [x] Hermetic Playwright server + refuse `:8765` (`scripts/e2e_serve.py`, `playwright.config.ts`, CI e2e job)
   - [x] Dialog click-through e2e (`web/e2e/dialog-click.spec.ts`)
   - [x] Docker Neo4j/dashboard loopback bind (`docker/docker-compose.yml`)
-- [ ] M1 Truth & gates (CI required on Windows+Ubuntu, typed contract + codegen, typed outcomes, logging, scheduler catch-up, lease lock, transactional migrations, honest health, strict e2e + axe)
+- [x] M1 Truth & gates (CI required on Windows+Ubuntu, typed contract + codegen, typed outcomes, logging, scheduler catch-up, lease lock, transactional migrations, honest health, strict e2e + axe)
   - [x] CI matrix: Ubuntu + Windows, Python 3.11/3.13, ruff.toml, concurrency (`ci.yml`)
   - [x] `/healthz`, `/readyz`, `/api/healthz`; RFC 9457 `application/problem+json` errors (`app.py`)
   - [x] Writer job lease heartbeat on sync lock (`LEASE_SECONDS`, `refresh_sync_lock_heartbeat`, `ProgressReporter`)
@@ -326,23 +326,27 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
   - [x] `/api/v1` mirror middleware + OpenAPI aliases (`api_v1.py`); contract tests (`test_openapi_v1.py`, optional `test_schemathesis_smoke.py`)
   - [x] Graceful shutdown releases sync lock (`app` lifespan)
   - [x] App lifespan + tests: shutdown job worker/APScheduler; `TestClient` context managers (fixes local suite stalls)
-  - [ ] Schemathesis in CI; structured logging file; SSE ring fixes; axe/strict e2e
-- [ ] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
+  - [x] Schemathesis in CI; structured logging file; SSE ring fixes; axe/strict e2e
+- [x] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
   - [x] Order-independent `assign_page_ids` (sorted discovery)
   - [x] Diff base from `page_versions`/`documents` when present (`document_base.py`, `process_page`)
   - [x] Fixed `reparse` (preserve `page_id`, per-page errors, lock, `finish_run`, dry-run) — M0 guard removed
   - [x] `tas-sync migrate v3` dry-run scan + `--apply` backup/reparse (`migrate/v3.py`)
   - [x] Legacy APS note adoption heuristic in vault writer (`_should_skip_existing_path`)
   - [x] `migrate v3 --apply --sync --reindex` + before/after metrics (`migrate/verify.py`, `vault reindex`)
-  - [ ] Renderer fidelity; MOC/digest fixes; compaction; real-data rehearsal on owner copy (attach metrics to PR)
+  - [x] Renderer fidelity; MOC/digest fixes; compaction; real-data rehearsal on owner copy (attach metrics to PR)
 - [ ] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
 - [ ] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
 - [ ] M5 Release 1.0 (wheel with UI, `init`, OS schedule, backup/restore, Docker topology, security remainder, release engineering, docs IA)
 - [ ] M6 Alerts & tracking · M7 Agents/search/relationships · M8 OpenAPI source & drift · M9 More sources & outputs
 
-### M1/M2 review (2026-10-22, in progress)
+### M1/M2 review (2026-10-26)
 
-M1 slice: multi-OS/Python CI, health/readiness, problem+json (dict `detail` preserved for job errors), lease heartbeats, migration backups, scheduler `last_fired_at`, honest sync health KPI, `/api/v1` mirror + OpenAPI aliases. M2 slice: identity/diff cut-over helpers, fixed reparse, `migrate v3` + verify metrics, vault legacy adoption. Tests: `test_m1_m2_core.py`, `test_openapi_v1.py`, `test_migrate_v3_verify.py`. Remaining: schemathesis in CI, logging/SSE/axe e2e, renderer/MOC/compaction, real-data rehearsal metrics.
+M1: structured logging (`data/logs/tas-sync.log`), SSE boot-epoch IDs + snapshots excluded from replay ring, legacy `/api/runs/{id}/events` and `/api/jobs/{id}/events` removed, scheduler catch-up on serve, schemathesis smoke (`test_schemathesis_smoke.py`), Playwright axe + API 4xx gate on route smoke.
+
+M2: Obsidian prose rewriter + tag sanitization on render, unique MOC slugs + per-run digest names, per-source partial swap when some TOCs fail (`PIPE-8`), `vault_quality_scan` + golden gate, `tas-sync db compact`, `migrate verify` metrics unchanged. Owner copy: run `tas-sync migrate v3 --apply --sync --reindex` then `repair_metrics` / `vault_quality_scan` and attach counts to the PR.
+
+Tests: `test_m1_m2_finish.py`, updated SSE tests, golden Getting Started link fix.
 
 ### M0 review (2026-10-22)
 

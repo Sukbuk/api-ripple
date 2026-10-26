@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from tas_sync.config import get_settings
@@ -32,6 +31,9 @@ from tas_sync.web.security_headers import SecurityHeadersMiddleware
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
     settings = get_settings()
+    from tas_sync.logging_config import configure_logging
+
+    configure_logging(settings.resolved_data_dir())
     store = Store(settings.db_path())
     store.init_schema()
     store.recover_on_startup()
@@ -39,6 +41,9 @@ async def _lifespan(app: FastAPI):
     loop = asyncio.get_running_loop()
     start_job_worker(loop)
     init_scheduler()
+    from tas_sync.web.scheduler import catch_up_schedule_if_due
+
+    catch_up_schedule_if_due()
     register_graph_plugin(app)
     mount_spa(app)
     if not auth_disabled():
@@ -132,28 +137,3 @@ app.include_router(changes_router)
 app.include_router(vault_router)
 app.include_router(system_router)
 
-
-@app.get("/api/runs/{run_id}/events")
-async def api_run_events(run_id: int) -> StreamingResponse:
-    settings = get_settings()
-    store = Store(settings.db_path())
-
-    async def _stream():
-        last = ""
-        while True:
-            with store.connect() as conn:
-                row = conn.execute(
-                    "SELECT pages_done, pages_total, message, cancelled FROM run_progress WHERE run_id = ?",
-                    (run_id,),
-                ).fetchone()
-            if row:
-                payload = dict(row)
-                line = json.dumps(payload)
-                if line != last:
-                    yield f"data: {line}\n\n"
-                    last = line
-                if payload["pages_total"] and payload["pages_done"] >= payload["pages_total"]:
-                    break
-            await asyncio.sleep(1)
-
-    return StreamingResponse(_stream(), media_type="text/event-stream")

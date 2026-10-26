@@ -199,9 +199,10 @@ class SyncService:
                     )
                     progress.advance(task, advance=len(chunk))
 
+            from tas_sync.render.slugs import moc_slug
+
             for api_title, links in stats.moc_links.items():
-                parts = api_title.split() if api_title else []
-                slug = parts[0].lower() if parts else "api"
+                slug = moc_slug(api_title)
                 write_moc(staging, api_title, slug, render_moc_markdown(api_title, slug, links))
 
             if reporter:
@@ -234,7 +235,7 @@ class SyncService:
             digest_md = render_digest_markdown(today, run_id, stats.page_changes, sdk_summary)
             changes_dir = staging / "_Changes"
             changes_dir.mkdir(parents=True, exist_ok=True)
-            digest_name = f"{today.isoformat()} Weekly Digest.md"
+            digest_name = f"{today.isoformat()} Run {run_id} Digest.md"
             (changes_dir / digest_name).write_text(digest_md, encoding="utf-8")
             write_digest_json(
                 settings.resolved_data_dir() / "reports" / f"run-{run_id}.json",
@@ -279,8 +280,10 @@ class SyncService:
                 reporter.advance(1, message="SDK digest complete")
                 reporter.phase("swap", index=3, count=5, label="Vault swap", unit="step")
 
-            if discovery_failures:
+            if discovery_failures and stats.pages_discovered == 0:
                 status = "failed"
+            elif discovery_failures:
+                status = "partial"
             elif cancelled:
                 status = "cancelled"
             elif stats.pages_failed == 0:
@@ -291,8 +294,8 @@ class SyncService:
             may_swap = (
                 not skip_vault_swap
                 and not cancelled
-                and not discovery_failures
                 and stats.pages_discovered > 0
+                and (stats.pages_ok + stats.pages_not_modified) > 0
             )
             if may_swap:
                 aps_subdirs: set[str] | None = None

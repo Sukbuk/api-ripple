@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 import time
 from typing import Any
@@ -10,6 +11,14 @@ import os
 from tas_sync.store.db import Store, utc_now_iso
 from tas_sync.sync_lock import refresh_sync_lock_heartbeat
 from tas_sync.web.event_bus import EventBus, JobEvent
+
+_LOG = logging.getLogger("tas_sync.jobs")
+_LEVELS = {
+    "debug": logging.DEBUG,
+    "info": logging.INFO,
+    "warning": logging.WARNING,
+    "error": logging.ERROR,
+}
 
 
 class JobCancelled(Exception):
@@ -102,6 +111,8 @@ class ProgressReporter:
         self._flush(message=msg)
 
     def log(self, level: str, message: str) -> None:
+        py_level = _LEVELS.get(level.lower(), logging.INFO)
+        _LOG.log(py_level, message, extra={"job_id": self.job_id})
         log_id = self.store.append_job_log(self.job_id, level, message)
         self.bus.publish_threadsafe(
             self.loop,

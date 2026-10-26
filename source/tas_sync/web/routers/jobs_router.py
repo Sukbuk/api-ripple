@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import asyncio
-import json
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -77,41 +75,17 @@ def job_logs(job_id: int, after: int = 0, limit: int = 200) -> dict[str, Any]:
     return {"logs": store.list_job_logs(job_id, after_id=after, limit=limit)}
 
 
-@router.get("/{job_id}/events")
-async def job_events(job_id: int) -> StreamingResponse:
-    store = Store(get_settings().db_path())
-    terminal = frozenset({"completed", "failed", "cancelled", "partial", "interrupted"})
-
-    async def _stream():
-        last = ""
-        while True:
-            job = store.get_job(job_id)
-            if not job:
-                break
-            line = json.dumps(job)
-            if line != last:
-                yield f"data: {line}\n\n"
-                last = line
-            if job["status"] in terminal:
-                break
-            await asyncio.sleep(1)
-
-    return StreamingResponse(_stream(), media_type="text/event-stream")
-
-
 events_router = APIRouter(prefix="/api/events", tags=["events"])
 
 
 @events_router.get("")
 async def global_events(request: Request) -> StreamingResponse:
-    last_id = int(request.headers.get("last-event-id") or 0)
+    last_id = (request.headers.get("last-event-id") or "").strip()
     store = Store(get_settings().db_path())
 
     async def _stream():
         yield event_bus.snapshot_sse(store.active_job())
-        # Fresh connections get snapshot only; replay when the client sends Last-Event-ID.
-        replay_from = last_id if last_id > 0 else -1
-        async for line in event_bus.subscribe(replay_after=replay_from, heartbeat_s=HEARTBEAT_S):
+        async for line in event_bus.subscribe(replay_after=last_id or None, heartbeat_s=HEARTBEAT_S):
             yield line
 
     return StreamingResponse(

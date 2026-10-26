@@ -10,6 +10,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from tas_sync.diff.engine import PageChangeSet
 from tas_sync.parse.models import PageDocument, PageKind
 from tas_sync.render.escape import escape_md_cell
+from tas_sync.render.obsidian import sanitize_tag_component
 
 
 def _template_env() -> Environment:
@@ -25,7 +26,10 @@ def _template_env() -> Environment:
 
 
 def _tags(doc: PageDocument) -> list[str]:
-    tags = [f"aps/{doc.api_name}", f"aps/{doc.source_id}"]
+    tags = [
+        f"aps/{sanitize_tag_component(doc.api_name)}",
+        f"aps/{sanitize_tag_component(doc.source_id)}",
+    ]
     if doc.kind == PageKind.HTTP_REFERENCE:
         tags.append("aps/reference/http")
         if doc.endpoint and doc.endpoint.method:

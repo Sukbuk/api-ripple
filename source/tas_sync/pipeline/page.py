@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tas_sync.config import Settings, enabled_sources, load_sources
+from tas_sync.config import Settings, enabled_sources, get_settings, load_sources
 from tas_sync.diff.engine import diff_documents
 from tas_sync.discovery.toc import DiscoveredPage, discover_from_toc_json
 from tas_sync.fetch.client import FetchClient, fetch_json
@@ -13,11 +13,24 @@ from tas_sync.pipeline.stats import RunStats
 from tas_sync.pipeline.document_base import previous_document_snapshot
 from tas_sync.pipeline.version import persist_page_version
 from tas_sync.render.markdown import render_page_markdown
+from tas_sync.render.obsidian import prepare_doc_for_obsidian
 from tas_sync.store.db import Store, content_hash_bytes, page_key, write_raw_snapshot
 from tas_sync.vault.emit import vault_relative_path, write_note
 
 
-def render_page_markdown_for_store(store: Store, key: str, doc: PageDocument) -> str:
+def render_page_markdown_for_store(
+    store: Store,
+    key: str,
+    doc: PageDocument,
+    settings: Settings | None = None,
+) -> str:
+    settings = settings or get_settings()
+    sf = load_sources(settings)
+    doc = prepare_doc_for_obsidian(
+        doc,
+        portal_base_url=sf.portal_base_url,
+        page_base_url=sf.page_base_url,
+    )
     row = store.get_page(key)
     first_seen = row["first_seen"] if row else None
     last_changed = row["last_changed"] if row else None

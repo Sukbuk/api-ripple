@@ -19,9 +19,18 @@ from tas_sync.fetch.client import FetchClient
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 graph_app = typer.Typer(no_args_is_help=True, add_completion=False)
 migrate_app = typer.Typer(no_args_is_help=True, add_completion=False)
+db_app = typer.Typer(no_args_is_help=True, add_completion=False)
 app.add_typer(graph_app, name="graph")
 app.add_typer(migrate_app, name="migrate")
+app.add_typer(db_app, name="db")
 console = Console()
+
+
+@app.callback()
+def _cli_entry() -> None:
+    from tas_sync.logging_config import configure_logging
+
+    configure_logging(get_settings().resolved_data_dir())
 
 
 @app.command()
@@ -126,6 +135,20 @@ def migrate_v3_cmd(
             reindex=reindex,
         )
     )
+
+
+@db_app.command("compact")
+def db_compact_cmd() -> None:
+    """Drop legacy snapshot rows (when documents exist) and VACUUM the state DB."""
+    from tas_sync.store.compact import compact_database
+    from tas_sync.store.db import Store
+
+    settings = get_settings()
+    store = Store(settings.db_path())
+    store.init_schema()
+    report = compact_database(store)
+    console.print(report)
+    raise typer.Exit(0)
 
 
 @vault_app.command("reindex")

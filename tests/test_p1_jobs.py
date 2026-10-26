@@ -77,9 +77,9 @@ def test_sse_replay_buffer() -> None:
         await event_bus.publish(JobEvent("job_started", 1, {}))
 
     asyncio.run(_run())
-    replay = event_bus.replay_after(0)
+    replay = event_bus.replay_after(f"{event_bus.boot_epoch}:0")
     assert len(replay) >= 2
-    assert "event: job_queued" in replay[0]
+    assert any("event: job_queued" in line for line in replay)
 
 
 def test_cancel_terminal_returns_409(tmp_path: Path, monkeypatch) -> None:

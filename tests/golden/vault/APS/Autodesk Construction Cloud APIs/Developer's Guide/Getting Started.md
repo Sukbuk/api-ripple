@@ -21,5 +21,5 @@ tags:
 
 Use Bearer<token> in the Authorization header.
 
-See [overview](/en/docs/acc/v1/overview/) for more.
+See [overview](https://aps.autodesk.com/en/docs/acc/v1/overview/) for more.
 <!-- tas-sync:end -->
