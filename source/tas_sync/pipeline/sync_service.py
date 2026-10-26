@@ -13,7 +13,6 @@ from rich.progress import Progress
 from tas_sync.config import Settings, enabled_sources, get_settings, load_sources
 from tas_sync.fetch.client import FetchClient
 from tas_sync.identity.page_id import assign_page_ids
-from tas_sync.pipeline.discover import discover_sources
 from tas_sync.pipeline.page import process_page as _process_page
 from tas_sync.pipeline.stats import RunStats
 from tas_sync.render.markdown import render_digest_markdown, render_moc_markdown, write_digest_json
@@ -27,7 +26,6 @@ from tas_sync.sync_lock import release_sync_lock, try_acquire_sync_lock
 from tas_sync.store.db import Store
 from tas_sync.vault.emit import (
     _sanitize_segment,
-    atomic_swap_staging,
     ensure_dashboard_templates,
     write_moc,
 )
@@ -136,8 +134,11 @@ class SyncService:
                     total=max(1, len(enabled)),
                     unit="sources",
                 )
-            pages, discovery_failures = await discover_sources(
-                client, settings, source_filter, sync_scope=sync_scope
+            from tas_sync.adapters.registry import default_adapter
+
+            adapter = default_adapter()
+            pages, discovery_failures = await adapter.discover(
+                client, settings, source_filter=source_filter, sync_scope=sync_scope
             )
             stats.discovery_failures = discovery_failures
             stats.pages_discovered = len(pages)
@@ -313,13 +314,16 @@ class SyncService:
                     source_filter=source_filter,
                     sync_scope=sync_scope,
                 )
-                atomic_swap_staging(
+                from tas_sync.sinks.registry import default_sink
+
+                sink = default_sink()
+                sink.apply_staging(
                     staging,
                     settings.resolved_vault_dir(),
+                    store,
                     success_ratio=stats.success_ratio,
                     threshold=settings.success_threshold,
                     aps_subdirs=aps_subdirs,
-                    store=store,
                     run_id=run_id,
                     seen_page_ids=set(stats.synced_page_ids),
                     discovery_complete=discovery_complete,

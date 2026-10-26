@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from tas_sync.parse.models import HttpEndpoint, PageDocument, Parameter, ResponseBody
+from tas_sync.parse.models import HttpEndpoint, PageDocument, Parameter, ResponseBody, SdkMember
 
 
 @dataclass
@@ -73,12 +73,16 @@ def _diff_params(
     *,
     label: str,
     items: list[ChangeItem],
+    response_fields: bool = False,
 ) -> None:
     old_map = _param_map(old)
     new_map = _param_map(new)
     for name in sorted(set(new_map) - set(old_map)):
         p = new_map[name]
-        sev = "breaking" if p.required else "additive"
+        if response_fields:
+            sev = "additive"
+        else:
+            sev = "breaking" if p.required else "additive"
         _append(
             items,
             category=label,
@@ -168,6 +172,7 @@ def _diff_response_bodies(
             new_by_code[code].parameters,
             label=f"response.{code}",
             items=items,
+            response_fields=True,
         )
 
 
@@ -193,38 +198,68 @@ def _diff_scopes(old: list[str], new: list[str], items: list[ChangeItem]) -> Non
         )
 
 
+def _normalize_sample_content(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").strip())
+
+
+def _sample_key(sample: Any) -> tuple[str, str]:
+    if isinstance(sample, dict):
+        language = str(sample.get("language") or "")
+        content = _normalize_sample_content(str(sample.get("content") or ""))
+    else:
+        language = str(getattr(sample, "language", "") or "")
+        content = _normalize_sample_content(str(getattr(sample, "content", "") or ""))
+    digest = content[:160] if content else ""
+    return language, digest
+
+
 def _diff_samples(old: list[Any], new: list[Any], items: list[ChangeItem]) -> None:
-    for idx in range(max(len(old), len(new))):
-        path = f"sample[{idx}]"
-        if idx >= len(old):
+    old_map = {_sample_key(s): s for s in old}
+    new_map = {_sample_key(s): s for s in new}
+    for key in sorted(set(new_map) - set(old_map)):
+        lang, _ = key
+        _append(
+            items,
+            category="sample",
+            path=f"sample:{lang or 'unknown'}",
+            message=f"+ code sample ({lang or 'unknown'})",
+            severity="docs",
+            event="modified",
+        )
+    for key in sorted(set(old_map) - set(new_map)):
+        lang, _ = key
+        _append(
+            items,
+            category="sample",
+            path=f"sample:{lang or 'unknown'}",
+            message=f"- code sample ({lang or 'unknown'}) removed",
+            severity="docs",
+            event="modified",
+        )
+    for key in sorted(set(old_map) & set(new_map)):
+        o_content = _normalize_sample_content(
+            old_map[key].get("content")
+            if isinstance(old_map[key], dict)
+            else getattr(old_map[key], "content", "")
+        )
+        n_content = _normalize_sample_content(
+            new_map[key].get("content")
+            if isinstance(new_map[key], dict)
+            else getattr(new_map[key], "content", "")
+        )
+        if o_content != n_content:
+            lang, _ = key
             _append(
                 items,
                 category="sample",
-                path=path,
-                message=f"+ code sample [{idx}]",
+                path=f"sample:{lang or 'unknown'}",
+                message=f"! code sample ({lang or 'unknown'}) changed",
                 severity="docs",
                 event="modified",
             )
-        elif idx >= len(new):
-            _append(
-                items,
-                category="sample",
-                path=path,
-                message=f"- code sample [{idx}] removed",
-                severity="docs",
-                event="modified",
-            )
-        elif (old[idx].get("content") if isinstance(old[idx], dict) else getattr(old[idx], "content", "")) != (
-            new[idx].get("content") if isinstance(new[idx], dict) else getattr(new[idx], "content", "")
-        ):
-            _append(
-                items,
-                category="sample",
-                path=path,
-                message=f"! code sample [{idx}] changed",
-                severity="docs",
-                event="modified",
-            )
+
+
+_DEPRECATION_RE = re.compile(r"\bdeprecated\b", re.IGNORECASE)
 
 
 def _diff_text_field(
@@ -237,6 +272,20 @@ def _diff_text_field(
 ) -> None:
     if old.strip() == new.strip():
         return
+    old_dep = bool(_DEPRECATION_RE.search(old))
+    new_dep = bool(_DEPRECATION_RE.search(new))
+    if field_name == "description" and new_dep and not old_dep:
+        _append(
+            items,
+            category="deprecation",
+            path=field_name,
+            message="! endpoint marked deprecated",
+            severity="breaking",
+            before=old[:200] if old else None,
+            after=new[:200] if new else None,
+            event="modified",
+        )
+        return
     _append(
         items,
         category=category,
@@ -246,6 +295,68 @@ def _diff_text_field(
         before=old[:200] if old else None,
         after=new[:200] if new else None,
     )
+
+
+def _diff_status_descriptions(
+    old: list[Any],
+    new: list[Any],
+    items: list[ChangeItem],
+) -> None:
+    old_by = {s.code: s.description for s in old if getattr(s, "code", None)}
+    new_by = {s.code: s.description for s in new if getattr(s, "code", None)}
+    for code in sorted(set(old_by) | set(new_by)):
+        o_desc = (old_by.get(code) or "").strip()
+        n_desc = (new_by.get(code) or "").strip()
+        if o_desc == n_desc:
+            continue
+        _append(
+            items,
+            category="status",
+            path=f"status.{code}.description",
+            message=f"! status {code} description updated",
+            severity="docs",
+            before=o_desc[:200] if o_desc else None,
+            after=n_desc[:200] if n_desc else None,
+        )
+
+
+def _diff_sdk_members(
+    old: list[SdkMember],
+    new: list[SdkMember],
+    items: list[ChangeItem],
+) -> None:
+    old_map = {m.name: m for m in old}
+    new_map = {m.name: m for m in new}
+    for name in sorted(set(new_map) - set(old_map)):
+        _append(
+            items,
+            category="sdk_member",
+            path=f"member.{name}",
+            message=f"+ SDK member `{name}`",
+            severity="additive",
+            event="added",
+        )
+    for name in sorted(set(old_map) - set(new_map)):
+        _append(
+            items,
+            category="sdk_member",
+            path=f"member.{name}",
+            message=f"- SDK member `{name}` removed",
+            severity="breaking",
+            event="removed",
+        )
+    for name in sorted(set(old_map) & set(new_map)):
+        o, n = old_map[name], new_map[name]
+        if (o.member_type, o.signature) != (n.member_type, n.signature):
+            _append(
+                items,
+                category="sdk_member",
+                path=f"member.{name}",
+                message=f"! SDK member `{name}` signature changed",
+                severity="breaking",
+                before=o.signature or o.member_type,
+                after=n.signature or n.member_type,
+            )
 
 
 def _diff_endpoint(old: HttpEndpoint | None, new: HttpEndpoint | None, items: list[ChangeItem]) -> None:
@@ -290,6 +401,7 @@ def _diff_endpoint(old: HttpEndpoint | None, new: HttpEndpoint | None, items: li
     _diff_params(old.uri_parameters, new.uri_parameters, label="uri", items=items)
     _diff_params(old.body_parameters, new.body_parameters, label="body", items=items)
     _diff_response_bodies(old.response_bodies, new.response_bodies, items)
+    _diff_status_descriptions(old.status_codes, new.status_codes, items)
 
     old_codes = {s.code for s in old.status_codes}
     new_codes = {s.code for s in new.status_codes}
@@ -358,7 +470,7 @@ def diff_prose_sections(old_md: str, new_md: str) -> list[ChangeItem]:
             event="modified",
         )
     for key in sorted(set(old_s) & set(new_s)):
-        if old_s[key].strip() != new_s[key].strip():
+        if _normalize_sample_content(old_s[key]) != _normalize_sample_content(new_s[key]):
             _append(
                 items,
                 category="prose",
@@ -427,6 +539,11 @@ def diff_documents(
     if current.endpoint or prev_ep_data:
         old_ep = HttpEndpoint.model_validate(prev_ep_data) if prev_ep_data else None
         _diff_endpoint(old_ep, current.endpoint, cs.items)
+
+    prev_members = previous.get("sdk_members") or []
+    if current.sdk_members or prev_members:
+        old_members = [SdkMember.model_validate(m) for m in prev_members]
+        _diff_sdk_members(old_members, list(current.sdk_members), cs.items)
 
     old_prose = str(previous.get("prose_markdown") or "")
     new_prose = str(current.prose_markdown or "")

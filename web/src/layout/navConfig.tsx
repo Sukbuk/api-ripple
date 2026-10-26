@@ -28,30 +28,34 @@ export type NavGroup = {
   items: NavItem[];
 };
 
-/** v2 IA (docs/plan/v2/12-ui-ux-spec.md §2) */
+/** v3 IA (docs/plan/v3/22-ux-spec.md §2) */
 export const NAV_GROUPS: NavGroup[] = [
   {
     id: "home",
     label: "Home",
-    items: [{ to: "/", label: "Overview", icon: LayoutDashboard }],
-  },
-  {
-    id: "vault",
-    label: "Vault",
-    items: [{ to: "/vault", label: "Files", icon: FolderOpen }],
+    items: [{ to: "/", label: "Home", icon: LayoutDashboard }],
   },
   {
     id: "changes",
     label: "Changes",
-    items: [{ to: "/changes", label: "Timeline", icon: GitCompare }],
+    items: [{ to: "/changes", label: "Changes", icon: GitCompare }],
   },
   {
-    id: "sync",
-    label: "Sync",
+    id: "library",
+    label: "Library",
+    items: [{ to: "/vault", label: "Library", icon: FolderOpen }],
+  },
+  {
+    id: "sources",
+    label: "Sources",
+    items: [{ to: "/sources", label: "Sources", icon: Library }],
+  },
+  {
+    id: "activity",
+    label: "Activity",
     items: [
-      { to: "/sources", label: "Sources", icon: Library },
-      { to: "/schedule", label: "Schedule", icon: CalendarClock },
       { to: "/jobs", label: "Activity", icon: ListChecks },
+      { to: "/schedule", label: "Schedule", icon: CalendarClock },
     ],
   },
   {

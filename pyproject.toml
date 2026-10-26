@@ -5,6 +5,7 @@ description = "Sync Autodesk Platform Services documentation to an Obsidian vaul
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "platformdirs>=4.0",
     "apscheduler>=3.10",
     "deepdiff>=6.7",
     "fastapi>=0.115",
@@ -27,6 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "pip-audit>=2.7",
     "pytest>=8.2",
     "pytest-asyncio>=0.23",
     "ruff>=0.8",

@@ -110,16 +110,32 @@ class Settings(BaseSettings):
         )
 
     def resolved_config_dir(self) -> Path:
-        return self.config_dir or (self.repo_root / "config")
+        if self.config_dir is not None:
+            return self.config_dir
+        from tas_sync.workspace import default_paths
+
+        return default_paths(self)["config"]
 
     def resolved_data_dir(self) -> Path:
-        return self.data_dir or (self.repo_root / "data")
+        if self.data_dir is not None:
+            return self.data_dir
+        from tas_sync.workspace import default_paths
+
+        return default_paths(self)["data"]
 
     def resolved_vault_dir(self) -> Path:
-        return self.vault_dir or (self.repo_root / "vault")
+        if self.vault_dir is not None:
+            return self.vault_dir
+        from tas_sync.workspace import default_paths
+
+        return default_paths(self)["vault"]
 
     def resolved_staging_dir(self) -> Path:
-        return self.staging_dir or (self.repo_root / "staging")
+        if self.staging_dir is not None:
+            return self.staging_dir
+        from tas_sync.workspace import default_paths
+
+        return default_paths(self)["staging"]
 
     def db_path(self) -> Path:
         return self.resolved_data_dir() / "state.db"

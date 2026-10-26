@@ -71,7 +71,7 @@ function runDuration(run: RunRow): string {
 }
 
 export default function OverviewPage() {
-  useDocumentTitle("Overview");
+  useDocumentTitle("Home");
   const [, setOnboardingTick] = useState(0);
   const syncJob = useJobAction("sync");
   const graphJob = useJobAction("graph_rebuild");

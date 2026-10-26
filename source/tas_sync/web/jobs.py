@@ -63,6 +63,15 @@ def _finish_job(
     if error:
         payload["error"] = error
     event_bus.publish_threadsafe(loop, JobEvent(event_name, job_id, payload))
+    if status == "failed":
+        from tas_sync.notify.hub import emit_notification_event
+
+        emit_notification_event(
+            store,
+            "run.failed",
+            {"job_id": job_id, "kind": kind, "error": error},
+            dedupe_key=f"run.failed:{job_id}",
+        )
 
 
 def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
@@ -205,10 +214,14 @@ async def _worker_loop() -> None:
     while True:
         try:
             store = _store()
-            active = store.active_job()
-            if active and active["status"] == "queued":
+            if store.running_job() is not None:
+                await asyncio.sleep(0.5)
+                continue
+            nxt = store.next_queued_job()
+            if nxt is not None:
                 async with _job_lock:
-                    await _run_job(int(active["id"]))
+                    if store.running_job() is None:
+                        await _run_job(int(nxt["id"]))
         except Exception:  # noqa: BLE001
             pass
         await asyncio.sleep(0.5)
@@ -246,8 +259,6 @@ async def enqueue_job(kind: str, params: dict[str, Any] | None = None) -> dict[s
     if kind not in kinds:
         raise ValueError(f"Invalid job kind: {kind}")
     store = _store()
-    if store.active_job():
-        return {"status": "busy", "job": store.active_job()}
     job_id = store.create_job(kind, params or {})
     ensure_worker_started()
     await event_bus.publish(JobEvent("job_queued", job_id, {"kind": kind}))

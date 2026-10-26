@@ -71,7 +71,7 @@ RUN chown tassync:tassync /etc/crontab
 
 USER tassync
 
-HEALTHCHECK --interval=60s --timeout=30s --start-period=30s --retries=3 \
-    CMD tas-sync doctor || exit 1
+HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8765/healthz || exit 1
 
 CMD ["supercronic", "/etc/crontab"]

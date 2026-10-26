@@ -1,0 +1,15 @@
+.git
+.github
+web/node_modules
+web/e2e/screenshots
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+data/
+vault/
+staging/
+*.db
+.env
+build/
+dist/
+*.egg-info

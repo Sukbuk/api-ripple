@@ -70,7 +70,22 @@ class FetchClient:
         *,
         etag: str | None = None,
         last_modified: str | None = None,
+        settings: Any | None = None,
     ) -> FetchResult:
+        if settings is not None:
+            from tas_sync.fetch.policy import FetchPolicyError, validate_fetch_url
+
+            try:
+                validate_fetch_url(url, settings)
+            except FetchPolicyError as exc:
+                return FetchResult(
+                    url=url,
+                    status_code=0,
+                    body=b"",
+                    etag=None,
+                    last_modified=None,
+                    error=str(exc),
+                )
         headers: dict[str, str] = {}
         if etag:
             headers["If-None-Match"] = etag
@@ -153,8 +168,10 @@ class FetchClient:
         return base + random.uniform(0, 0.5)
 
 
-async def fetch_json(client: FetchClient, url: str) -> tuple[int, Any | None, str | None]:
-    result = await client.get(url)
+async def fetch_json(
+    client: FetchClient, url: str, *, settings: Any | None = None
+) -> tuple[int, Any | None, str | None]:
+    result = await client.get(url, settings=settings)
     if result.error or result.status_code != 200:
         return result.status_code, None, result.error or f"HTTP {result.status_code}"
     import json

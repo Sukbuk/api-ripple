@@ -85,6 +85,7 @@ async def process_page(
         url,
         etag=existing["etag"] if existing else None,
         last_modified=existing["last_modified"] if existing else None,
+        settings=settings,
     )
 
     if result.not_modified:
@@ -157,7 +158,16 @@ async def process_page(
     if change_set.items:
         stats.page_changes.append(change_set)
         for item in change_set.items:
-            store.record_change(run_id, key, item.category, item.as_detail())
+            detail = item.as_detail()
+            store.record_change(run_id, key, item.category, detail)
+            from tas_sync.notify.hub import maybe_notify_breaking_change
+
+            maybe_notify_breaking_change(
+                store,
+                page_key=key,
+                run_id=run_id,
+                detail=detail,
+            )
 
     store.upsert_page(
         key,
@@ -186,6 +196,9 @@ async def process_page(
         markdown=md,
         note_path=rel,
     )
+    from tas_sync.relations.extract import extract_relations
+
+    store.replace_doc_relations(pid, extract_relations(doc))
     api_title = doc.api_title or doc.api_name
     stats.moc_links.setdefault(api_title, []).append(rel)
     stats.pages_ok += 1

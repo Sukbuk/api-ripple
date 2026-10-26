@@ -40,11 +40,6 @@ async def create_job(body: JobCreate) -> dict[str, Any]:
         result = await enqueue_job(body.kind, body.params)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if result.get("status") == "busy":
-        raise HTTPException(
-            status_code=409,
-            detail={"error": "job_active", "job": result.get("job")},
-        )
     return result
 
 

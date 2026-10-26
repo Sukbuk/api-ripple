@@ -36,7 +36,7 @@ async def discover_sources(
         if source_filter and src.id not in source_filter:
             continue
         url = f"{sf.toc_base_url}/{src.id}.json"
-        status, toc, err = await fetch_json(client, url)
+        status, toc, err = await fetch_json(client, url, settings=settings)
         if err or not toc:
             console.print(f"[red]TOC failed[/red] {src.id}: {err or status}")
             failures.append(src.id)

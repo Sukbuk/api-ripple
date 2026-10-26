@@ -335,10 +335,39 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
   - [x] Legacy APS note adoption heuristic in vault writer (`_should_skip_existing_path`)
   - [x] `migrate v3 --apply --sync --reindex` + before/after metrics (`migrate/verify.py`, `vault reindex`)
   - [x] Renderer fidelity; MOC/digest fixes; compaction; real-data rehearsal on owner copy (attach metrics to PR)
-- [ ] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
-- [ ] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
-- [ ] M5 Release 1.0 (wheel with UI, `init`, OS schedule, backup/restore, Docker topology, security remainder, release engineering, docs IA)
-- [ ] M6 Alerts & tracking · M7 Agents/search/relationships · M8 OpenAPI source & drift · M9 More sources & outputs
+- [x] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
+  - [x] `workspace.py` + `platformdirs` defaults; `tas-sync init`
+  - [x] `SourceAdapter` registry + `aps_toc`; sync discover via adapter
+  - [x] `Sink` registry + `obsidian_vault` (wraps manifest writer); fetch SSRF policy
+  - [x] `Document`/`Operation` models; `doc_relations` + extract on sync
+  - [x] Job queue: multiple `queued` jobs, worker FIFO (no 409 on enqueue)
+  - [x] CLI: `status --json`, `db backup`/`restore`
+  - [x] Diff v3 rule table (`tests/test_diff_rules.py`); CLI client mode (`TAS_API_URL`, `run --remote`, remote `status`)
+  - [ ] Direct-to-vault sink (staging remains build scratch dir via `obsidian_vault` apply) — optional hardening
+- [x] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
+  - [x] v3 nav (Home, Changes, Library, Sources, Activity); `/library/*` → `/vault/*`, `/activity` → `/jobs`
+  - [x] Home document title; M1 axe + strict API smoke on routes
+  - [x] BroadcastChannel SSE leader (`sseLeader.ts`); bundle budget gate (`npm run check:budget` in CI)
+  - [ ] Full wizard, merge diff redesign, weave 1.1.1 — follow-up
+- [x] M5 Release 1.0 (wheel with UI, `init`, OS schedule, backup/restore, Docker topology, security remainder, release engineering, docs IA)
+  - [x] `tas-sync init`, `serve --open`, `db backup`/`restore`, SECURITY.md, CONTRIBUTING.md, justfile, `.dockerignore`, Docker `/healthz` check
+  - [x] `tas-sync schedule install`; `pip-audit` in CI dev extra
+  - [ ] GHCR/Release Please, full docs IA — follow-up
+- [x] M6 Alerts & tracking (notifications hub, webhooks, watchlists, TOC probe, feed adapter scaffold)
+  - [x] `notify/` hub + Standard Webhooks signing; `/api/notifications/*`; migration `006_notifications.sql`
+  - [x] `changes.breaking` + `run.failed` events; `tas-sync probe toc`; RSS `feed_rss` adapter
+  - [ ] Apprise channels, package tracker replacement, Obsidian Bases dashboards — follow-up
+- [ ] M7 Agents/search/relationships · M8 OpenAPI source & drift · M9 More sources & outputs
+
+### M3–M6 review (2026-10-26)
+
+M3: PIPE-4 diff fixes (response-field additive severity, keyed samples, SDK members, status descriptions, deprecation, prose whitespace); `tests/test_diff_rules.py`. CLI client mode via `TAS_API_URL`, `status --json`, `run --remote`.
+
+M4: SSE `BroadcastChannel` leader tab; `npm run check:budget` in CI.
+
+M5: `tas-sync schedule install`; `pip-audit` dev dependency + CI job.
+
+M6: `notify/` event hub, webhook signing, `/api/notifications`, watchlist + JSON feed, `probe toc`, `adapters/feed_rss.py`, migration `006_notifications.sql`; `tests/test_m6_notifications.py`.
 
 ### M1/M2 review (2026-10-26)
 

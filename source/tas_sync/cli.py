@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import os
+import webbrowser
+from pathlib import Path
 from typing import Optional
 
 import typer
@@ -20,9 +22,13 @@ app = typer.Typer(no_args_is_help=True, add_completion=False)
 graph_app = typer.Typer(no_args_is_help=True, add_completion=False)
 migrate_app = typer.Typer(no_args_is_help=True, add_completion=False)
 db_app = typer.Typer(no_args_is_help=True, add_completion=False)
+schedule_app = typer.Typer(no_args_is_help=True, add_completion=False)
+probe_app = typer.Typer(no_args_is_help=True, add_completion=False)
 app.add_typer(graph_app, name="graph")
 app.add_typer(migrate_app, name="migrate")
 app.add_typer(db_app, name="db")
+app.add_typer(schedule_app, name="schedule")
+app.add_typer(probe_app, name="probe")
 console = Console()
 
 
@@ -31,6 +37,56 @@ def _cli_entry() -> None:
     from tas_sync.logging_config import configure_logging
 
     configure_logging(get_settings().resolved_data_dir())
+
+
+@app.command("init")
+def init_cmd(
+    workspace: Path = typer.Option(
+        None,
+        "--workspace",
+        "-w",
+        help="Workspace root (creates config/, data/, vault/)",
+    ),
+    vault: Path | None = typer.Option(None, "--vault", help="Obsidian vault path"),
+    json_out: bool = typer.Option(False, "--json", help="Print machine-readable summary"),
+) -> None:
+    """Create workspace directories and default config (M5 first-run)."""
+    from tas_sync.init_workspace import run_init
+
+    target = workspace or Path.cwd() / "tas-sync-workspace"
+    raise typer.Exit(run_init(target, vault_path=vault, json_out=json_out))
+
+
+@app.command("status")
+def status_cmd(json_out: bool = typer.Option(False, "--json", help="JSON output")) -> None:
+    """Show sync health, schedule, and job queue."""
+    from tas_sync.status_cmd import collect_status
+
+    raise typer.Exit(collect_status(json_out=json_out))
+
+
+@db_app.command("backup")
+def db_backup_cmd(
+    dest: Path | None = typer.Option(None, "--dest", help="Output .tar.gz path"),
+) -> None:
+    from tas_sync.backup import backup_workspace
+
+    settings = get_settings()
+    path = backup_workspace(settings, dest)
+    console.print(f"Backup written to {path}")
+    raise typer.Exit(0)
+
+
+@db_app.command("restore")
+def db_restore_cmd(
+    archive: Path = typer.Argument(..., help="Backup .tar.gz from tas-sync db backup"),
+    merge: bool = typer.Option(False, help="Merge into existing workspace instead of replacing"),
+) -> None:
+    from tas_sync.backup import restore_workspace
+
+    restore_workspace(get_settings(), archive, merge=merge)
+    console.print("Restore complete.")
+    raise typer.Exit(0)
 
 
 @app.command()
@@ -64,6 +120,26 @@ def discover(
     asyncio.run(_disc())
 
 
+@schedule_app.command("install")
+def schedule_install_cmd(
+    interval_hours: int = typer.Option(168, help="Hours between runs (non-Windows)"),
+) -> None:
+    """Install an OS-level scheduled `tas-sync run` (M5)."""
+    from tas_sync.schedule_install import install_os_schedule
+
+    raise typer.Exit(install_os_schedule(interval_hours=interval_hours))
+
+
+@probe_app.command("toc")
+def probe_toc_cmd() -> None:
+    """Probe TOC page counts and emit source.toc_changed notifications (M6)."""
+    from tas_sync.probes.toc_probe import run_toc_probes
+
+    report = run_toc_probes()
+    console.print(report)
+    raise typer.Exit(0)
+
+
 @app.command("run")
 def run_cmd(
     source: Optional[list[str]] = typer.Option(None, "--source", "-s"),
@@ -73,8 +149,20 @@ def run_cmd(
         "--plan",
         help="Sync to staging only and print a vault write preview (no swap)",
     ),
+    remote: bool = typer.Option(
+        False,
+        "--remote",
+        help="Enqueue sync on a running server (requires TAS_API_URL)",
+    ),
 ) -> None:
     """Discover, fetch, parse, diff, and emit the Obsidian vault."""
+    if remote:
+        from tas_sync.cli_remote import remote_enqueue_sync
+
+        result = remote_enqueue_sync(list(source) if source else None)
+        console.print(result)
+        raise typer.Exit(0)
+
     settings = get_settings()
     dry_run = plan or skip_vault_swap
     code = asyncio.run(run_sync(source_filter=source, skip_vault_swap=dry_run))
@@ -206,6 +294,7 @@ def graph_export(
 def serve_cmd(
     host: str | None = typer.Option(None, help="Bind host (default: ui_bind_host from settings)"),
     port: int = typer.Option(8765),
+    open_browser: bool = typer.Option(False, "--open", help="Open dashboard in the default browser"),
 ) -> None:
     """Start the local dashboard and API."""
     from pathlib import Path
@@ -230,6 +319,9 @@ def serve_cmd(
         console.print(
             "[yellow]Web UI bundle missing[/yellow] — run: [bold]cd web && npm install && npm run build[/bold]"
         )
+    url = f"http://{bind}:{port}/"
+    if open_browser:
+        webbrowser.open(url)
     uvicorn.run("tas_sync.web.app:app", host=bind, port=port, reload=False)
 
 

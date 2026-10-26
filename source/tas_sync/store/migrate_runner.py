@@ -12,6 +12,8 @@ MIGRATION_FILES: dict[int, str] = {
     2: "002_v2_documents.sql",
     3: "003_vault_writer.sql",
     4: "004_runs_scope.sql",
+    5: "005_relations.sql",
+    6: "006_notifications.sql",
 }
 
 

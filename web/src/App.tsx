@@ -7,6 +7,11 @@ import JobEventsProvider from "@/jobs/JobEventsProvider";
 import AppShell from "@/layout/AppShell";
 import NotFoundPage from "@/pages/NotFoundPage";
 import {
+  ActivityRedirect,
+  ActivityScheduleRedirect,
+  LibraryRedirect,
+} from "@/routes/legacyRedirects";
+import {
   ChangesPage,
   CypherPage,
   GraphExplorerPage,
@@ -47,6 +52,9 @@ export default function App() {
                 <Routes>
                   <Route element={<AppShell />}>
                     <Route index element={<OverviewPage />} />
+                    <Route path="library/*" element={<LibraryRedirect />} />
+                    <Route path="activity" element={<ActivityRedirect />} />
+                    <Route path="activity/schedule" element={<ActivityScheduleRedirect />} />
                     <Route path="vault/*" element={<VaultWorkspacePage />} />
                     <Route path="links" element={<LinksPage />} />
                     <Route path="graph" element={<GraphExplorerPage />} />

@@ -35,18 +35,20 @@ def test_settings_env_beats_yaml(tmp_path: Path, monkeypatch) -> None:
     assert get_settings().neo4j_uri == "bolt://env:7687"
 
 
-def test_job_busy_returns_409(tmp_path: Path, monkeypatch) -> None:
+def test_job_queues_when_worker_busy(tmp_path: Path, monkeypatch) -> None:
     data = tmp_path / "data"
     data.mkdir()
     monkeypatch.setenv("TAS_DATA_DIR", str(data))
     clear_settings_cache()
     with TestClient(app) as client:
         store = Store(get_settings().db_path())
+        store.init_schema()
         job_id = store.create_job("sync", {})
         store.update_job(job_id, status="running", started_at=utc_now_iso())
         r = client.post("/api/jobs", json={"kind": "sync", "params": {}})
-        assert r.status_code == 409
-        assert r.json()["detail"]["error"] == "job_active"
+        assert r.status_code == 201
+        assert r.json()["status"] == "queued"
+        assert store.queued_job_count() == 1
 
 
 def test_stale_running_job_recovered_on_startup(tmp_path: Path, monkeypatch) -> None:

@@ -1267,14 +1267,49 @@ class Store:
                 (job_id,),
             )
 
-    def active_job(self) -> dict[str, Any] | None:
+    def running_job(self) -> dict[str, Any] | None:
         with self.connect() as conn:
             row = conn.execute(
-                "SELECT * FROM jobs WHERE status IN ('queued', 'running') ORDER BY id DESC LIMIT 1"
+                "SELECT * FROM jobs WHERE status = 'running' ORDER BY id ASC LIMIT 1"
             ).fetchone()
-            if not row:
-                return None
-            return self._hydrate_job_row(row)
+            return self._hydrate_job_row(row) if row else None
+
+    def next_queued_job(self) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM jobs WHERE status = 'queued' ORDER BY id ASC LIMIT 1"
+            ).fetchone()
+            return self._hydrate_job_row(row) if row else None
+
+    def queued_job_count(self) -> int:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS n FROM jobs WHERE status = 'queued'"
+            ).fetchone()
+            return int(row["n"]) if row else 0
+
+    def active_job(self) -> dict[str, Any] | None:
+        running = self.running_job()
+        if running is not None:
+            return running
+        return self.next_queued_job()
+
+    def replace_doc_relations(
+        self, from_doc_id: str, rows: list[tuple[str, str, str, str]]
+    ) -> None:
+        now = utc_now_iso()
+        with self.connect() as conn:
+            conn.execute("DELETE FROM doc_relations WHERE from_doc_id = ?", (from_doc_id,))
+            for from_id, rel_type, to_ref, label in rows:
+                conn.execute(
+                    """
+                    INSERT INTO doc_relations (from_doc_id, rel_type, to_ref, label, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(from_doc_id, rel_type, to_ref) DO UPDATE SET
+                      label = excluded.label, created_at = excluded.created_at
+                    """,
+                    (from_id, rel_type, to_ref, label, now),
+                )
 
     @staticmethod
     def _resolve_registry_page_id(
@@ -1762,6 +1797,193 @@ class Store:
                 "INSERT INTO note_fts (note_path, title, body) VALUES (?, ?, ?)",
                 (note_path, title, body),
             )
+
+    def insert_notify_event(self, event_id: str, event_type: str, payload: dict[str, Any]) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO notify_events (id, event_type, payload_json, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (event_id, event_type, json.dumps(payload), utc_now_iso()),
+            )
+
+    def find_notify_event_by_dedupe(self, dedupe_key: str, event_type: str) -> str | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT id FROM notify_events
+                WHERE event_type = ? AND json_extract(payload_json, '$._dedupe') = ?
+                ORDER BY created_at DESC LIMIT 1
+                """,
+                (event_type, dedupe_key),
+            ).fetchone()
+        return str(row["id"]) if row else None
+
+    def list_notification_rules(
+        self,
+        *,
+        enabled_only: bool = True,
+        event_type: str | None = None,
+    ) -> list[dict[str, Any]]:
+        clauses = ["1=1"]
+        params: list[Any] = []
+        if enabled_only:
+            clauses.append("enabled = 1")
+        if event_type:
+            clauses.append("event_type = ?")
+            params.append(event_type)
+        where = " AND ".join(clauses)
+        with self.connect() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM notification_rules WHERE {where} ORDER BY id",
+                params,
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def create_notification_rule(
+        self,
+        event_type: str,
+        channel: str,
+        config: dict[str, Any],
+        *,
+        enabled: bool = True,
+    ) -> int:
+        with self.connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO notification_rules (event_type, channel, config_json, enabled, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    event_type,
+                    channel,
+                    json.dumps(config),
+                    1 if enabled else 0,
+                    utc_now_iso(),
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def insert_notification_delivery(
+        self,
+        *,
+        event_id: str,
+        rule_id: int | None,
+        channel: str,
+        status: str,
+        detail: dict[str, Any],
+    ) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO notification_deliveries
+                (event_id, rule_id, channel, status, detail_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    event_id,
+                    rule_id,
+                    channel,
+                    status,
+                    json.dumps(detail),
+                    utc_now_iso(),
+                ),
+            )
+
+    def list_notify_events(self, *, limit: int = 50) -> list[dict[str, Any]]:
+        cap = max(1, min(limit, 200))
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM notify_events ORDER BY created_at DESC LIMIT ?",
+                (cap,),
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            item["payload"] = json.loads(item.pop("payload_json") or "{}")
+            out.append(item)
+        return out
+
+    def list_watchlist(self, *, kind: str | None = None) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            if kind:
+                rows = conn.execute(
+                    "SELECT * FROM watchlist_items WHERE kind = ? ORDER BY id",
+                    (kind,),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM watchlist_items ORDER BY id").fetchall()
+        return [dict(r) for r in rows]
+
+    def add_watchlist_item(self, kind: str, value: str, label: str | None = None) -> int:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO watchlist_items (kind, value, label, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (kind, value, label, utc_now_iso()),
+            )
+            row = conn.execute(
+                "SELECT id FROM watchlist_items WHERE kind = ? AND value = ?",
+                (kind, value),
+            ).fetchone()
+            return int(row["id"]) if row else 0
+
+    def remove_watchlist_item(self, item_id: int) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM watchlist_items WHERE id = ?", (item_id,))
+
+    def get_source_probe_state(self, source_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM source_probe_state WHERE source_id = ?",
+                (source_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def upsert_source_probe_state(
+        self,
+        source_id: str,
+        page_count: int,
+        detail: dict[str, Any],
+    ) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO source_probe_state (source_id, page_count, checked_at, detail_json)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(source_id) DO UPDATE SET
+                    page_count = excluded.page_count,
+                    checked_at = excluded.checked_at,
+                    detail_json = excluded.detail_json
+                """,
+                (source_id, page_count, utc_now_iso(), json.dumps(detail)),
+            )
+
+    def insert_changelog_entries(self, entries: list[dict[str, Any]]) -> int:
+        n = 0
+        with self.connect() as conn:
+            for entry in entries:
+                conn.execute(
+                    """
+                    INSERT INTO changelog_entries
+                    (source, title, url, published_at, summary, payload_json, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        entry.get("source", "feed"),
+                        entry.get("title", ""),
+                        entry.get("url"),
+                        entry.get("published_at"),
+                        entry.get("summary"),
+                        json.dumps(entry.get("payload") or {}),
+                        utc_now_iso(),
+                    ),
+                )
+                n += 1
+        return n
 
 
 def content_hash_bytes(data: bytes) -> str:
