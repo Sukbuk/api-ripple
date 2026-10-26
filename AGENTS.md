@@ -40,14 +40,14 @@
 3. **Track Progress**: Mark items complete as you go  
 4. **Explain Changes**: High-level summary at each step  
 5. **Document Results**: Add review section to `docs/tasks/todo.md`  
-6. **Capture Lessons**: Update `docs/lasks/lessons.md` after corrections
+6. **Capture Lessons**: Update `docs/tasks/lessons.md` after corrections
 
 ## Core Principles
 - **Simplicity First**: Make every change as simple as possible. Impact minimal code.  
 - **No Laziness**: Find root causes. No temporary fixes. Senior developer standards.
 
 ## Spec
-All high-level requirements for this app can be found in `.docs/plan/`.
+All high-level requirements for this app can be found in `docs/plan/`.
 
 ## App Source Code
 App source code can be found in `./source`

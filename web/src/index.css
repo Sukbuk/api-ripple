@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@source "../node_modules/@adsk/weave-shadcn/dist/weave-shadcn.es.js";
+
+/* Nested TreeView lists: app utilities can override library pl-[var(--treeview-indent)] */
+[role="tree"] [role="group"] {
+  padding-left: var(--treeview-indent);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Weave Sheet slide animations can leave the panel off-screen when the page overflowed horizontally. */
+[data-slot="sheet-content"][data-state="open"] {
+  transform: translate3d(0, 0, 0);
+}
+
+/* UX-1: weave-shadcn 1.1.0 dialog overlay stacks above content (hotfix until upstream). */
+[data-slot="dialog-content"] {
+  z-index: 10002;
+}
+
+/* Weave references /fonts/*.woff2 — place Artifakt files in public/fonts (see public/fonts/README.md). */
+@font-face {
+  font-family: "Artifakt Element";
+  src: local("Segoe UI"), local("Helvetica Neue"), local("Arial");
+  font-display: swap;
+}
+
+/* Density-aware spacing (sync with weave density via data-density on html). */
+html[data-density="low"],
+html:not([data-density]) {
+  --space-page: 24px;
+  --space-section: 16px;
+  --space-panel: 16px;
+  --toolbar-h: 40px;
+  --panel-header-h: 40px;
+}
+
+html[data-density="medium"] {
+  --space-page: 20px;
+  --space-section: 16px;
+  --space-panel: 12px;
+  --toolbar-h: 36px;
+  --panel-header-h: 36px;
+}
+
+html[data-density="high"] {
+  --space-page: 16px;
+  --space-section: 12px;
+  --space-panel: 12px;
+  --toolbar-h: 32px;
+  --panel-header-h: 32px;
+}
+
+.text-foreground-muted {
+  color: var(--foreground-muted);
+}
+
+.border-border {
+  border-color: var(--border);
+}
+
+.cm-protected-region {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}

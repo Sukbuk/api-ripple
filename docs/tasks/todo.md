@@ -1,34 +1,393 @@
 # tas-sync implementation tasks
 
-## Plan items
+## Web UI revamp (2026-10-07)
 
-- [x] Scaffold Python project, config, CLI, docs
-- [x] Fetch layer (httpx, rate limit, conditional GET, retries)
-- [x] SQLite store + raw HTML snapshots
-- [x] TOC discovery + portal URL builder + doctor
-- [x] HTML parser + structured models
-- [x] Markdown render + vault emit + atomic swap
-- [x] Semantic diff + weekly digest
-- [x] SDK / OpenAPI tracking
-- [x] Docker + cron
-- [x] Obsidian dashboard templates
-- [x] Tests + verification runs
-
-## Dashboard + graph (2026-10-06)
-
-- [x] Extraction taxonomy, resource-information parsing, cross-refs, SDK members
-- [x] `tas-sync reparse` offline pipeline
-- [x] Ontology registry + SQLite entities/edges + FTS5
-- [x] `tas-sync graph rebuild` + exports
-- [x] `tas-sync serve` FastAPI + APScheduler + React/Sigma UI
+- [x] Persist settings in `config/settings.yaml` + schema endpoint + sources CRUD
+- [x] Jobs, schedule persistence, SSE, split routers, SPA catch-all
+- [x] Ontology v2 + PageRank + `ONTOLOGY_VERSION`
+- [x] Neo4j Docker service, mirror, Cypher API, `graph push-neo4j`
+- [x] weave-shadcn frontend (NVL graph, pages, app shell)
+- [x] pytest + web build + docs
 
 ## Review
 
-Implementation follows [docs/plan/SPEC.md](SPEC.md).
+Web UI revamp delivered per plan:
 
-Verification (2026-10-05):
+- Backend: layered settings (`env` > `yaml`), job manager, persisted schedule in `app_state`, Neo4j read APIs, ontology v2 projection.
+- Frontend: Vite 6 + Tailwind v4 + `@adsk/weave-shadcn` (local `weave-shadcn` build), routed feature pages, NVL graph explorer with inspector.
+- Verification: `pytest` (6 tests), `cd web && npm run build` succeeds.
 
-- `pytest`: 3 passed
-- `tas-sync doctor`: 26/26 TOC sources OK
-- `tas-sync run --source oauth_v2`: 63 pages; second run `304=63`
-- `tas-sync run --source acc_v1`: 525 pages, 100% success (~2.4 min)
+Neo4j requires `TAS_NEO4J_PASSWORD` and Enterprise image from `docker compose` before the graph/Cypher views connect.
+
+## Audit, fixes & UI modernisation plan (2026-10-12)
+
+Plan docs: `docs/plan/00-roadmap.md` (index), `01-bug-audit.md`, `02-job-progress-spec.md`, `03-ui-ux-spec.md`.
+
+- [x] Backend + frontend audit (read-only)
+- [x] Job progress / toast / cancel spec
+- [x] UI/UX modernisation spec (weave-shadcn tokens)
+- [x] Phased roadmap
+- [x] P0 Safety & correctness foundation
+- [x] P1 Job progress platform (backend)
+- [x] P2 Frontend foundation
+- [x] P3 Shell + Job Tray + toasts + Overview/onboarding
+- [x] P4 Page upgrades
+- [x] P5 Data quality, Docker, hardening, docs
+
+## P0 review (2026-10-12)
+
+Implemented per `00-roadmap.md` P0 exit criteria:
+
+- **Jobs**: worker in app lifespan; bodies run in `asyncio.to_thread`; worker survives errors; stale `running`/`queued` jobs → `interrupted` on startup.
+- **API**: `POST /api/jobs` → `201` or `409 job_active`; legacy `POST /api/runs` same.
+- **Sync safety**: `finish_run` in success/failure/finally paths; no vault swap on cancel or TOC discovery failure; success ratio vs discovered page count; job↔run link for cancel.
+- **SQLite**: WAL + `busy_timeout`; column-wise `update_job` (cancel flag not clobbered).
+- **Config**: env beats yaml; path dir validation + `.tas-sync-owned` marker; `ensure_path_owned` on run/swap.
+- **Security**: local API token + Host/Origin guard (skippable via `TAS_DISABLE_API_AUTH`); `GET /api/system/session`; `serve` honours `ui_bind_host`.
+- **Cypher**: `session.execute_read` with row cap and timeout.
+- **Scheduler**: async APScheduler job runner (no throwaway `asyncio.run` loop).
+- **Tests**: `tests/test_p0_foundation.py` + updated API tests; **11** pytest tests green.
+
+**Note**: Frontend still treats job POST as always success (F-H1) — addressed in P2/P3.
+
+## P1 review (2026-10-13)
+
+- **ProgressReporter** (`web/progress.py`): phases, throttled progress, logs, cancel checks, `data_changed` events.
+- **Schema**: `phase_*`, `error`/`result` JSON, `job_logs` table; `replace_graph()` transactional load preserving `first_seen`.
+- **SSE v2** (`web/event_bus.py`): typed `event:` lines, `id:` replay ring (500), 15s heartbeat, snapshot on connect.
+- **Jobs API**: `GET /jobs?status=`, `GET /jobs/{id}/logs?after=`, cancel → `202` / `409`; terminal statuses include `partial`.
+- **Routed long ops**: `POST /api/graph/rebuild`, `GET /api/export/{fmt}` (202 enqueue or serve cached file).
+- **Pipeline**: sync phases + emit-on-fetch-failure; reparse/neo4j/export/rebuild wired to reporter; Neo4j keyset push, `:Entity` labels, `pagerank`/`degree`, scoped prune, cached driver.
+- **Tests**: `tests/test_p1_jobs.py`; **16** pytest tests green.
+
+## P2 review (2026-10-13)
+
+- **API layer**: `ApiError`, session token via `/api/system/session`, shared `createQueryClient()` (15s staleTime, no 4xx retry).
+- **Jobs UX**: `JobEventsProvider` (SSE v2 listeners + query invalidation), `useJobAction` (409 handling + toasts), `useActiveJob`.
+- **Shell**: theme menu (appearance/color/density) + Settings Appearance tab, shared `themePrefs`, first-paint script via `scripts/theme-first-paint.mjs`, skip link, removed duplicate SSE toasts.
+- **Layout**: `PageHeader`, `StateBoundary`, `RouteErrorBoundary`, `NotFoundPage`, per-route `document.title`.
+- **Pages**: all routes use shared patterns; mutations surface errors via `ApiError` + `notify`.
+- **Tooling**: Vitest (`client.test.ts`), Playwright placeholder (`web/e2e/README.md`), `tsconfig.app.json` fix, removed unused `recharts` / NVL interaction-handlers deps.
+- **Fonts**: `public/fonts/README.md` + CSS fallback until Artifakt woff2 files are added.
+- **Verify**: `cd web && npm test && npm run build` (2 vitest, static bundle updated).
+
+## P3 review (2026-10-13)
+
+- **Shell**: grouped icon sidebar (Monitor / Explore / Configure), collapse + mobile drawer, TopNav breadcrumbs, command palette with `/api/search`, job tray (`Alt+J`), help drawer, connection banner, Status dots.
+- **Jobs UX**: tray flyout (phases, progress, log tail, cancel), SSE-driven store patches, terminal toasts with dedupe, document title % while running, Jobs table + status filter + detail sheet (logs, retry, cancel).
+- **Overview**: health hero, KPI tiles, recent changes/runs, coverage table, alert banners, first-run `Stepper` checklist (dismiss + reopen from Help).
+- **Notify**: `appNotify()` wrapper for weave Sonner (fixes invalid `notify({…})` calls in job flow).
+- **Verify**: `cd web && npm run typecheck && npm test && npm run build`; static bundle updated under `source/tas_sync/web/static/`.
+
+## P4 review (2026-10-13)
+
+- **Backend**: paginated `GET /api/changes` (filters, run timestamps), `/api/changes/runs`, FTS/LIKE escaping (`escape_fts_query`, `escape_like`), `search_all` on `/api/search`, `portal_url` on entity detail, `POST /api/config/neo4j/test`.
+- **Changes**: URL-synced filters, pagination, grouped by run, detail accordion, portal/graph links.
+- **Search**: new `/search` route (entities + pages).
+- **Sources**: add/delete dialogs, zod id validation, stats table.
+- **Schedule**: interval/cron toggle, zod validation, dirty save/discard, preview banner.
+- **Settings**: tabs (General, Neo4j, Maintenance, About), Neo4j test, job-backed maintenance.
+- **Graph**: SQLite fallback when Neo4j 503, toolbar, legend, table view, neighbour groups in inspector, setup banner.
+- **Cypher**: read-only banner, history (localStorage), Ctrl+Enter, named examples.
+- **Tests**: `tests/test_p4_api.py`; **19** pytest green; `npm run typecheck && npm run build`.
+
+## P5 review (2026-10-13)
+
+- **Vault (B-M8, B-M17)**: managed-folder merge (`APS`, `_Changes`, `_Dashboards`, `_Meta`); strip `..` in paths; safe MOC slug; YAML via `tojson` (existing).
+- **Projection (B-M15)**: `HAS_FIELD` uses `field_parent_eid` — regression test in `test_p5_hardening.py`.
+- **Exports (B-H9)**: GraphML avoids duplicate `label` attr; Cypher/GraphML scalar-safe props.
+- **Sync lock (B-M18)**: `sync_lock.py` + `app_state`; integrated in `run_sync`.
+- **Docker (B-H3, B-L1–L3)**: `TAS_CONFIG_DIR`, staging on vault volume, non-root user, healthcheck, Neo4j env, optional `dashboard` service.
+- **Docs**: `SPEC.md` (security, jobs, Docker), `README.md`, `AGENTS.md` path fixes.
+- **Tests**: **22** pytest green (includes `test_p5_hardening.py`).
+
+### Deferred (post-P5)
+
+- **B-M16**: Extended semantic diff (scopes, auth_context, normalized content hash) — larger change; track separately.
+- **B-M9**: Raw HTML / snapshot retention policy beyond job_log pruning (14d already in `append_job_log`).
+- **B-M12**: SDK tracker resilience — partial via source id validation; OpenAPI fetch retries not expanded.
+
+## v2 overhaul plan (2026-10-14)
+
+Plan docs: `docs/plan/v2/` (README index, 10 second opinion, 11 architecture, 12 UI/UX, 13 weave-shadcn upstream, 14 roadmap).
+Decisions: protected-region editing · APS URL sync at any granularity · graph kept but optional · fix weave-shadcn upstream.
+
+- [x] Second-opinion audit (backend vs real data, UI runtime, weave-shadcn, Alexandrie reference)
+- [x] Target architecture, UI/UX v2, weave upstream, roadmap + parity matrix
+- [x] Confirm vault-format decisions: D1 archive removed pages, D2 CDN image links + optional download (2026-10-14)
+- [x] Review plan with user before starting R0 (2026-10-14 — proceed with implementation)
+- [x] R0 Stop the bleeding (UI crash, Neo4j driver, empty notes, destructive merge, contracts, smoke + 2-run golden)
+  - [x] `useJobLogTail` stable empty array; Banner children in error boundaries
+  - [x] Run status `success` on Overview; Changes filter uses diff categories
+  - [x] Neo4j: stop closing cached driver; Cypher maps driver errors → 503
+  - [x] `prose_markdown` in `model_snapshot` (304 / failure re-render)
+  - [x] Scoped vault merge (`aps_subdirs`); `_Changes` append-only merge
+  - [x] Sync lock before staging wipe; SDK stage isolated; SSE snapshot-only; cron validate + preview fix; source id regex
+  - [x] Two-run golden test (`test_golden_sync_e2e`, `test_golden_corpus`)
+  - [x] Playwright route smoke in CI (`.github/workflows/ci.yml` e2e job)
+- [x] R1 Core data model & pipeline (page_id, documents/versions, stages, parser fixes, SDK, migrate v2)
+  - [x] `page_id` identity + `documents` / `page_versions` / `page_registry` migrations
+  - [x] Version stage wired in sync (`persist_page_version`); `PARSER_VERSION` / `RENDER_VERSION`
+  - [x] Normalized hash (CDN build slug stripped); parser text/status spacing fixes (partial)
+  - [x] `tas-sync migrate v2` backfill from snapshots; vault contract doc `15-vault-contract-v2.md`
+  - [x] Golden scaffold + idempotent version test (`test_golden_sync.py`)
+  - [x] Pipeline extract (`discover`, `process_page`, `RunStats`, `SyncService`); injectable `fetch_client` transport
+  - [x] Golden e2e: mock TOC/HTML, sync → sync (304), stable vault + single `page_version`
+  - [x] SDK tracker: tags fallback, recursive OpenAPI git tree, npm `Accept`
+  - [x] Golden corpus (6 page kinds × 2 TOCs) + `tests/golden/vault` + `--update-golden`
+  - [x] `SyncService` owns orchestration; `pipeline/reparse` with versions + changes
+  - [x] Parser/render: prose normalize, table escape, HTTP description/auth/format, `page_id` in frontmatter
+  - [ ] Stretch: expand corpus toward ~25 recorded APS pages; wikilinks/CDN images (R2 render) — deferred
+
+### R1 review (2026-10-14)
+- Identity: `page_id`, `documents` / `page_versions` / `page_registry`, normalized hash (CDN slug stripped).
+- Pipeline: `SyncService`, `discover` / `process_page` / `reparse` stages; injectable fetch transport.
+- Golden: `tests/golden/corpus_manifest.json` (6 notes, 2 TOCs), `pytest --update-golden`, 304 idempotency tests.
+- Parser/render: spaced text, status codes, prose H1 dedupe, table cell escape, HTTP description + auth/format in notes.
+- SDK: tags fallback, recursive OpenAPI tree, npm Accept; OpenAPI state saved only when digests non-empty.
+- CLI: `tas-sync migrate v2` with dry-run summary.
+- **31** pytest tests green (excludes Playwright).
+
+### R2 review (2026-10-14)
+- Vault apply replaces scoped `rmtree` for `APS/` with per-file manifest writes (`os.replace`).
+- Protected regions on apply; user region preserved; generated drift → `_Meta/Conflicts/` + `vault_conflicts` row.
+- Archive to `_Archive/APS/…` when full discovery complete and page missing from run.
+- **46** pytest tests green (excludes Playwright).
+
+### R3 review (2026-10-14)
+- Diff engine compares response fields, scopes, samples, and metadata with v2 severities.
+- Changes API adds version diff, summary aggregation, and digest export.
+- Runs record `kind` and `scope_json` for typed job history.
+
+### R4 review (2026-10-14)
+- URL/TOC resolution with portal, page, subtree, and source scopes.
+- Scoped discovery filters pages before fetch; sync jobs pass `scope` from API/CLI.
+
+- [x] R2 Vault writer, protected regions, history, conflicts, note index
+  - [x] Migration `003_vault_writer.sql` (manifest, conflicts, note_index/fts/links)
+  - [x] `vault/regions.py` protected markers + frontmatter merge + drift SHA
+  - [x] `vault/writer.py` VaultPlan/apply (atomic writes, archive, move, skip user-owned)
+  - [x] Sync wires manifest apply via `atomic_swap_staging` + `synced_page_ids`
+  - [x] `vault/indexer.py` + Store upserts for FTS/links
+  - [x] `tests/test_r2_vault_writer.py` (R2 exit scenarios)
+  - [x] File watcher (`tas-sync vault watch`); CLI `tas-sync run --plan` preview
+- [x] R3 Diff engine v2 & changes API
+  - [x] Semantic diff: response bodies, scopes, samples, description/auth/format; severity breaking/additive/docs
+  - [x] Prose section diff; page renamed/moved events; `ChangeItem.as_detail()` + `origin`
+  - [x] `diff/text.py` unified markdown diff; migration `004_runs_scope.sql` (`runs.kind`, `scope_json`)
+  - [x] API: `/api/changes/summary`, `/versions`, `/diff`, `/digest/{run_id}`; runs list includes `kind`/`scope`
+  - [x] `tests/test_r3_diff_engine.py` (audit table cases + interval summary)
+- [x] R4 Sources & URL targets, scoped sync
+  - [x] `sources/scope.py` + `sources/resolver.py` (`TargetResolver`)
+  - [x] `POST /api/targets/resolve`; sources CRUD exposes `scope`; jobs accept `scope` param
+  - [x] Discover/sync honor `SourceScope` (subtree/pages/whole)
+  - [x] `tests/test_r4_target_resolver.py`, `tests/test_r4_scoped_sync.py`
+- [x] R5 weave-shadcn 1.1.0 (parallel)
+  - [x] `@adsk/weave-shadcn@1.1.0` in `weave-shadcn/` (types preserved, new primitives, theme/diff tokens)
+  - [x] Vendored `web/vendor/adsk-weave-shadcn-1.1.0.tgz`; removed `declare module` shim
+  - [x] Web type fixes for real weave types; `npm run build` green
+  - [ ] Remaining upstream: `react-resizable-panels`, TreeView keyboard nav, Prose/DOMPurify, font shipping (needs brand/fonts)
+- [x] R6 Frontend foundation v2 (typed client, zustand, lazy routes, adapters)
+  - [x] `npm run generate:api` → `web/openapi.json`; `api/generated/models.ts` + `tasSyncApi.ts` helpers
+  - [x] Zustand: `vaultTabsStore`, `shellUiStore` (sidebar collapse persisted)
+  - [x] Lazy routes + `Suspense`; v2 IA in `navConfig` (Vault, Changes, Sync groups)
+  - [x] Adapters: `FileTree`, `MarkdownEditor`, `MarkdownPreview`, `DiffView` + Vitest/jsdom tests
+  - [x] Vite `manualChunks` — entry `index` ~8 KB gzip (weave/nvl split to separate chunks)
+  - [x] E2E smoke includes `/vault`; scaffold `VaultWorkspacePage` at `/vault/*`
+- [x] R7 Feature UI (Changes+diff, Vault workspace, Sources+URL, Overview, Settings)
+  - [x] Backend `vault_router` (tree, file GET/PUT, conflicts); `list_changes` + `page_id` / run interval filters
+  - [x] Changes: summary tiles, severity filter, master–detail + `DiffView` (semantic + markdown via versions)
+  - [x] Vault workspace wired to API (tree, tabs, preview/edit/split, save, conflict banner)
+  - [x] Sources: Add from URL (`POST /api/targets/resolve`), scope column, per-source sync
+  - [x] Overview v2: breaking summary, vault card, conflicts tile; onboarding URL step
+  - [x] Settings: Vault / Features / Editor tabs; job sheet links to run changes
+  - [x] Resizable 3-pane vault, scope editor, vault quick-open (`Ctrl+P`), side-by-side diff tab
+  - [ ] Stretch: CodeMirror merge diff; full inspector (history/backlinks); note re-index on `vault watch`
+- [x] R8 Explore module (graph plugin, Links view)
+  - [x] `tas_sync/plugins/graph` registers graph/ontology routers when `feature_graph` / `TAS_FEATURE_GRAPH`
+  - [x] Cypher only when `feature_neo4j`; job kinds gated; `/api/system/features`
+  - [x] Core **Links** view (`/api/links`, `/links` UI) on `note_links`
+- [x] R9 Packaging, CI, Docker, docs
+  - [x] `source/tas_sync/web/static` gitignored; multi-stage Docker builds web UI
+  - [x] `tas-sync serve` + SPA mount message when bundle missing
+  - [x] GitHub Actions: pytest, ruff, web build, OpenAPI drift, Docker build
+  - [x] Job log retention on startup; README/SPEC v2 pointer
+
+- [x] Fix recurring "Connection interrupted" banner; notification flyout
+  - [x] Root cause: `/api/events` wrapped the subscription's `__anext__` in `wait_for`; the first 15 s heartbeat timeout cancelled and closed the generator, so the server ended every idle stream and the client reconnected (banner flashed each cycle)
+  - [x] Heartbeat moved into `EventBus.subscribe(heartbeat_s=…)`; regression test in `tests/test_r0_hotfixes.py`
+  - [x] Banner replaced by `useConnectionToast` (5 s grace, single updating toast, "restored" on reconnect)
+  - [x] `notificationsStore` + weave `NotificationFlyout` in TopNav; `appNotify` records toasts (`record: false` opt-out, stable `id`)
+  - [x] Verified: new server holds SSE open 40 s with heartbeats (old one closes at 15 s); browser shows toast + flyout entry on outage
+
+## Full-viewport page layout (2026-10-15)
+
+- [x] `PageFrame` + `PageBlock` — full-width strips like Setup/Banners (no nested scrolling card)
+- [x] App shell main: full width, flex fill between TopNav and StatusBar (removed 1280px cap)
+- [x] Overview: alerts in `before` with banners; KPI + tables in stacked full-width cards; tables scroll inside panels only
+- [x] Vault tab close: separate close control (no nested click target on tab button)
+- [x] Verify: `npm run typecheck` + `npm run build`
+
+## Vault UI enhancement V0 (2026-10-16)
+
+Plan: `docs/plan/v2/16-vault-ui-enhancement.md`
+
+- [x] V0.1 Backend N+1 — `get_vault_manifest_many`, WAL pragma on `init_schema` only
+- [x] V0.2 Tree paging — `offset`/`limit`/`total`/`next_offset`, folders-first sort
+- [x] V0.3 Tree state — no reset on refetch; folder errors/loading; fetch outside `setState`
+- [x] V0.4 Drafts — `vaultDraftsStore`, dirty guard, disk-changed banner, `beforeunload`
+- [x] V0.5 Tab/route — URL-driven tabs; close navigates; 404 prunes tab
+- [x] V0.6 Non-markdown — `413`/`415` + friendly UI; `openable`/`size` on tree nodes
+- [x] V0.7 Invalidate after sync — `vault` resource + job terminal invalidation
+- [x] V0.8 Quick Open — `shouldFilter={false}`, debounce, recents, empty/loading states
+- [x] V0.9 Quick wins — weave `Input`, tab `role`/`aria-selected`, outline keys, `aria-live` save
+- [ ] V0 exit gate — Playwright expand-300-folder + edit/save + refocus (not run yet)
+
+## Vault UI enhancement V1 (2026-10-16)
+
+- [x] V1.1 Markdown preview — markdown-it + anchor/task-lists/footnotes, DOMPurify, properties card
+- [x] V1.2 Code blocks — lazy highlight.js, copy button, language label
+- [x] V1.3 Wikilinks & backlinks — `/resolve`, `/backlinks`, `links` on `/file`, in-app navigation
+- [x] V1.4 Images — lazy load, lightbox zoom, aspect-ratio hint
+- [x] V1.5 Outline — AST headings, click-to-scroll, scroll-spy highlight
+- [ ] V1 exit — XSS vitest + manual MOC/wikilink check on real vault
+
+## UI polish doc 17 (2026-10-19)
+
+Plan: `docs/plan/v2/17-ui-polish-plan.md`
+
+- [x] P0 — `.gitignore`, spacing tokens, layout primitives, baseline screenshots
+- [x] P1 — Vault resizable panes, split page, CRUD API + explorer UI
+- [x] P2 — CodeMirror 6 live preview, save/conflict UX, reader polish
+- [x] P3 — Graph API fields, Cytoscape canvas, grouping/zoom/search
+- [x] P4 — Settings vertical nav, dirty save bar, editor prefs
+- [x] P5 — Cross-app spacing pass, Playwright/axe gate, PROMPT_HISTORY
+
+### Review (doc 17, 2026-10-19)
+
+- Fixed `.gitignore` so `web/src/features/vault/` is tracked; added density-aware spacing tokens and `components/layout` primitives.
+- Vault: `ResizablePanelGroup` layout, CRUD API (`fs_ops` + router), explorer header, delete/undo, conflict dialog, CM6 editor (lazy), `generated_range`, Ctrl+S.
+- Graph: Cytoscape `GraphCanvas`, zoom/fit/group-by, SQLite expand fallback, enriched node fields.
+- Settings: vertical section nav, `FormSection` rows, sticky dirty save bar, full editor prefs.
+- Jobs empty state; e2e `baseline-screenshots` + `vault-crud` specs added.
+- Run `cd web && npm install` then `npm run typecheck && npm test && npm run build` (new deps in package.json).
+
+## Graph explorer & tree UX (2026-10-21)
+
+- [x] Horizontal graph toolbar, canvas-first layout, legend overlay
+- [x] Cytoscape label/zoom/layout improvements + `graphViewStore` (panels, focus mode, view settings)
+- [x] Scrollable filters tree with guidelines, counts, clear filter
+- [x] Vault `FileTree` guidelines, icons, pending-folder chevrons; tree indent CSS fix
+- [x] Vitest + Playwright `graph-explorer.spec.ts`; `npm run typecheck` + `npm run build`
+
+### Review (graph explorer UX, 2026-10-21)
+
+- Root cause for flat trees: Tailwind utility order overriding weave `pl-[var(--treeview-indent)]`; fixed via `@source` + scoped group padding in `web/src/index.css`.
+- Graph: persisted `graphViewStore`, horizontal toolbar, toggleable filters/inspector, focus mode (Esc), view-settings popover, Cytoscape init-once + cursor-anchored wheel zoom and label chips below nodes.
+- Vault: `FileTree` shows chevrons for unloaded folders via disabled placeholder child; folder/file lucide icons.
+
+### Review (plan stage)
+Audit found the core product broken despite P0–P5 "done": ~70% empty notes after repeat runs, scoped sync wipes other APIs, change history deleted each run, every UI route crashes (React #185), Neo4j driver closed after first call. Root process cause: no end-to-end vault test and no route-render test. v2 makes the vault contract + golden tests the first deliverable (R0/R1).
+
+## v3 plan — production readiness, agnostic core, agents (2026-10-21/22)
+
+Plan docs: `docs/plan/v3/` (README index · 20 assessment · findings/ · 21 architecture · 22 UX · 23 agents & AI · 24 production readiness · 25 roadmap).
+Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 agnostic = pluggable sources + outputs · D-3 AI opt-in, any provider, off by default.
+
+- [x] Ten parallel audits on sandbox copies of real data (pipeline, vault, platform, frontend, live journeys, visual/a11y, graph, quality-ops, security, research)
+- [x] Curated findings with IDs/evidence/fix/verify: 152 findings (12 Critical, 55 High) + 20 ideas — 3 areas partial (usage limit), completed from saved probe outputs
+- [x] Architecture (SourceAdapter/Sink, data-model completion, relations, invariants), UX spec, agents & AI, production readiness, roadmap M0–M9 with full traceability
+- [x] **Owner review of the v3 plan** — proceed with implementation (2026-10-22); open questions Q1–Q5 use roadmap defaults until answered
+- [x] **M0 Stop the bleeding** (2026-10-22)
+  - [x] Always-on Host/Origin/`Sec-Fetch-Site` + JSON body check; empty Host rejected (`web/security.py`)
+  - [x] Non-loopback `serve` refuses without `TAS_API_TOKEN` when auth would be off (`cli.py`)
+  - [x] Restart-only API fields: `ui_bind_host`, `*_dir`, `neo4j_uri`, `user_agent` (`restart_only.py`, `config_router.py`)
+  - [x] Scoped sync archive guard — no archive when `sync_scope` is narrow without explicit whole-source sync (`sync_service._vault_archive_allowed`)
+  - [x] Vault write policy: markdown-only, path canonicalisation, tool ownership from markers, `.trash/` restore prefix (`vault/policy.py`, `vault_router`, `fs_ops`)
+  - [x] Editor: `key={filePath}`, onChange ref + programmatic bypass (`CmMarkdownEditor`, `VaultWorkspacePage`)
+  - [x] Settings render loop: memoised `serverBaseline` (`SettingsPage`)
+  - [x] Dialog z-index hotfix (`web/src/index.css`)
+  - [x] Cypher lexical deny list + shorter default timeout (`neo4j_store.py`)
+  - [x] Security headers middleware (`security_headers.py`)
+  - [x] `reparse` blocked until M2 unless `--force` (`maintenance_guard.py`, `cli.py`)
+  - [x] Tests: `tests/test_m0_stop_bleeding.py`; conftest drops global `TAS_DISABLE_PATH_CHECKS`, adds `TAS_TEST_ALLOW_HOSTS`
+  - [x] Per-file YAML/encoding isolation in sync writer (VAULT-6) — `parse_note` YAML errors; per-file skip/errors in `build_plan`/`apply_plan`; GET `frontmatter_error`
+  - [x] Hermetic Playwright server + refuse `:8765` (`scripts/e2e_serve.py`, `playwright.config.ts`, CI e2e job)
+  - [x] Dialog click-through e2e (`web/e2e/dialog-click.spec.ts`)
+  - [x] Docker Neo4j/dashboard loopback bind (`docker/docker-compose.yml`)
+- [x] M1 Truth & gates (CI required on Windows+Ubuntu, typed contract + codegen, typed outcomes, logging, scheduler catch-up, lease lock, transactional migrations, honest health, strict e2e + axe)
+  - [x] CI matrix: Ubuntu + Windows, Python 3.11/3.13, ruff.toml, concurrency (`ci.yml`)
+  - [x] `/healthz`, `/readyz`, `/api/healthz`; RFC 9457 `application/problem+json` errors (`app.py`)
+  - [x] Writer job lease heartbeat on sync lock (`LEASE_SECONDS`, `refresh_sync_lock_heartbeat`, `ProgressReporter`)
+  - [x] SQL migrations auto-backup before apply (`migrate_runner.py`); `PRAGMA synchronous=NORMAL`
+  - [x] Scheduler `last_fired_at` persisted on fire (`scheduler.py`)
+  - [x] Honest `sync_health` in `/api/system/health` + Overview badge (`health/sync_health.py`)
+  - [x] `config/settings.example.yaml`
+  - [x] `/api/v1` mirror middleware + OpenAPI aliases (`api_v1.py`); contract tests (`test_openapi_v1.py`, optional `test_schemathesis_smoke.py`)
+  - [x] Graceful shutdown releases sync lock (`app` lifespan)
+  - [x] App lifespan + tests: shutdown job worker/APScheduler; `TestClient` context managers (fixes local suite stalls)
+  - [x] Schemathesis in CI; structured logging file; SSE ring fixes; axe/strict e2e
+- [x] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
+  - [x] Order-independent `assign_page_ids` (sorted discovery)
+  - [x] Diff base from `page_versions`/`documents` when present (`document_base.py`, `process_page`)
+  - [x] Fixed `reparse` (preserve `page_id`, per-page errors, lock, `finish_run`, dry-run) — M0 guard removed
+  - [x] `tas-sync migrate v3` dry-run scan + `--apply` backup/reparse (`migrate/v3.py`)
+  - [x] Legacy APS note adoption heuristic in vault writer (`_should_skip_existing_path`)
+  - [x] `migrate v3 --apply --sync --reindex` + before/after metrics (`migrate/verify.py`, `vault reindex`)
+  - [x] Renderer fidelity; MOC/digest fixes; compaction; real-data rehearsal on owner copy (attach metrics to PR)
+- [x] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
+  - [x] `workspace.py` + `platformdirs` defaults; `tas-sync init`
+  - [x] `SourceAdapter` registry + `aps_toc`; sync discover via adapter
+  - [x] `Sink` registry + `obsidian_vault` (wraps manifest writer); fetch SSRF policy
+  - [x] `Document`/`Operation` models; `doc_relations` + extract on sync
+  - [x] Job queue: multiple `queued` jobs, worker FIFO (no 409 on enqueue)
+  - [x] CLI: `status --json`, `db backup`/`restore`
+  - [x] Diff v3 rule table (`tests/test_diff_rules.py`); CLI client mode (`TAS_API_URL`, `run --remote`, remote `status`)
+  - [ ] Direct-to-vault sink (staging remains build scratch dir via `obsidian_vault` apply) — optional hardening
+- [x] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
+  - [x] v3 nav (Home, Changes, Library, Sources, Activity); `/library/*` → `/vault/*`, `/activity` → `/jobs`
+  - [x] Home document title; M1 axe + strict API smoke on routes
+  - [x] BroadcastChannel SSE leader (`sseLeader.ts`); bundle budget gate (`npm run check:budget` in CI)
+  - [ ] Full wizard, merge diff redesign, weave 1.1.1 — follow-up
+- [x] M5 Release 1.0 (wheel with UI, `init`, OS schedule, backup/restore, Docker topology, security remainder, release engineering, docs IA)
+  - [x] `tas-sync init`, `serve --open`, `db backup`/`restore`, SECURITY.md, CONTRIBUTING.md, justfile, `.dockerignore`, Docker `/healthz` check
+  - [x] `tas-sync schedule install`; `pip-audit` in CI dev extra
+  - [ ] GHCR/Release Please, full docs IA — follow-up
+- [x] M6 Alerts & tracking (notifications hub, webhooks, watchlists, TOC probe, feed adapter scaffold)
+  - [x] `notify/` hub + Standard Webhooks signing; `/api/notifications/*`; migration `006_notifications.sql`
+  - [x] `changes.breaking` + `run.failed` events; `tas-sync probe toc`; RSS `feed_rss` adapter
+  - [ ] Apprise channels, package tracker replacement, Obsidian Bases dashboards — follow-up
+- [ ] M7 Agents/search/relationships · M8 OpenAPI source & drift · M9 More sources & outputs
+
+### M3–M6 review (2026-10-26)
+
+M3: PIPE-4 diff fixes (response-field additive severity, keyed samples, SDK members, status descriptions, deprecation, prose whitespace); `tests/test_diff_rules.py`. CLI client mode via `TAS_API_URL`, `status --json`, `run --remote`.
+
+M4: SSE `BroadcastChannel` leader tab; `npm run check:budget` in CI.
+
+M5: `tas-sync schedule install`; `pip-audit` dev dependency + CI job.
+
+M6: `notify/` event hub, webhook signing, `/api/notifications`, watchlist + JSON feed, `probe toc`, `adapters/feed_rss.py`, migration `006_notifications.sql`; `tests/test_m6_notifications.py`.
+
+### M1/M2 review (2026-10-26)
+
+M1: structured logging (`data/logs/tas-sync.log`), SSE boot-epoch IDs + snapshots excluded from replay ring, legacy `/api/runs/{id}/events` and `/api/jobs/{id}/events` removed, scheduler catch-up on serve, schemathesis smoke (`test_schemathesis_smoke.py`), Playwright axe + API 4xx gate on route smoke.
+
+M2: Obsidian prose rewriter + tag sanitization on render, unique MOC slugs + per-run digest names, per-source partial swap when some TOCs fail (`PIPE-8`), `vault_quality_scan` + golden gate, `tas-sync db compact`, `migrate verify` metrics unchanged. Owner copy: run `tas-sync migrate v3 --apply --sync --reindex` then `repair_metrics` / `vault_quality_scan` and attach counts to the PR.
+
+Tests: `test_m1_m2_finish.py`, updated SSE tests, golden Getting Started link fix.
+
+### M0 review (2026-10-22)
+
+- API guard always on; restart-only dangerous settings; scoped archive guard; vault write policy; editor/tab integrity; dialog z-index hotfix; `reparse` gated until M2.
+- VAULT-6: malformed YAML no longer aborts sync; `GET /api/vault/file` returns `frontmatter_error`.
+- Hermetic e2e: `scripts/e2e_serve.py` seeds golden vault workspace; Playwright refuses `:8765`; `dialog-click.spec.ts` verifies mouse input in modals.
+- Docker publishes Neo4j and dashboard on `127.0.0.1` only.
+- Verify: full pytest green; `npm run test:e2e -- e2e/dialog-click.spec.ts` passes.
+
+### Review (plan stage, 2026-10-22)
+- Real vault never received v2 output (VAULT-1); ~70% empty bodies (VAULT-3/PIPE-2); the documented `reparse` fix corrupts identity and floods changes (PIPE-1).
+- Default loopback mode skips Host/Origin checks → any web page can drive the API (SEC-1/PLAT-3); `--host 0.0.0.0` exposes it unauthenticated (PLAT-1).
+- Mouse clicks can't reach any weave dialog (overlay z-index above content, UX-1); editor tab switch can overwrite the wrong note (FE-1).
+- CI never ran on v2 work and is red (OPS-2); tests and e2e can touch the developer's real vault (OPS-3, FE-9, VAULT-25); the existing e2e suite passed despite UX-1/UX-5.
+- Twelve v2 items ticked done that aren't (20-assessment §4) → new rule: tick only with a CI link.

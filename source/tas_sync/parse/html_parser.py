@@ -7,6 +7,7 @@ from selectolax.lexbor import LexborHTMLParser as HTMLParser
 from selectolax.lexbor import LexborNode as Node
 
 from tas_sync.discovery.toc import DiscoveredPage
+from tas_sync.identity.page_id import compute_page_id
 from tas_sync.parse.models import (
     CodeSample,
     CrossRef,
@@ -37,7 +38,11 @@ _GRAPHQL_SECTION_IDS = frozenset({"queries", "mutations", "scalars"})
 def _text(node: Node | None) -> str:
     if node is None:
         return ""
-    return re.sub(r"\s+", " ", node.text(strip=True))
+    try:
+        raw = node.text(separator=" ")
+    except TypeError:
+        raw = node.text(strip=True)
+    return re.sub(r"\s+", " ", (raw or "")).strip()
 
 
 def _section_ids(root: HTMLParser) -> set[str]:
@@ -132,7 +137,9 @@ def _table_parameters(table: Node | None) -> list[Parameter]:
         type_node = row.css_first("div.type")
         param_type = _text(type_node)
         cells = row.css("td")
-        description = _text(cells[-1]) if len(cells) > 1 else ""
+        from tas_sync.render.escape import escape_md_cell
+
+        description = escape_md_cell(_text(cells[-1]) if len(cells) > 1 else "")
 
         while stack and stack[-1][0] >= level:
             stack.pop()
@@ -183,9 +190,11 @@ def _status_codes(root: HTMLParser) -> list[StatusCode]:
         if len(cells) < 2:
             continue
         code_text = _text(cells[0])
-        if not re.match(r"^\d{3}", code_text):
+        match = re.match(r"^(\d{3})\s*(.*)$", code_text)
+        if not match:
             continue
-        codes.append(StatusCode(code=code_text.split()[0], description=_text(cells[1])))
+        desc = (match.group(2) or _text(cells[1])).strip()
+        codes.append(StatusCode(code=match.group(1), description=desc))
     return codes
 
 
@@ -335,6 +344,28 @@ def _extract_sdk_namespace(root: HTMLParser) -> str:
     return ""
 
 
+def _endpoint_description(root: HTMLParser, content: Node | None) -> str:
+    sec = root.css_first("section#resource-description")
+    if sec is not None:
+        return _text(sec.css_first("p"))
+    if content is not None:
+        for para in content.css("p"):
+            text = _text(para)
+            if text:
+                return text
+    return ""
+
+
+def _normalize_prose_markdown(prose_md: str, title: str) -> str:
+    prose_md = re.sub(r"\[+(#{1,6}\s+[^\]]+)\]\([^)]+\)", r"\1", prose_md)
+    lines = prose_md.strip().splitlines()
+    if lines and title:
+        first = lines[0].lstrip("#").strip()
+        if first.lower() == title.strip().lower():
+            lines = lines[1:]
+    return "\n".join(lines).strip()
+
+
 def _build_http_endpoint(root: HTMLParser) -> HttpEndpoint:
     info = _parse_resource_information(root)
     bodies = _body_structure_sections(root)
@@ -357,6 +388,7 @@ def _build_http_endpoint(root: HTMLParser) -> HttpEndpoint:
     return HttpEndpoint(
         method=str(info.get("method") or ""),
         title=_text(root.css_first("h1")),
+        description=_endpoint_description(root, content),
         resource_url=str(info.get("resource_url") or ""),
         auth_context=str(info.get("auth_context") or ""),
         data_format=str(info.get("data_format") or ""),
@@ -392,9 +424,11 @@ def parse_html_page(page: DiscoveredPage, html: bytes) -> PageDocument:
 
     prose_html = content.html if content is not None else text
     prose_md = md(prose_html, heading_style="ATX", strip=["script", "style"])
+    prose_md = _normalize_prose_markdown(prose_md, page.display_name)
     cross_refs = _extract_cross_refs(root, content)
 
     return PageDocument(
+        page_id=compute_page_id(page),
         source_id=page.source_id,
         api_name=page.api_name,
         api_title=page.api_title,

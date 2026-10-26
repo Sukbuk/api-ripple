@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from tas_sync.adapters.registry import default_adapter
+from tas_sync.fetch.policy import FetchPolicyError, validate_fetch_url
+from tas_sync.init_workspace import run_init
+from tas_sync.store.db import Store
+from tas_sync.workspace import ensure_workspace_layout, user_workspace_root
+
+
+def test_fetch_policy_blocks_localhost(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "sources.yaml").write_text(
+        "toc_base_url: https://developer.api.autodesk.com\n"
+        "page_base_url: https://aps.autodesk.com\n"
+        "portal_base_url: https://aps.autodesk.com\n"
+        "sources: []\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
+    monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
+    from tas_sync.config import clear_settings_cache, get_settings
+
+    clear_settings_cache()
+    settings = get_settings()
+    with pytest.raises(FetchPolicyError):
+        validate_fetch_url("http://127.0.0.1/secret", settings)
+
+
+def test_default_adapter_kind() -> None:
+    assert default_adapter().kind == "aps_toc"
+
+
+def test_job_queue_two_queued(tmp_path: Path) -> None:
+    store = Store(tmp_path / "state.db")
+    store.init_schema()
+    a = store.create_job("sync", {})
+    store.update_job(a, status="running", started_at="2026-01-01T00:00:00Z")
+    b = store.create_job("graph_rebuild", {})
+    assert store.next_queued_job()["id"] == b
+    assert store.queued_job_count() == 1
+
+
+def test_init_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ws = tmp_path / "ws"
+    monkeypatch.chdir(tmp_path)
+    code = run_init(ws, json_out=True)
+    assert code == 0
+    assert (ws / "config" / "settings.yaml").is_file()
+    assert (ws / "vault" / ".tas-sync-owned").is_file()
+
+
+def test_workspace_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("TAS_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setenv("TAS_VAULT_DIR", str(tmp_path / "vault"))
+    from tas_sync.config import clear_settings_cache, get_settings
+
+    clear_settings_cache()
+    paths = ensure_workspace_layout(get_settings())
+    assert paths["vault"].is_dir()
+    assert user_workspace_root().name  # smoke

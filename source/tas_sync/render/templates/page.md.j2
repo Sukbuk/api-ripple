@@ -1,5 +1,6 @@
 ---
 aps_api: {{ doc.api_name }}
+page_id: {{ doc.page_id | tojson }}
 source_id: {{ doc.source_id }}
 api_title: {{ doc.api_title | tojson }}
 doc_version: {{ doc.doc_version }}
@@ -32,8 +33,17 @@ tags:
 {% if doc.endpoint and doc.endpoint.method %}
 ## {{ doc.endpoint.method }} {{ doc.endpoint.title }}
 
+{% if doc.endpoint.description %}
+{{ doc.endpoint.description }}
+{% endif %}
 {% if doc.endpoint.resource_url %}
 **Resource:** `{{ doc.endpoint.resource_url }}`
+{% endif %}
+{% if doc.endpoint.auth_context %}
+**Authentication:** {{ doc.endpoint.auth_context | esc }}
+{% endif %}
+{% if doc.endpoint.data_format %}
+**Data format:** {{ doc.endpoint.data_format | esc }}
 {% endif %}
 {% if doc.endpoint.scopes %}
 **Scopes:** {{ doc.endpoint.scopes | join(', ') }}
@@ -43,7 +53,7 @@ tags:
 ### Headers
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-{% for p in doc.endpoint.headers %}| `{{ p.path }}` | {{ p.param_type }} | {{ 'yes' if p.required else 'no' }} | {{ p.description }} |
+{% for p in doc.endpoint.headers %}| `{{ p.path }}` | {{ p.param_type | esc }} | {{ 'yes' if p.required else 'no' }} | {{ p.description | esc }} |
 {% endfor %}
 {% endif %}
 
@@ -51,7 +61,7 @@ tags:
 ### URI Parameters
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-{% for p in doc.endpoint.uri_parameters %}| `{{ p.path }}` | {{ p.param_type }} | {{ 'yes' if p.required else 'no' }} | {{ p.description }} |
+{% for p in doc.endpoint.uri_parameters %}| `{{ p.path }}` | {{ p.param_type | esc }} | {{ 'yes' if p.required else 'no' }} | {{ p.description | esc }} |
 {% endfor %}
 {% endif %}
 
@@ -59,7 +69,7 @@ tags:
 ### Body Structure
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-{% for p in doc.endpoint.body_parameters %}| `{{ p.path }}` | {{ p.param_type }} | {{ 'yes' if p.required else 'no' }} | {{ p.description }} |
+{% for p in doc.endpoint.body_parameters %}| `{{ p.path }}` | {{ p.param_type | esc }} | {{ 'yes' if p.required else 'no' }} | {{ p.description | esc }} |
 {% endfor %}
 {% endif %}
 
@@ -68,7 +78,7 @@ tags:
 ### Body Structure ({{ rb.status_code }})
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-{% for p in rb.parameters %}| `{{ p.path }}` | {{ p.param_type }} | {{ 'yes' if p.required else 'no' }} | {{ p.description }} |
+{% for p in rb.parameters %}| `{{ p.path }}` | {{ p.param_type | esc }} | {{ 'yes' if p.required else 'no' }} | {{ p.description | esc }} |
 {% endfor %}
 {% endfor %}
 {% endif %}

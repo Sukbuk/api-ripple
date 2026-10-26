@@ -1,9 +1,12 @@
+platformdirs>=4.0
 apscheduler>=3.10
 deepdiff>=6.7
 fastapi>=0.115
 httpx[http2]>=0.27
 jinja2>=3.1
 markdownify>=0.13
+neo4j>=5.0
+numpy>=1.26
 networkx>=3.2
 pydantic>=2.7
 pydantic-settings>=2.3
@@ -16,5 +19,17 @@ typer>=0.12
 uvicorn>=0.30
 
 [dev]
+pip-audit>=2.7
 pytest>=8.2
 pytest-asyncio>=0.23
+ruff>=0.8
+schemathesis>=3.30
+watchfiles>=0.21
+
+[graph]
+neo4j>=5.0
+networkx>=3.2
+rdflib>=7.0
+
+[watch]
+watchfiles>=0.21

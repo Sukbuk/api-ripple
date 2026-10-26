@@ -1,0 +1,34 @@
+{
+  "version": "0.2.1",
+  "defaults": {
+    "type": "python",
+    "interpreter": ".venv\\Scripts\\python.exe",
+    "interpreterArguments": "",
+    "nativeDebug": false,
+    "workingDirectory": "${workspaceRoot}"
+  },
+  "configurations": [
+    {
+      "name": "tas-sync serve (API + dashboard)",
+      "project": "source\\tas_sync\\cli.py",
+      "projectTarget": "",
+      "scriptArguments": "serve",
+      "env": {
+        "TAS_DISABLE_API_AUTH": "1"
+      },
+      "webBrowserUrl": "http://127.0.0.1:8765"
+    },
+    {
+      "name": "tas-sync doctor",
+      "project": "source\\tas_sync\\cli.py",
+      "projectTarget": "",
+      "scriptArguments": "doctor"
+    },
+    {
+      "name": "tas-sync run (plan, oauth_v2)",
+      "project": "source\\tas_sync\\cli.py",
+      "projectTarget": "",
+      "scriptArguments": "run --plan --source oauth_v2"
+    }
+  ]
+}

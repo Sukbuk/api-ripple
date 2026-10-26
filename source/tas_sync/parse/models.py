@@ -62,6 +62,7 @@ class SdkMember(BaseModel):
 class HttpEndpoint(BaseModel):
     method: str = ""
     title: str = ""
+    description: str = ""
     resource_url: str = ""
     auth_context: str = ""
     data_format: str = ""
@@ -75,6 +76,7 @@ class HttpEndpoint(BaseModel):
 
 
 class PageDocument(BaseModel):
+    page_id: str = ""
     source_id: str
     api_name: str = ""
     api_title: str = ""
@@ -101,5 +103,6 @@ class PageDocument(BaseModel):
         return value
 
     def model_snapshot(self) -> dict[str, Any]:
-        data = self.model_dump(mode="json", exclude={"prose_html", "prose_markdown"})
+        # prose_markdown must be stored so 304 / fetch-failure paths can re-render notes.
+        data = self.model_dump(mode="json", exclude={"prose_html"})
         return data

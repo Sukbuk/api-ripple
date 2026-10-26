@@ -1,0 +1,7 @@
+page_base_url: https://cdn.example.com/bPlouYTd
+portal_base_url: https://aps.autodesk.com/en/docs
+sources:
+- enabled: true
+  id: mini_acc_v1
+  title: ACC
+toc_base_url: https://cdn.example.com/bPlouYTd

@@ -1,0 +1,30 @@
+{
+  "url_path": "acc",
+  "api_name": "Autodesk Construction Cloud APIs",
+  "doc_version": "v1",
+  "children": [
+    {
+      "display_name": "API Reference",
+      "url_path": "reference",
+      "children": [
+        {
+          "display_name": "HTTP Specification",
+          "url_path": "http",
+          "children": [
+            {
+              "display_name": "Assets",
+              "url_path": "assets",
+              "children": [
+                {
+                  "display_name": "POST assets:batch-create V2",
+                  "url_path": "assets-assets-batch-create-POST-v2",
+                  "source": "acs-acs-api-documentation-main-52/acc/v1/reference/http/assets/assets-batch-create-POST-v2.html"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
