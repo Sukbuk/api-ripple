@@ -27,3 +27,4 @@ docker/wheelhouse/.offline-ready
 docs/reference/
 web/static/
 source/tas_sync/web/static/
+source/tas_sync.egg-info/
