@@ -82,3 +82,5 @@ finish m1 & 2
 now complete m3 - m5
 
 complete m3 - m6
+
+Make the banner notifications on the overview page dismissible.

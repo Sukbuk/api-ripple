@@ -22,7 +22,11 @@ import {
 } from "@adsk/weave-shadcn";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import {
+  dismissOverviewAlert,
+  loadOverviewAlertDismissedKeys,
+} from "@/features/overview/overviewAlertDismiss";
 import { api } from "@/api/client";
 import { fetchChangesSummary, fetchVaultConflicts } from "@/api/tasSyncApi";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
@@ -73,6 +77,15 @@ function runDuration(run: RunRow): string {
 export default function OverviewPage() {
   useDocumentTitle("Home");
   const [, setOnboardingTick] = useState(0);
+  const [dismissedAlertKeys, setDismissedAlertKeys] = useState(loadOverviewAlertDismissedKeys);
+  const dismissAlert = useCallback((alertKey: string) => {
+    dismissOverviewAlert(alertKey);
+    setDismissedAlertKeys((prev) => (prev.includes(alertKey) ? prev : [...prev, alertKey]));
+  }, []);
+  const isAlertDismissed = useCallback(
+    (alertKey: string) => dismissedAlertKeys.includes(alertKey),
+    [dismissedAlertKeys],
+  );
   const syncJob = useJobAction("sync");
   const graphJob = useJobAction("graph_rebuild");
   const active = useActiveJob();
@@ -157,9 +170,11 @@ export default function OverviewPage() {
 
   const alertBanners = !isLoading && data ? (
     <>
-      {rebuildNeeded ? (
+      {rebuildNeeded && !isAlertDismissed(`rebuild:${String(data.ontology_version)}:${String(data.stored_ontology_version)}`) ? (
         <Banner
           variant="warning"
+          dismissible
+          onDismiss={() => dismissAlert(`rebuild:${String(data.ontology_version)}:${String(data.stored_ontology_version)}`)}
           actions={(
             <Button size="sm" variant="outline" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
               Rebuild
@@ -172,9 +187,11 @@ export default function OverviewPage() {
           </BannerDescription>
         </Banner>
       ) : null}
-      {!neo?.ok ? (
+      {!neo?.ok && !isAlertDismissed("neo4j-offline") ? (
         <Banner
           variant="informational"
+          dismissible
+          onDismiss={() => dismissAlert("neo4j-offline")}
           actions={(
             <Button size="sm" variant="outline" asChild>
               <Link to="/settings">Set up</Link>
@@ -187,9 +204,11 @@ export default function OverviewPage() {
           </BannerDescription>
         </Banner>
       ) : null}
-      {lastRun && (lastRun.status === "failed" || lastRun.status === "partial") ? (
+      {lastRun && (lastRun.status === "failed" || lastRun.status === "partial") && !isAlertDismissed(`run-failed:${lastRun.id}`) ? (
         <Banner
           variant="warning"
+          dismissible
+          onDismiss={() => dismissAlert(`run-failed:${lastRun.id}`)}
           actions={(
             <Button size="sm" variant="outline" asChild>
               <Link to="/jobs">View log</Link>
@@ -200,9 +219,13 @@ export default function OverviewPage() {
           <BannerDescription>Run #{lastRun.id} ended with status {lastRun.status}.</BannerDescription>
         </Banner>
       ) : null}
-      {(changeSummary?.by_severity?.breaking ?? 0) > 0 ? (
+      {(changeSummary?.by_severity?.breaking ?? 0) > 0
+        && latestRunId != null
+        && !isAlertDismissed(`breaking:${latestRunId}:${changeSummary?.by_severity?.breaking}`) ? (
         <Banner
           variant="warning"
+          dismissible
+          onDismiss={() => dismissAlert(`breaking:${latestRunId}:${changeSummary?.by_severity?.breaking}`)}
           actions={(
             <Button size="sm" variant="outline" asChild>
               <Link to="/changes?severity=breaking">Review in Changes</Link>
