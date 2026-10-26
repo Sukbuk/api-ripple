@@ -1,0 +1,28 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{888888a0-9f3d-457c-b088-3a5042f75d52}") = "tas-sync", "tas-sync.pyproj", "{F8E8D253-9E01-4BCD-B4B8-79393FCF244D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{C1D2E3F4-A5B6-4789-CDEF-0123456789AB}"
+	ProjectSection(SolutionItems) = preProject
+		launch.vs.json = launch.vs.json
+		tasks.vs.json = tasks.vs.json
+		pyproject.toml = pyproject.toml
+		README.md = README.md
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F8E8D253-9E01-4BCD-B4B8-79393FCF244D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F8E8D253-9E01-4BCD-B4B8-79393FCF244D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,85 @@
+/* Three-pane vault layout — plain CSS so Tailwind does not mangle grid-template-columns. */
+.vault-workspace {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr) minmax(14rem, 20rem);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.vault-workspace__pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vault-workspace__pane--scroll {
+  overflow: auto;
+}
+
+/* Center column: toolbar fixed, preview/editor scroll inside remaining height. */
+.vault-editor-root {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vault-editor-root__tabs {
+  flex-shrink: 0;
+}
+
+.vault-editor-root__body {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vault-editor-root__viewport {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.vault-editor-root__viewport--editor {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vault-editor-root__viewport.vault-editor-root__split {
+  overflow: hidden;
+}
+
+.vault-editor-root__split {
+  display: grid;
+  min-height: 0;
+  height: 100%;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .vault-editor-root__split {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.vault-editor-root__split-pane {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.vault-editor-root__split-pane--editor {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}

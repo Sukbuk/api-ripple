@@ -3,11 +3,54 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>tas-sync</title>
-    <script type="module" crossorigin src="/assets/index-BNS4Jke6.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-bJ-8YIb-.css">
+    <title>TAS Sync</title>
+                                                                                                                                                                                <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("tas-sync-theme");
+          if (!raw) return;
+          var prefs = { appearance: "system", darkColor: "gray", density: "medium" };
+          if (raw.charAt(0) === "{") {
+            prefs = JSON.parse(raw);
+          } else if (raw === "system") {
+            prefs.appearance = "system";
+          } else if (raw === "light-gray-medium") {
+            prefs.appearance = "light";
+          } else if (raw === "dark-gray-medium") {
+            prefs.appearance = "dark";
+          }
+          var density = prefs.density || "medium";
+          var darkColor = prefs.darkColor || "gray";
+          var appearance = prefs.appearance || "system";
+          var prefersDark =
+            appearance === "dark" ||
+            (appearance === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var themeName = prefersDark
+            ? (darkColor === "blue" ? "dark-blue-" : "dark-gray-") + density
+            : "light-gray-" + density;
+          var root = document.documentElement;
+          root.classList.add("hig-" + themeName);
+          if (prefersDark) root.classList.add("dark");
+        } catch (e) {
+          /* ignore */
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-DxCR1d_k.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-DiKae3_u.js">
+    <link rel="modulepreload" crossorigin href="/assets/weave-CxiB7Mz-.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-query-BMgRr8A2.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-router-DXgkCIYZ.js">
+    <link rel="modulepreload" crossorigin href="/assets/markdown-QPeZVChB.js">
+    <link rel="modulepreload" crossorigin href="/assets/page-vault-T3myeW6w.js">
+    <link rel="modulepreload" crossorigin href="/assets/cytoscape-CX7FyVlL.js">
+    <link rel="modulepreload" crossorigin href="/assets/page-graph-CU95XZvl.js">
+    <link rel="stylesheet" crossorigin href="/assets/weave-D40UbBX9.css">
+    <link rel="stylesheet" crossorigin href="/assets/page-vault-BqAvtU0n.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-BaKA8OGp.css">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
   </body>
 </html>

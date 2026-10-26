@@ -3,7 +3,40 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>tas-sync</title>
+    <title>TAS Sync</title>
+                                                                                                                                                                                <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("tas-sync-theme");
+          if (!raw) return;
+          var prefs = { appearance: "system", darkColor: "gray", density: "medium" };
+          if (raw.charAt(0) === "{") {
+            prefs = JSON.parse(raw);
+          } else if (raw === "system") {
+            prefs.appearance = "system";
+          } else if (raw === "light-gray-medium") {
+            prefs.appearance = "light";
+          } else if (raw === "dark-gray-medium") {
+            prefs.appearance = "dark";
+          }
+          var density = prefs.density || "medium";
+          var darkColor = prefs.darkColor || "gray";
+          var appearance = prefs.appearance || "system";
+          var prefersDark =
+            appearance === "dark" ||
+            (appearance === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var themeName = prefersDark
+            ? (darkColor === "blue" ? "dark-blue-" : "dark-gray-") + density
+            : "light-gray-" + density;
+          var root = document.documentElement;
+          root.classList.add("hig-" + themeName);
+          if (prefersDark) root.classList.add("dark");
+        } catch (e) {
+          /* ignore */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

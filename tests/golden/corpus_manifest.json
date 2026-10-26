@@ -1,0 +1,24 @@
+{
+  "cdn_base": "https://cdn.example.com/bPlouYTd",
+  "etag": "W/\"golden-corpus-1\"",
+  "sources": [
+    {
+      "id": "golden_acc",
+      "title": "Autodesk Construction Cloud APIs",
+      "toc": "fixtures/toc/golden_corpus.json"
+    },
+    {
+      "id": "fdxgraph_v1",
+      "title": "Data Exchange GraphQL",
+      "toc": "fixtures/toc/golden_data.json"
+    }
+  ],
+  "html_by_cdn_suffix": {
+    "getting-started.html": "fixtures/pages/guide.html",
+    "assets-batch-create-POST-v2.html": "fixtures/assets-batch-create.html",
+    "2025-10.html": "fixtures/pages/changelog.html",
+    "asset-service.html": "fixtures/pages/sdk-class.html",
+    "status.html": "fixtures/pages/sdk-enum.html",
+    "projects-query.html": "fixtures/pages/graphql.html"
+  }
+}

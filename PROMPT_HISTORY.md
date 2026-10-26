@@ -5,3 +5,80 @@ Think of configurability, resiliency, and possible enhancements. Ask clarificati
 Open source solutions that do this are welcome to build upon. Also a dashboard will be helpful. 
 
 Analyze the project and extend with a local dashboard, node graph visualization, extensible ontology, scrape interval management, and configuration UI (FastAPI + React/Sigma.js, SQLite graph projection).
+
+Web UI revamp: weave-shadcn control plane, Neo4j Enterprise + NVL graph explorer, ontology v2 projection, persisted settings/schedule, and job-based long operations.
+
+Fix `tas-sync graph push-neo4j` AuthError (Neo.ClientError.Security.Unauthorized).
+
+Fix `tas-sync graph push-neo4j` hanging during the edge push (label-less endpoint MATCH caused full node scans).
+
+Fix browser console errors: `/api/graph/overview` 503 and "Failed to decode downloaded font / OTS parsing error" in the web UI.
+
+Complete remaining backlog: theme toolbar + Settings Appearance, CI Playwright smoke, vault 3-pane UI, quick-open, scope editor, `run --plan`, `vault watch`, side-by-side diff, README dev workflow.
+
+Fix dashboard controls that appeared dead: cap graph overview edge payload for NVL, wire graph filter tree, sidebar nav click composition, validate toasts.
+
+Analyze the solution and look for potential bugs; plan to fix and improve. Produce comprehensive plans & specs in the docs folder. Add loading/progress UI (and toasts) for all waiting actions such as updating the graph and reparsing. Review the current UI and plan an upgrade to modern standards using weave-shadcn tokens, appealing to new users (skills: ui-skills, ui-ux-designer, ui-ux-pro-max, ui-visual-validator).
+
+@docs/plan/ implement next steps in plan @docs/tasks/todo.md — P0 Safety & correctness foundation.
+
+continue with P1 @docs/tasks/todo.md @docs/
+
+continue with p2
+
+@docs/tasks/todo.md @docs/plan/ analyze the plans and continue to implement p3
+
+continue with p4
+
+now p5
+
+Analyze the project and plans to understand the architecture and funtionality. The functionality is not exactly working as expected. Review and critique as a second opinion. Plan to overhaul the architecture and design as needed, but still produce the same output. The tool UI should facilitate the url scraping sync, markdown files management, diff comparisons, etc. Keep feature parity, but also use the reference folder project for inpiration on the UI and markdown editing support. weave-shadcn should be the default UI components. Think critically and ask questions if needed. Create the plans only.
+
+@docs/plan/v2/ analyze the v2 plans and start implementation
+
+complete r3 and r4
+
+r5 next
+
+r6
+
+implement r7 next @docs/tasks/todo.md
+
+ok R8 & r9 complete
+
+Why is the connection interupted banner keep popping up? Move it to toast, and add a notification flyout for notifications.
+
+extend all the cards (in overview and beyond) to cover the whole viewport. to give it a more cohesive view and UI/UX. Analyze the UI to make sure it feels intuitive and modern. Therare some bugs to fix. Think critiaclly and ask quetions if needed.
+
+UNIQUE constraint failed: page_registry.page_key — See job logs for details. (follow-up: same issues after initial page_key lookup fix)
+
+the vault files are not found, the sync ran successfully
+
+
+/ui-ux-pro-max Analyze the solution and lets plan to enhance the Vault UI. Right now the ui is clucky and unresponsive. Fix all possible bugs and improve look and feel. Create a plan in the docs folder. Ask clarifying questions if needed. Also suggest plans to improve other aspects of the UI as needed
+
+@docs/plan/v2/16-vault-ui-enhancement.md start implementation
+
+Implement UI/UX Polish Overhaul (doc 17): layout system, Vault CRUD + CodeMirror 6 + resizable panes, Cytoscape graph explorer, Settings vertical nav and dirty save bar.
+
+make a visual studio build and debug profile
+
+now create a vs solution file
+
+finetune the graph explorer interface (horizontal toolbar, taller canvas, readable node labels, scroll zoom, scrollable filters tree, staggered tree indent, vault tree improvements, on-demand graph viewer reconfiguration: panel toggles, focus mode, view settings).
+
+Analyze the files, functionality, UI/UX, and intent of this project. Create a comprehensive plan for fixes, improvements, and enhancements. This tool should be production ready. easy to use, and fully featured. Be inovative and agnostic. Think critically and ask clarifying questions if needed. Do your best. Create plans in @docs/plan/
+
+analyze the v3 plans, and start implementation
+
+M1 and M2
+
+yes continue (OpenAPI `/api/v1`, schemathesis smoke, migrate v3 sync/reindex/verify, test fixes)
+
+Fix vault files page: CodeMirror edit layout (line numbers inline), markdown preview rendering, persist Preview/Edit/Split tab mode between sessions.
+
+finish m1 & 2
+
+now complete m3 - m5
+
+complete m3 - m6

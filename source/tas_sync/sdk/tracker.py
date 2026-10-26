@@ -32,9 +32,22 @@ class SdkTracker:
             for repo in SDK_REPOS:
                 url = f"https://api.github.com/repos/{repo}/releases?per_page={per_repo}"
                 resp = client.get(url)
-                if resp.status_code != 200:
-                    continue
-                for item in resp.json():
+                items: list[dict[str, Any]] = []
+                if resp.status_code == 200:
+                    items = resp.json()
+                else:
+                    tags_url = f"https://api.github.com/repos/{repo}/tags?per_page={per_repo}"
+                    tags_resp = client.get(tags_url)
+                    if tags_resp.status_code == 200:
+                        items = [
+                            {
+                                "tag_name": t.get("name", ""),
+                                "published_at": "",
+                                "html_url": f"https://github.com/{repo}/releases/tag/{t.get('name', '')}",
+                            }
+                            for t in tags_resp.json()
+                        ]
+                for item in items:
                     releases.append(
                         {
                             "repo": repo,
@@ -46,11 +59,17 @@ class SdkTracker:
         return releases
 
     def fetch_openapi_tree(self) -> list[str]:
-        with httpx.Client(timeout=30.0, headers=self._headers()) as client:
-            resp = client.get(self.openapi_dir)
+        """List OpenAPI spec paths via recursive git tree (not shallow /contents)."""
+        tree_url = f"https://api.github.com/repos/{OPENAPI_REPO}/git/trees/HEAD?recursive=1"
+        with httpx.Client(timeout=60.0, headers=self._headers()) as client:
+            resp = client.get(tree_url)
             if resp.status_code != 200:
-                return []
-            return [item["path"] for item in resp.json() if item.get("type") == "file"]
+                resp = client.get(self.openapi_dir)
+                if resp.status_code != 200:
+                    return []
+                return [item["path"] for item in resp.json() if item.get("type") == "file"]
+            tree = resp.json().get("tree") or []
+            return [item["path"] for item in tree if item.get("type") == "blob"]
 
     def fetch_package_versions(self) -> list[dict[str, str]]:
         packages = {
@@ -61,7 +80,7 @@ class SdkTracker:
             for ecosystem, name in packages.items():
                 if ecosystem == "npm":
                     url = f"https://registry.npmjs.org/{name}/latest"
-                    resp = client.get(url)
+                    resp = client.get(url, headers={"Accept": "application/json"})
                     if resp.status_code != 200:
                         continue
                     data = resp.json()

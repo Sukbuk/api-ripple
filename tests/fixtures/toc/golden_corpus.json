@@ -1,0 +1,52 @@
+{
+  "url_path": "acc",
+  "api_name": "Autodesk Construction Cloud APIs",
+  "doc_version": "v1",
+  "children": [
+    {
+      "display_name": "Developer's Guide",
+      "url_path": "developers-guide",
+      "children": [
+        {
+          "display_name": "Getting Started",
+          "url_path": "getting-started",
+          "source": "build-1/acc/v1/developers-guide/getting-started.html"
+        }
+      ]
+    },
+    {
+      "display_name": "API Reference",
+      "url_path": "reference",
+      "children": [
+        {
+          "display_name": "HTTP Specification",
+          "url_path": "http",
+          "children": [
+            {
+              "display_name": "Assets",
+              "url_path": "assets",
+              "children": [
+                {
+                  "display_name": "POST assets:batch-create V2",
+                  "url_path": "assets-assets-batch-create-POST-v2",
+                  "source": "build-1/acc/v1/reference/http/assets/assets-batch-create-POST-v2.html"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "display_name": "Change History",
+      "url_path": "change-history",
+      "children": [
+        {
+          "display_name": "October 2025",
+          "url_path": "2025-10",
+          "source": "build-1/acc/v1/change_history/2025-10.html"
+        }
+      ]
+    }
+  ]
+}

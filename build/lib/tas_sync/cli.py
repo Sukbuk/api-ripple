@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+import asyncio
+from typing import Optional
+
+import typer
+import uvicorn
+from rich.console import Console
+
+from tas_sync.config import get_settings
+from tas_sync.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
+from tas_sync.ontology.project import rebuild_graph
+from tas_sync.reparse import reparse_all
+from tas_sync.run import doctor as doctor_run
+from tas_sync.run import discover_sources, run_sync
+from tas_sync.fetch.client import FetchClient
+
+app = typer.Typer(no_args_is_help=True, add_completion=False)
+graph_app = typer.Typer(no_args_is_help=True, add_completion=False)
+app.add_typer(graph_app, name="graph")
+console = Console()
+
+
+@app.command()
+def doctor() -> None:
+    """Validate all configured TOC source IDs."""
+    raise typer.Exit(asyncio.run(doctor_run()))
+
+
+@app.command()
+def discover(
+    source: Optional[list[str]] = typer.Option(None, "--source", "-s", help="Limit to source id(s)"),
+) -> None:
+    """List discovered pages (count only)."""
+
+    async def _disc() -> None:
+        settings = get_settings()
+        client = FetchClient(
+            user_agent=settings.user_agent,
+            max_concurrency=settings.max_concurrency,
+            requests_per_second=settings.requests_per_second,
+            max_retries=settings.max_retries,
+        )
+        try:
+            pages, failures = await discover_sources(client, settings, source)
+            console.print(f"Discovered {len(pages)} pages")
+            if failures:
+                console.print(f"[yellow]TOC failures[/yellow]: {', '.join(failures)}")
+        finally:
+            await client.aclose()
+
+    asyncio.run(_disc())
+
+
+@app.command("run")
+def run_cmd(
+    source: Optional[list[str]] = typer.Option(None, "--source", "-s"),
+    skip_vault_swap: bool = typer.Option(False, help="Render to staging without swapping vault"),
+) -> None:
+    """Discover, fetch, parse, diff, and emit the Obsidian vault."""
+    code = asyncio.run(run_sync(source_filter=source, skip_vault_swap=skip_vault_swap))
+    raise typer.Exit(code)
+
+
+@app.command("reparse")
+def reparse_cmd(
+    limit: Optional[int] = typer.Option(None, help="Limit pages for testing"),
+) -> None:
+    """Re-parse archived raw HTML into snapshots (offline)."""
+    raise typer.Exit(reparse_all(limit=limit))
+
+
+@graph_app.command("rebuild")
+def graph_rebuild() -> None:
+    """Project snapshots into the ontology graph."""
+    raise typer.Exit(rebuild_graph())
+
+
+@graph_app.command("push-neo4j")
+def graph_push_neo4j() -> None:
+    """Mirror SQLite graph entities into Neo4j."""
+    from tas_sync.graph.neo4j_store import push_to_neo4j
+
+    stats = push_to_neo4j()
+    console.print(stats)
+    raise typer.Exit(0)
+
+
+@graph_app.command("export")
+def graph_export(
+    fmt: str = typer.Argument(..., help="graphml|jsonld|turtle|cypher"),
+) -> None:
+    settings = get_settings()
+    out = settings.resolved_data_dir() / "exports"
+    out.mkdir(parents=True, exist_ok=True)
+    if fmt == "graphml":
+        export_graphml(out / "graph.graphml", settings)
+    elif fmt == "jsonld":
+        export_jsonld(out / "graph.jsonld", settings)
+    elif fmt == "turtle":
+        export_turtle(out / "graph.ttl", settings)
+    elif fmt == "cypher":
+        export_cypher(out / "graph.cypher", settings)
+    else:
+        console.print(f"[red]Unknown format[/red] {fmt}")
+        raise typer.Exit(1)
+    console.print(f"Exported to {out}")
+
+
+@app.command("serve")
+def serve_cmd(
+    host: str | None = typer.Option(None, help="Bind host (default: ui_bind_host from settings)"),
+    port: int = typer.Option(8765),
+) -> None:
+    """Start the local dashboard and API."""
+    settings = get_settings()
+    bind = host if host is not None else settings.ui_bind_host
+    uvicorn.run("tas_sync.web.app:app", host=bind, port=port, reload=False)
+
+
+if __name__ == "__main__":
+    app()

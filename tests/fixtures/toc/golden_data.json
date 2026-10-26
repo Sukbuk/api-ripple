@@ -1,0 +1,34 @@
+{
+  "url_path": "data",
+  "api_name": "Data Exchange GraphQL",
+  "doc_version": "v2",
+  "children": [
+    {
+      "display_name": "SDK Reference",
+      "url_path": "sdk-reference",
+      "children": [
+        {
+          "display_name": "Class AssetService",
+          "url_path": "asset-service",
+          "source": "build-1/data/v2/sdk-reference/asset-service.html"
+        },
+        {
+          "display_name": "Enum Status",
+          "url_path": "status-enum",
+          "source": "build-1/data/v2/sdk-reference/enumerations/status.html"
+        }
+      ]
+    },
+    {
+      "display_name": "GraphQL",
+      "url_path": "graphql",
+      "children": [
+        {
+          "display_name": "Query projects",
+          "url_path": "projects-query",
+          "source": "build-1/data/v2/graphql/projects-query.html"
+        }
+      ]
+    }
+  ]
+}
