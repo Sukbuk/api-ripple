@@ -13,6 +13,13 @@ import {
 import { getJobToastContext } from "@/jobs/jobToastBridge";
 import { toastForTerminalJob } from "@/jobs/jobToasts";
 import { invalidateForJobEvent, type SsePayload } from "@/jobs/queryInvalidation";
+import {
+  isSseLeaderTab,
+  publishSseConnected,
+  publishSseMessage,
+  releaseSseLeader,
+  subscribeSseBroadcast,
+} from "@/jobs/sseLeader";
 
 const SSE_EVENT_TYPES = [
   "snapshot",
@@ -63,12 +70,6 @@ export default function JobEventsProvider({ children }: { children: React.ReactN
   }, []);
 
   useEffect(() => {
-    const token = getApiToken();
-    const eventsUrl = token
-      ? `/api/events?token=${encodeURIComponent(token)}`
-      : "/api/events";
-    const es = new EventSource(eventsUrl);
-
     const handleTerminal = async (jobId: number, status: string, kind?: string) => {
       const job = await loadJob(jobId);
       if (job) {
@@ -167,21 +168,52 @@ export default function JobEventsProvider({ children }: { children: React.ReactN
       }
     };
 
-    es.onopen = () => setJobEventsConnected(true);
-    es.onerror = () => setJobEventsConnected(false);
+    const unsubBroadcast = subscribeSseBroadcast(onPayload, (value) => {
+      setJobEventsConnected(value);
+    });
+
+    const leader = isSseLeaderTab();
+    if (!leader) {
+      return () => {
+        unsubBroadcast();
+      };
+    }
+
+    const token = getApiToken();
+    const eventsUrl = token
+      ? `/api/events?token=${encodeURIComponent(token)}`
+      : "/api/events";
+    const es = new EventSource(eventsUrl);
+
+    const forwardPayload = (raw: string, eventName?: string) => {
+      publishSseMessage(raw, eventName);
+      onPayload(raw, eventName);
+    };
+
+    es.onopen = () => {
+      setJobEventsConnected(true);
+      publishSseConnected(true);
+    };
+    es.onerror = () => {
+      setJobEventsConnected(false);
+      publishSseConnected(false);
+    };
 
     for (const name of SSE_EVENT_TYPES) {
       es.addEventListener(name, (ev) => {
         const message = ev as MessageEvent<string>;
-        onPayload(message.data, name);
+        forwardPayload(message.data, name);
       });
     }
 
-    es.onmessage = (ev) => onPayload(ev.data);
+    es.onmessage = (ev) => forwardPayload(ev.data);
 
     return () => {
       es.close();
       setJobEventsConnected(false);
+      publishSseConnected(false);
+      releaseSseLeader();
+      unsubBroadcast();
     };
   }, [qc]);
 

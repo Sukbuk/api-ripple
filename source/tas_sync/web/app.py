@@ -21,6 +21,7 @@ from tas_sync.web.routers.links_router import router as links_router
 from tas_sync.web.routers.schedule_router import router as schedule_router
 from tas_sync.web.routers.sources_router import router as sources_router
 from tas_sync.web.routers.targets_router import router as targets_router
+from tas_sync.web.routers.notifications_router import router as notifications_router
 from tas_sync.web.routers.system_router import mount_spa, router as system_router
 from tas_sync.web.scheduler import init_scheduler, shutdown_scheduler
 from tas_sync.web.security import LocalApiGuardMiddleware, api_token, auth_disabled
@@ -135,5 +136,6 @@ app.include_router(events_router)
 app.include_router(links_router)
 app.include_router(changes_router)
 app.include_router(vault_router)
+app.include_router(notifications_router)
 app.include_router(system_router)
 

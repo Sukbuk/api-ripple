@@ -7,6 +7,7 @@
     "dev": "vite",
     "generate:api": "python scripts/export-openapi.py",
     "build": "node scripts/theme-first-paint.mjs && vite build",
+    "check:budget": "node scripts/check-bundle-budget.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
