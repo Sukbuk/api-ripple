@@ -84,3 +84,5 @@ now complete m3 - m5
 complete m3 - m6
 
 Make the banner notifications on the overview page dismissible.
+
+Analyze the project to understand the functionality and architecture. Pay special attention to the .copilot/ and docs/plan folders. Professionally critique and evaluate the .copilot/ folder. The new interim name for this tool is "APIRIPPLE". Plan to implement the new branding and functionality, add all additional plans and scoping to the existing docs and plan folder, and assimilate the copilot plans into your own. The intent is a more scalable, agnostic and configurable product. For theming and UI/UX, based on the dashboard image and UI plan, plan any needed changes to the weave-shadcn library (it remains the default). Keep a holistic view; seek approval.

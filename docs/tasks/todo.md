@@ -391,3 +391,23 @@ Tests: `test_m1_m2_finish.py`, updated SSE tests, golden Getting Started link fi
 - Mouse clicks can't reach any weave dialog (overlay z-index above content, UX-1); editor tab switch can overwrite the wrong note (FE-1).
 - CI never ran on v2 work and is red (OPS-2); tests and e2e can touch the developer's real vault (OPS-3, FE-9, VAULT-25); the existing e2e suite passed despite UX-1/UX-5.
 - Twelve v2 items ticked done that aren't (20-assessment §4) → new rule: tick only with a CI link.
+
+## Plan v4: APIRipple (2026-10-26)
+
+Plan docs: `docs/plan/v4/` (README, 30–36). Status: **proposed, awaiting owner approval. No source code changed.**
+
+- [x] Audit: backend architecture, v3 status against the code, weave-shadcn and web UI (3 parallel audits)
+- [x] Critique of `.copilot/` pack: [30-copilot-review.md](../plan/v4/30-copilot-review.md) (CP-1…CP-14, disposition per doc)
+- [x] Product and brand, rename strategy: [31](../plan/v4/31-product-and-brand.md)
+- [x] Target architecture (registry, connector contract, per-source runs and schedule): [32](../plan/v4/32-target-architecture.md)
+- [x] Change intelligence (risk, evidence, watchlists, inbox, insights): [33](../plan/v4/33-change-intelligence.md)
+- [x] UX spec from the mockup with critique: [34](../plan/v4/34-ux-spec.md)
+- [x] weave-shadcn 1.2.0 plan (brand layer, `dark-black`, tokens, components): [35](../plan/v4/35-weave-shadcn-plan.md)
+- [x] Roadmap A0–A8 with exit criteria and traceability: [36](../plan/v4/36-roadmap.md)
+- [x] Owner decisions 2026-10-26: rename everything now (D-4, Q6); insight notes, packs deferred (D-5); follow OS with ADSK Black and ADSK Light schemes (D-9, Q7); docs approved, no implementation yet. D-6…D-8, D-10 and Q8–Q11 stay on defaults.
+- [ ] A0 Finish foundations · [ ] A1 Brand and theme · [ ] A2 Registry · [ ] A3 Connector core · [ ] A4 UX · [ ] A5 New sources · [ ] A6 Change intelligence · [ ] A7 Agent surface · [ ] A8 Pilot
+
+### Review
+
+- The v3 todo above marks M1–M6 done, but the 2026-10-26 audit found them only partly done (typed contract, snapshot retirement, M3 seams, M6 basic). A0 reopens them; per the 2026-10-22 lesson, ticks without CI links will be corrected in A0.
+- The `.copilot/` plans were written against an old repo snapshot; v4 records what was kept, adapted, deferred or dropped for each doc.
