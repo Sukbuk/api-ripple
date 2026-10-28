@@ -90,3 +90,45 @@ def test_feature_flag_honours_new_prefix(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.delenv("TAS_FEATURE_GRAPH", raising=False)
     monkeypatch.setenv("APIRIPPLE_FEATURE_GRAPH", "0")
     assert graph_enabled() is False
+
+
+@pytest.mark.asyncio
+async def test_old_vault_plus_new_sync_changes_zero_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A vault written under the old marker, then re-rendered by this version: 0 changed bytes.
+
+    End to end: the writer skips unchanged notes. The marker-preserving rewrite path itself is
+    covered by test_unchanged_legacy_note_is_byte_identical.
+    """
+    from apiripple.fetch.client import FetchClient
+    from apiripple.pipeline.reparse import reparse_all
+    from apiripple.pipeline.sync_service import SyncService
+    from tests.golden.harness import collect_aps_notes
+    from tests.helpers.corpus_transport import build_corpus_transport
+    from tests.helpers.golden_env import corpus_settings
+
+    settings = corpus_settings(tmp_path, monkeypatch)
+    client = FetchClient(
+        user_agent=settings.user_agent,
+        max_concurrency=4,
+        requests_per_second=200.0,
+        max_retries=0,
+        transport=build_corpus_transport(),
+    )
+    try:
+        assert await SyncService().run(settings=settings, fetch_client=client) == 0
+    finally:
+        await client.aclose()
+
+    vault = settings.resolved_vault_dir()
+    for note in vault.rglob("*.md"):
+        text = note.read_text(encoding="utf-8")
+        legacy = text.replace(f"<!-- {REGION_MARKER}:", f"<!-- {LEGACY_REGION_MARKER}:")
+        note.write_text(legacy, encoding="utf-8", newline="")
+    before = collect_aps_notes(vault)
+    assert before and all(LEGACY_REGION_MARKER in body for body in before.values())
+
+    assert reparse_all(settings) == 0
+    after = collect_aps_notes(vault)
+    assert after == before

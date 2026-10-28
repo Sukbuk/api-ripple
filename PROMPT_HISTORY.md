@@ -92,3 +92,5 @@ Add a field in the setting for the neo4j password
 Analyze the project to understand the functionality and architecture. Pay special attention to the .copilot/ and docs/plan folders. Professionally critique and evaluate the .copilot/ folder. The new interim name for this tool is "APIRIPPLE". Plan to implement the new branding and functionality, add all additional plans and scoping to the existing docs and plan folder, and assimilate the copilot plans into your own. The intent is a more scalable, agnostic and configurable product. For theming and UI/UX, based on the dashboard image and UI plan, plan any needed changes to the weave-shadcn library (it remains the default). Keep a holistic view; seek approval.
 
 Start v4 implementation (A1 first commit: rename the Python package, solution and project files from tas_sync to apiripple, with a deprecated tas_sync shim).
+
+Continue with A1 (brand module and shims, workspace migrate, web brand and storage keys, weave-shadcn brand layer and ADSK schemes, brand-lint).

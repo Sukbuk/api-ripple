@@ -1,6 +1,6 @@
 # Plan v4: APIRipple
 
-Date: 2026-10-26 · Branch: `feat/plan-v4` @ `03a2339` · Status: **docs approved by the owner 2026-10-26; implementation not started. No source code changed.**
+Date: 2026-10-26 · Branch: `feat/plan-v4` @ `03a2339` · Status: **docs approved by the owner 2026-10-26; A1 implemented locally, awaiting CI proof (see `docs/tasks/todo.md`).**
 
 v4 turns tas-sync into **APIRipple** (interim name): a local-first, source-agnostic **API change intelligence** workspace. It collects documentation and contracts from many API providers, detects meaningful changes with evidence, and connects them to the concepts a person integrating those APIs cares about.
 

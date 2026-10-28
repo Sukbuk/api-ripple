@@ -414,7 +414,29 @@ Plan docs: `docs/plan/v4/` (README, 30–36). Status: **proposed, awaiting owner
 
 ### A1 progress (2026-10-28)
 
-- [x] BR-15 rename commit: `source/tas_sync` → `source/apiripple`; imports, string references, Vite `outDir`, bundle budget, Dockerfile, `.sln`/`.pyproj` renamed; distribution `apiripple`; scripts `apiripple` and `tas-sync` (legacy alias with a stderr notice); `tas_sync` shim aliases submodules to the same module objects and warns.
-  - Local check (not CI): pytest 109 passed, 6 failed, identical to the pre-rename baseline (golden corpus, vault API ×4, wikilink; these fail on HEAD too); ruff 163 findings both before and after; `npm run build` writes to `source/apiripple/web/static`.
-  - Not ticked as proven: no CI run yet. Left as local-only evidence per "done means proven".
-- [ ] Rest of A1 (brand.py/brand.ts, env var and header shims, marker dual-read, storage keys, weave brand layer) not started.
+State: **implemented locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached ("done means proven").
+
+- [ ] BR-15 rename: `source/tas_sync` to `source/apiripple`, `tas_sync` shim (same module objects, `DeprecationWarning`), `.sln`/`.pyproj`, `apiripple` and `tas-sync` scripts. *Local:* 109 passed before and after, same pre-existing failures.
+- [ ] BR-2, BR-4, BR-5, BR-6, BR-14: `brand.py`/`brand.ts`, `APIRIPPLE_*` with `TAS_*` fallback and one-time warning, `X-APIRipple-Token` plus legacy header, `x-apiripple-*` schema extensions, user agent. *Local:* `tests/test_a1_brand.py`.
+- [ ] BR-7, BR-8, BR-11: markers read both names forever; an unchanged legacy note is kept byte for byte, a changed one is rewritten with the new marker; `.apiripple-owned` written, old marker accepted; RDF namespace `urn:apiripple`, `ONTOLOGY_VERSION` 3. *Local:* unit test fails when the preserving branch is disabled.
+- [ ] BR-9: `apiripple workspace migrate` (dry run, copy, verify, original renamed aside, nothing deleted); default workspace stays on the legacy folder until migrated; `workspace_migration_pending` in `/api/system/health`. *Local rehearsal (dry run only, not applied):* this machine's legacy workspace has 5 files, 313,915 bytes. **The web banner for `workspace_migration_pending` is not built yet.**
+- [ ] BR-10, BR-1: storage-key migration before stores hydrate; brand assets in `web/public/brand` (dark, light, monochrome, ico, 256 px png, manifest), TopNav mark, `/brand` served. `.gitignore` now ignores only `web/public/fonts/`.
+- [ ] W1–W3 (weave-shadcn `feat/apiripple-brand`, local branch, 1.2.0-alpha.3, vendored in `web/vendor`): brand dimension, ADSK Black and ADSK Light, chart/risk/op/status tokens, `--primary-ink`, TopNav `logoLabel`. Contrast test reads the real CSS (60+ checks, fails when a token is broken). App follows the OS by default; HIG schemes and Autodesk blue remain selectable.
+- [ ] BR-2 verify: `scripts/brand_lint.py`, wired into the CI python job.
+
+**Not done in A1 (left on purpose):**
+
+- 16, 32 and 180 px PNG favicons (no image library available here); SVG, ico and 256 px png exist.
+- Storybook brand switch, `Theming.mdx`, visual snapshots (W1 verify).
+- BR-12 (OS scheduler unit names) and BR-13 supercronic removal belong to D-8 in A2. Docker service, user and env names are renamed; volumes and the `.tas-sync-staging` folder name are kept.
+- Exit criterion "screenshot review in 3 schemes" was done by eye on this machine for ADSK Light, ADSK Black and HIG light; no stored baselines were updated.
+
+**Found while doing A1 (not fixed here):**
+
+- Portal links in rendered notes double the path (`/en/docs/en/docs/...`) because `portal_base_url` ends in `/en/docs` and `/en/docs/...` hrefs are prefixed again. Pre-existing; the regenerated golden pins the current output. Needs its own fix.
+- Playwright on the original commit already fails 9 tests: axe on 5 routes (command palette and job tray label mismatch, unlabeled number inputs, resizable handle, nested banner landmark), `/ontology` 404s, and 3 graph-explorer tests (the e2e workspace sets `feature_graph: false`). A1 adds none; `/graph` route smoke is flaky.
+- weave `Button` "flat variant" test is stale (expects `text-primary`); 2 story typecheck errors.
+- The golden fixtures were CRLF on Windows (`core.autocrlf`), which made the golden corpus test fail; `.gitattributes` now pins them to LF.
+- Five vault API and wikilink tests failed only because `run_init` leaked `TAS_*` paths into later tests; the init test now cleans up.
+- `.env` line 31 is not parseable by python-dotenv (warning at startup); the file is the user's own and was not touched.
+- `build/lib/` and `docker/requirements-freeze.txt` still name the old package and are tracked artifacts.
