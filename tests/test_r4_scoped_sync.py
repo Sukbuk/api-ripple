@@ -4,11 +4,12 @@ import pytest
 
 from apiripple.config import Settings, clear_settings_cache
 from apiripple.fetch.client import FetchClient
+from apiripple.fetch.policy import FetchPolicy
 from apiripple.path_safety import PATH_MARKER
 from apiripple.run import run_sync
 from apiripple.sources.scope import SourceScope
-from tests.helpers.golden_env import corpus_settings
 from tests.helpers.corpus_transport import build_corpus_transport
+from tests.helpers.golden_env import corpus_settings
 
 
 def _mark_owned(path) -> None:
@@ -26,6 +27,7 @@ async def test_subtree_scope_sync_only_touches_in_scope(tmp_path, monkeypatch: p
     transport = build_corpus_transport()
     client = FetchClient(
         user_agent=settings.user_agent,
+        policy=FetchPolicy.unrestricted_for_tests(),
         max_concurrency=4,
         requests_per_second=200.0,
         max_retries=0,

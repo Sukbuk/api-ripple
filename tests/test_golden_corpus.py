@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from apiripple.fetch.client import FetchClient
+from apiripple.fetch.policy import FetchPolicy
 from apiripple.pipeline.sync_service import SyncService
 from apiripple.store.db import Store
 from tests.golden.harness import assert_matches_golden, collect_aps_notes, write_golden
@@ -20,6 +21,7 @@ async def test_golden_corpus_vault_output(
     transport = build_corpus_transport()
     client = FetchClient(
         user_agent=settings.user_agent,
+        policy=FetchPolicy.unrestricted_for_tests(),
         max_concurrency=4,
         requests_per_second=200.0,
         max_retries=0,
@@ -44,6 +46,7 @@ async def test_golden_corpus_second_run_304_stable(tmp_path, monkeypatch: pytest
     transport = build_corpus_transport()
     client = FetchClient(
         user_agent=settings.user_agent,
+        policy=FetchPolicy.unrestricted_for_tests(),
         max_concurrency=4,
         requests_per_second=200.0,
         max_retries=0,

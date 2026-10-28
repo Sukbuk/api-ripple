@@ -8,6 +8,7 @@ import yaml
 
 from apiripple.config import Settings, clear_settings_cache
 from apiripple.fetch.client import FetchClient
+from apiripple.fetch.policy import FetchPolicy
 from apiripple.path_safety import PATH_MARKER
 from apiripple.run import run_sync
 from apiripple.store.db import Store
@@ -81,6 +82,7 @@ async def test_sync_twice_all_304_preserves_vault_note(tmp_path: Path, monkeypat
     )
     client = FetchClient(
         user_agent=settings.user_agent,
+        policy=FetchPolicy.unrestricted_for_tests(),
         max_concurrency=2,
         requests_per_second=100.0,
         max_retries=0,

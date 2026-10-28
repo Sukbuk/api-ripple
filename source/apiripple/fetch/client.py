@@ -7,6 +7,8 @@ from typing import Any
 
 import httpx
 
+from apiripple.fetch.policy import FetchPolicy, FetchPolicyError
+
 
 @dataclass
 class FetchResult:
@@ -45,8 +47,14 @@ class FetchClient:
         max_concurrency: int,
         requests_per_second: float,
         max_retries: int,
+        policy: FetchPolicy,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
+        if policy is None:
+            raise FetchPolicyError("FetchClient requires a FetchPolicy")
+        if policy.unrestricted and transport is None:
+            raise FetchPolicyError("An unrestricted policy is only allowed with a test transport")
+        self._policy = policy
         self._max_retries = max_retries
         self._semaphore = asyncio.Semaphore(max_concurrency)
         self._limiter = RateLimiter(requests_per_second)
@@ -54,12 +62,18 @@ class FetchClient:
             "timeout": httpx.Timeout(60.0, connect=30.0),
             "headers": {"User-Agent": user_agent},
             "follow_redirects": True,
+            # Redirects are requests too: a public URL must not be able to bounce us to a
+            # private host.
+            "event_hooks": {"request": [self._check_request]},
         }
         if transport is not None:
             client_kwargs["transport"] = transport
         else:
             client_kwargs["http2"] = True
         self._client = httpx.AsyncClient(**client_kwargs)
+
+    async def _check_request(self, request: httpx.Request) -> None:
+        self._policy.check(str(request.url))
 
     async def aclose(self) -> None:
         await self._client.aclose()
@@ -70,22 +84,18 @@ class FetchClient:
         *,
         etag: str | None = None,
         last_modified: str | None = None,
-        settings: Any | None = None,
     ) -> FetchResult:
-        if settings is not None:
-            from apiripple.fetch.policy import FetchPolicyError, validate_fetch_url
-
-            try:
-                validate_fetch_url(url, settings)
-            except FetchPolicyError as exc:
-                return FetchResult(
-                    url=url,
-                    status_code=0,
-                    body=b"",
-                    etag=None,
-                    last_modified=None,
-                    error=str(exc),
-                )
+        try:
+            self._policy.check(url)
+        except FetchPolicyError as exc:
+            return FetchResult(
+                url=url,
+                status_code=0,
+                body=b"",
+                etag=None,
+                last_modified=None,
+                error=str(exc),
+            )
         headers: dict[str, str] = {}
         if etag:
             headers["If-None-Match"] = etag
@@ -98,6 +108,15 @@ class FetchClient:
                 await self._limiter.acquire()
                 try:
                     resp = await self._client.get(url, headers=headers)
+                except FetchPolicyError as exc:  # a redirect hop was refused
+                    return FetchResult(
+                        url=url,
+                        status_code=0,
+                        body=b"",
+                        etag=None,
+                        last_modified=None,
+                        error=str(exc),
+                    )
                 except httpx.HTTPError as exc:
                     last_error = str(exc)
                     if attempt >= self._max_retries:
@@ -168,10 +187,8 @@ class FetchClient:
         return base + random.uniform(0, 0.5)
 
 
-async def fetch_json(
-    client: FetchClient, url: str, *, settings: Any | None = None
-) -> tuple[int, Any | None, str | None]:
-    result = await client.get(url, settings=settings)
+async def fetch_json(client: FetchClient, url: str) -> tuple[int, Any | None, str | None]:
+    result = await client.get(url)
     if result.error or result.status_code != 200:
         return result.status_code, None, result.error or f"HTTP {result.status_code}"
     import json

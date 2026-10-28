@@ -5,6 +5,7 @@ from typing import Any
 
 from apiripple.config import Settings, get_settings
 from apiripple.fetch.client import FetchClient
+from apiripple.fetch.policy import FetchPolicy
 from apiripple.notify.hub import emit_notification_event
 from apiripple.pipeline.discover import discover_sources
 from apiripple.store.db import Store
@@ -16,6 +17,7 @@ async def _discover_count(settings: Settings, source_id: str) -> int:
         max_concurrency=settings.max_concurrency,
         requests_per_second=settings.requests_per_second,
         max_retries=settings.max_retries,
+        policy=FetchPolicy.from_settings(settings),
     )
     try:
         pages, _failures = await discover_sources(

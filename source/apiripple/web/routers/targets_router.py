@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from apiripple.config import get_settings, load_sources
 from apiripple.fetch.client import FetchClient, fetch_json
+from apiripple.fetch.policy import FetchPolicy
 from apiripple.sources.resolver import TargetResolver
 
 router = APIRouter(prefix="/api/targets", tags=["targets"])
@@ -51,6 +52,7 @@ async def resolve_target(body: ResolveRequest) -> dict[str, Any]:
             max_concurrency=2,
             requests_per_second=2.0,
             max_retries=2,
+            policy=FetchPolicy.from_settings(settings),
         )
         try:
             status, toc, err = await fetch_json(client, url)

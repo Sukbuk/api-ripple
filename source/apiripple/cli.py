@@ -12,6 +12,7 @@ from rich.console import Console
 from apiripple import envvars
 from apiripple.config import get_settings
 from apiripple.fetch.client import FetchClient
+from apiripple.fetch.policy import FetchPolicy
 from apiripple.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
 from apiripple.ontology.project import rebuild_graph
 from apiripple.reparse import reparse_all
@@ -110,6 +111,7 @@ def discover(
             max_concurrency=settings.max_concurrency,
             requests_per_second=settings.requests_per_second,
             max_retries=settings.max_retries,
+            policy=FetchPolicy.from_settings(settings),
         )
         try:
             pages, failures = await discover_sources(client, settings, source)

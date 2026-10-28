@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 import socket
+from collections.abc import Callable
 from urllib.parse import urlparse
 
 from apiripple.config import load_sources
@@ -56,7 +57,7 @@ def allowed_fetch_hosts(settings) -> set[str]:
     return hosts
 
 
-def validate_fetch_url(url: str, settings) -> None:
+def validate_fetch_url(url: str, settings, allow: set[str] | None = None) -> None:
     """SSRF guard: only known APS/GitHub/npm hosts; block private IPs (SEC-4)."""
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
@@ -64,6 +65,33 @@ def validate_fetch_url(url: str, settings) -> None:
     host = (parsed.hostname or "").lower()
     if _host_is_blocked(host):
         raise FetchPolicyError(f"Blocked host: {host}")
-    allow = allowed_fetch_hosts(settings)
+    allow = allow if allow is not None else allowed_fetch_hosts(settings)
     if host not in allow and not any(host.endswith(f".{h}") for h in allow if "." in h):
         raise FetchPolicyError(f"Host not in fetch allowlist: {host}")
+
+
+class FetchPolicy:
+    """What a ``FetchClient`` may request. It is required, so no client is unguarded (v4 A0).
+
+    ``from_settings`` is the normal policy: http(s) only, no private or loopback hosts, and only
+    hosts from the configured sources plus the built-in allowlist. The allowlist is read once
+    when the policy is built. ``unrestricted`` exists for tests that use a mock transport and is
+    refused for a real network client.
+    """
+
+    def __init__(self, check: Callable[[str], None], *, unrestricted: bool = False) -> None:
+        self._check = check
+        self.unrestricted = unrestricted
+
+    @classmethod
+    def from_settings(cls, settings) -> FetchPolicy:
+        allow = allowed_fetch_hosts(settings)
+        return cls(lambda url: validate_fetch_url(url, settings, allow))
+
+    @classmethod
+    def unrestricted_for_tests(cls) -> FetchPolicy:
+        return cls(lambda url: None, unrestricted=True)
+
+    def check(self, url: str) -> None:
+        """Raise ``FetchPolicyError`` if the URL is not allowed."""
+        self._check(url)

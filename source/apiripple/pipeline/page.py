@@ -6,11 +6,12 @@ from apiripple.config import Settings, enabled_sources, get_settings, load_sourc
 from apiripple.diff.engine import diff_documents
 from apiripple.discovery.toc import DiscoveredPage, discover_from_toc_json
 from apiripple.fetch.client import FetchClient, fetch_json
+from apiripple.fetch.policy import FetchPolicy
 from apiripple.identity.page_id import compute_page_id
 from apiripple.parse.html_parser import parse_html_page
 from apiripple.parse.models import PageDocument
-from apiripple.pipeline.stats import RunStats
 from apiripple.pipeline.document_base import previous_document_snapshot
+from apiripple.pipeline.stats import RunStats
 from apiripple.pipeline.version import persist_page_version
 from apiripple.render.markdown import render_page_markdown
 from apiripple.render.obsidian import prepare_doc_for_obsidian
@@ -47,6 +48,7 @@ async def refresh_toc_page(page: DiscoveredPage, settings: Settings) -> Discover
         max_concurrency=2,
         requests_per_second=2.0,
         max_retries=2,
+        policy=FetchPolicy.from_settings(settings),
     )
     try:
         url = f"{sf.toc_base_url}/{page.source_id}.json"
@@ -85,7 +87,6 @@ async def process_page(
         url,
         etag=existing["etag"] if existing else None,
         last_modified=existing["last_modified"] if existing else None,
-        settings=settings,
     )
 
     if result.not_modified:

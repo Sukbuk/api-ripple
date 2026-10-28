@@ -12,6 +12,7 @@ from rich.progress import Progress
 
 from apiripple.config import Settings, enabled_sources, get_settings, load_sources
 from apiripple.fetch.client import FetchClient
+from apiripple.fetch.policy import FetchPolicy
 from apiripple.identity.page_id import assign_page_ids
 from apiripple.pipeline.page import process_page as _process_page
 from apiripple.pipeline.stats import RunStats
@@ -22,14 +23,14 @@ from apiripple.sdk.tracker import (
     load_openapi_state,
     save_openapi_state,
 )
-from apiripple.sync_lock import release_sync_lock, try_acquire_sync_lock
+from apiripple.sources.scope import SourceScope
 from apiripple.store.db import Store
+from apiripple.sync_lock import release_sync_lock, try_acquire_sync_lock
 from apiripple.vault.emit import (
     _sanitize_segment,
     ensure_dashboard_templates,
     write_moc,
 )
-from apiripple.sources.scope import SourceScope
 from apiripple.vault.scope import aps_folder_names_for_source_filter
 
 console = Console()
@@ -116,6 +117,7 @@ class SyncService:
             max_concurrency=settings.max_concurrency,
             requests_per_second=settings.requests_per_second,
             max_retries=settings.max_retries,
+            policy=FetchPolicy.from_settings(settings),
         )
 
         cancelled = False

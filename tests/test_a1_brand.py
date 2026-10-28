@@ -102,6 +102,7 @@ async def test_old_vault_plus_new_sync_changes_zero_bytes(
     covered by test_unchanged_legacy_note_is_byte_identical.
     """
     from apiripple.fetch.client import FetchClient
+    from apiripple.fetch.policy import FetchPolicy
     from apiripple.pipeline.reparse import reparse_all
     from apiripple.pipeline.sync_service import SyncService
     from tests.golden.harness import collect_aps_notes
@@ -111,6 +112,7 @@ async def test_old_vault_plus_new_sync_changes_zero_bytes(
     settings = corpus_settings(tmp_path, monkeypatch)
     client = FetchClient(
         user_agent=settings.user_agent,
+        policy=FetchPolicy.unrestricted_for_tests(),
         max_concurrency=4,
         requests_per_second=200.0,
         max_retries=0,

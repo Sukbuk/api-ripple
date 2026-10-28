@@ -4,7 +4,7 @@ set shell := ["powershell.exe", "-NoProfile", "-Command"]
 
 test:
     pip install -e ".[dev]"
-    pytest tests/ -q --ignore=tests/golden --ignore=tests/test_golden_corpus.py --ignore=tests/test_golden_sync_e2e.py --ignore=tests/test_golden_sync.py
+    pytest tests/ -q
 
 lint:
     ruff check source tests
