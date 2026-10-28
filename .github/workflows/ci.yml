@@ -63,7 +63,9 @@ jobs:
         run: |
           pip install -e ..
           npm run generate:api
-          git diff --exit-code openapi.json || (echo "Regenerate web/openapi.json" && exit 1)
+          git diff --exit-code openapi.json src/api/generated || (echo "Run npm run generate:api and commit web/openapi.json and web/src/api/generated" && exit 1)
+      - name: Typecheck against generated client
+        run: npm run typecheck
 
   e2e:
     runs-on: ubuntu-latest

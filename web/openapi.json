@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "tas-sync dashboard",
+    "title": "APIRipple dashboard",
     "version": "1.0.0"
   },
   "paths": {
@@ -131,8 +131,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/SourceRecord"
                   },
                   "type": "array",
                   "title": "Response List Sources Api Sources Get"
@@ -379,9 +378,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Resolve Target Api Targets Resolve Post"
+                  "$ref": "#/components/schemas/ResolveTargetResponse"
                 }
               }
             }
@@ -577,8 +574,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/JobRecord"
                   },
                   "title": "Response List Jobs Api Jobs Get"
                 }
@@ -730,9 +726,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Job Api Jobs  Job Id  Get"
+                  "$ref": "#/components/schemas/JobRecord"
                 }
               }
             }
@@ -1079,9 +1073,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Changes Api Changes Get"
+                  "$ref": "#/components/schemas/ChangesPage"
                 }
               }
             }
@@ -1243,9 +1235,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Changes Summary Api Changes Summary Get"
+                  "$ref": "#/components/schemas/ChangesSummary"
                 }
               }
             }
@@ -1297,9 +1287,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Page Versions Api Changes Versions Get"
+                  "$ref": "#/components/schemas/PageVersions"
                 }
               }
             }
@@ -1359,9 +1347,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Version Diff Api Changes Diff Get"
+                  "$ref": "#/components/schemas/PageVersionDiff"
                 }
               }
             }
@@ -1474,9 +1460,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Vault Tree Api Vault Tree Get"
+                  "$ref": "#/components/schemas/VaultTreeResponse"
                 }
               }
             }
@@ -1518,9 +1502,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Vault File Api Vault File Get"
+                  "$ref": "#/components/schemas/VaultFile"
                 }
               }
             }
@@ -1925,9 +1907,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Vault Conflicts Api Vault Conflicts Get"
+                  "$ref": "#/components/schemas/VaultConflictList"
                 }
               }
             }
@@ -2083,6 +2063,347 @@
         }
       }
     },
+    "/api/notifications/events": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "List Events",
+        "operationId": "list_events_api_notifications_events_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Events Api Notifications Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/rules": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "List Rules",
+        "operationId": "list_rules_api_notifications_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Rules Api Notifications Rules Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Create Rule",
+        "operationId": "create_rule_api_notifications_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Rule Api Notifications Rules Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/watchlist": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "List Watchlist",
+        "operationId": "list_watchlist_api_notifications_watchlist_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Watchlist Api Notifications Watchlist Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Add Watchlist",
+        "operationId": "add_watchlist_api_notifications_watchlist_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Add Watchlist Api Notifications Watchlist Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/watchlist/{item_id}": {
+      "delete": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Delete Watchlist",
+        "operationId": "delete_watchlist_api_notifications_watchlist__item_id__delete",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/test-webhook": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Test Webhook",
+        "operationId": "test_webhook_api_notifications_test_webhook_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestWebhookBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Test Webhook Api Notifications Test Webhook Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/test-event": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Test Event",
+        "operationId": "test_event_api_notifications_test_event_post",
+        "parameters": [
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "test.ping",
+              "title": "Event Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Test Event Api Notifications Test Event Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/feed.json": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Feed Json",
+        "operationId": "feed_json_api_notifications_feed_json_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Feed Json Api Notifications Feed Json Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dashboard": {
       "get": {
         "tags": [
@@ -2112,6 +2433,7 @@
           "system"
         ],
         "summary": "System Session",
+        "description": "Whether API auth is on and whether this browser is signed in. Never returns the token.",
         "operationId": "system_session_api_system_session_get",
         "responses": {
           "200": {
@@ -2123,6 +2445,63 @@
                   "type": "object",
                   "title": "Response System Session Api System Session Get"
                 }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "System Session Login",
+        "description": "Exchange the API token (printed by ``apiripple serve``) for an HttpOnly session cookie.",
+        "operationId": "system_session_login_api_system_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "system"
+        ],
+        "summary": "System Session Logout",
+        "operationId": "system_session_logout_api_system_session_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }
@@ -2511,7 +2890,7 @@
           "config"
         ],
         "summary": "Api Get Config",
-        "operationId": "api_get_config_api_config_get",
+        "operationId": "api_get_config_api_config_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2532,7 +2911,7 @@
           "config"
         ],
         "summary": "Api Put Config",
-        "operationId": "api_put_config_api_config_put",
+        "operationId": "api_put_config_api_config_put_v1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2577,7 +2956,7 @@
           "config"
         ],
         "summary": "Api Config Schema",
-        "operationId": "api_config_schema_api_config_schema_get",
+        "operationId": "api_config_schema_api_config_schema_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2600,7 +2979,7 @@
           "config"
         ],
         "summary": "Api Neo4J Test",
-        "operationId": "api_neo4j_test_api_config_neo4j_test_post",
+        "operationId": "api_neo4j_test_api_config_neo4j_test_post_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2623,7 +3002,7 @@
           "sources"
         ],
         "summary": "List Sources",
-        "operationId": "list_sources_api_sources_get",
+        "operationId": "list_sources_api_sources_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2631,8 +3010,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/SourceRecord"
                   },
                   "type": "array",
                   "title": "Response List Sources Api Sources Get"
@@ -2647,7 +3025,7 @@
           "sources"
         ],
         "summary": "Create Source",
-        "operationId": "create_source_api_sources_post",
+        "operationId": "create_source_api_sources_post_v1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2692,7 +3070,7 @@
           "sources"
         ],
         "summary": "Patch Source",
-        "operationId": "patch_source_api_sources__source_id__patch",
+        "operationId": "patch_source_api_sources__source_id__patch_v1",
         "parameters": [
           {
             "name": "source_id",
@@ -2746,7 +3124,7 @@
           "sources"
         ],
         "summary": "Delete Source",
-        "operationId": "delete_source_api_sources__source_id__delete",
+        "operationId": "delete_source_api_sources__source_id__delete_v1",
         "parameters": [
           {
             "name": "source_id",
@@ -2792,7 +3170,7 @@
           "sources"
         ],
         "summary": "Validate Source",
-        "operationId": "validate_source_api_sources__source_id__validate_post",
+        "operationId": "validate_source_api_sources__source_id__validate_post_v1",
         "parameters": [
           {
             "name": "source_id",
@@ -2836,7 +3214,7 @@
           "sources"
         ],
         "summary": "Source Stats",
-        "operationId": "source_stats_api_sources_stats_get",
+        "operationId": "source_stats_api_sources_stats_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2862,7 +3240,7 @@
           "targets"
         ],
         "summary": "Resolve Target",
-        "operationId": "resolve_target_api_targets_resolve_post",
+        "operationId": "resolve_target_api_targets_resolve_post_v1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2879,9 +3257,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Resolve Target Api Targets Resolve Post"
+                  "$ref": "#/components/schemas/ResolveTargetResponse"
                 }
               }
             }
@@ -2905,7 +3281,7 @@
           "schedule"
         ],
         "summary": "Api Get Schedule",
-        "operationId": "api_get_schedule_api_schedule_get",
+        "operationId": "api_get_schedule_api_schedule_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2926,7 +3302,7 @@
           "schedule"
         ],
         "summary": "Api Put Schedule",
-        "operationId": "api_put_schedule_api_schedule_put",
+        "operationId": "api_put_schedule_api_schedule_put_v1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2969,7 +3345,7 @@
           "schedule"
         ],
         "summary": "Api Schedule Preview",
-        "operationId": "api_schedule_preview_api_schedule_preview_get",
+        "operationId": "api_schedule_preview_api_schedule_preview_get_v1",
         "parameters": [
           {
             "name": "mode",
@@ -3040,7 +3416,7 @@
           "jobs"
         ],
         "summary": "List Jobs",
-        "operationId": "list_jobs_api_jobs_get",
+        "operationId": "list_jobs_api_jobs_get_v1",
         "parameters": [
           {
             "name": "limit",
@@ -3077,8 +3453,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/JobRecord"
                   },
                   "title": "Response List Jobs Api Jobs Get"
                 }
@@ -3102,7 +3477,7 @@
           "jobs"
         ],
         "summary": "Create Job",
-        "operationId": "create_job_api_jobs_post",
+        "operationId": "create_job_api_jobs_post_v1",
         "requestBody": {
           "required": true,
           "content": {
@@ -3145,7 +3520,7 @@
           "jobs"
         ],
         "summary": "Active Job",
-        "operationId": "active_job_api_jobs_active_get",
+        "operationId": "active_job_api_jobs_active_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3168,7 +3543,7 @@
           "jobs"
         ],
         "summary": "Api Cancel Job",
-        "operationId": "api_cancel_job_api_jobs__job_id__cancel_post",
+        "operationId": "api_cancel_job_api_jobs__job_id__cancel_post_v1",
         "parameters": [
           {
             "name": "job_id",
@@ -3212,7 +3587,7 @@
           "jobs"
         ],
         "summary": "Get Job",
-        "operationId": "get_job_api_jobs__job_id__get",
+        "operationId": "get_job_api_jobs__job_id__get_v1",
         "parameters": [
           {
             "name": "job_id",
@@ -3230,9 +3605,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Job Api Jobs  Job Id  Get"
+                  "$ref": "#/components/schemas/JobRecord"
                 }
               }
             }
@@ -3256,7 +3629,7 @@
           "jobs"
         ],
         "summary": "Job Logs",
-        "operationId": "job_logs_api_jobs__job_id__logs_get",
+        "operationId": "job_logs_api_jobs__job_id__logs_get_v1",
         "parameters": [
           {
             "name": "job_id",
@@ -3320,7 +3693,7 @@
           "events"
         ],
         "summary": "Global Events",
-        "operationId": "global_events_api_events_get",
+        "operationId": "global_events_api_events_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3339,7 +3712,7 @@
           "links"
         ],
         "summary": "Api Links",
-        "operationId": "api_links_api_links_get",
+        "operationId": "api_links_api_links_get_v1",
         "parameters": [
           {
             "name": "path",
@@ -3393,7 +3766,7 @@
           "links"
         ],
         "summary": "Api Link Graph",
-        "operationId": "api_link_graph_api_links_graph_get",
+        "operationId": "api_link_graph_api_links_graph_get_v1",
         "parameters": [
           {
             "name": "limit",
@@ -3438,7 +3811,7 @@
           "changes"
         ],
         "summary": "Api Changes",
-        "operationId": "api_changes_api_changes_get",
+        "operationId": "api_changes_api_changes_get_v1",
         "parameters": [
           {
             "name": "limit",
@@ -3579,9 +3952,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Changes Api Changes Get"
+                  "$ref": "#/components/schemas/ChangesPage"
                 }
               }
             }
@@ -3606,7 +3977,7 @@
         ],
         "summary": "Api Changes Legacy",
         "description": "Backward-compatible flat list (deprecated).",
-        "operationId": "api_changes_legacy_api_changes_legacy_get",
+        "operationId": "api_changes_legacy_api_changes_legacy_get_v1",
         "parameters": [
           {
             "name": "limit",
@@ -3654,7 +4025,7 @@
           "changes"
         ],
         "summary": "Api Change Runs",
-        "operationId": "api_change_runs_api_changes_runs_get",
+        "operationId": "api_change_runs_api_changes_runs_get_v1",
         "parameters": [
           {
             "name": "limit",
@@ -3702,7 +4073,7 @@
           "changes"
         ],
         "summary": "Api Changes Summary",
-        "operationId": "api_changes_summary_api_changes_summary_get",
+        "operationId": "api_changes_summary_api_changes_summary_get_v1",
         "parameters": [
           {
             "name": "from_run",
@@ -3743,9 +4114,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Changes Summary Api Changes Summary Get"
+                  "$ref": "#/components/schemas/ChangesSummary"
                 }
               }
             }
@@ -3769,7 +4138,7 @@
           "changes"
         ],
         "summary": "Api Page Versions",
-        "operationId": "api_page_versions_api_changes_versions_get",
+        "operationId": "api_page_versions_api_changes_versions_get_v1",
         "parameters": [
           {
             "name": "page_id",
@@ -3797,9 +4166,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Page Versions Api Changes Versions Get"
+                  "$ref": "#/components/schemas/PageVersions"
                 }
               }
             }
@@ -3823,7 +4190,7 @@
           "changes"
         ],
         "summary": "Api Version Diff",
-        "operationId": "api_version_diff_api_changes_diff_get",
+        "operationId": "api_version_diff_api_changes_diff_get_v1",
         "parameters": [
           {
             "name": "page_id",
@@ -3859,9 +4226,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Version Diff Api Changes Diff Get"
+                  "$ref": "#/components/schemas/PageVersionDiff"
                 }
               }
             }
@@ -3885,7 +4250,7 @@
           "changes"
         ],
         "summary": "Api Digest Export",
-        "operationId": "api_digest_export_api_changes_digest__run_id__get",
+        "operationId": "api_digest_export_api_changes_digest__run_id__get_v1",
         "parameters": [
           {
             "name": "run_id",
@@ -3925,7 +4290,7 @@
           "vault"
         ],
         "summary": "Api Vault Tree",
-        "operationId": "api_vault_tree_api_vault_tree_get",
+        "operationId": "api_vault_tree_api_vault_tree_get_v1",
         "parameters": [
           {
             "name": "path",
@@ -3974,9 +4339,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Vault Tree Api Vault Tree Get"
+                  "$ref": "#/components/schemas/VaultTreeResponse"
                 }
               }
             }
@@ -4000,7 +4363,7 @@
           "vault"
         ],
         "summary": "Api Vault File",
-        "operationId": "api_vault_file_api_vault_file_get",
+        "operationId": "api_vault_file_api_vault_file_get_v1",
         "parameters": [
           {
             "name": "path",
@@ -4018,9 +4381,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Vault File Api Vault File Get"
+                  "$ref": "#/components/schemas/VaultFile"
                 }
               }
             }
@@ -4042,7 +4403,7 @@
           "vault"
         ],
         "summary": "Api Vault Put File",
-        "operationId": "api_vault_put_file_api_vault_file_put",
+        "operationId": "api_vault_put_file_api_vault_file_put_v1",
         "parameters": [
           {
             "name": "If-Match",
@@ -4101,7 +4462,7 @@
           "vault"
         ],
         "summary": "Api Vault Create File",
-        "operationId": "api_vault_create_file_api_vault_file_post",
+        "operationId": "api_vault_create_file_api_vault_file_post_v1",
         "requestBody": {
           "required": true,
           "content": {
@@ -4142,7 +4503,7 @@
           "vault"
         ],
         "summary": "Api Vault Move File",
-        "operationId": "api_vault_move_file_api_vault_file_patch",
+        "operationId": "api_vault_move_file_api_vault_file_patch_v1",
         "requestBody": {
           "required": true,
           "content": {
@@ -4183,7 +4544,7 @@
           "vault"
         ],
         "summary": "Api Vault Delete File",
-        "operationId": "api_vault_delete_file_api_vault_file_delete",
+        "operationId": "api_vault_delete_file_api_vault_file_delete_v1",
         "parameters": [
           {
             "name": "path",
@@ -4243,7 +4604,7 @@
           "vault"
         ],
         "summary": "Api Vault Resolve",
-        "operationId": "api_vault_resolve_api_vault_resolve_get",
+        "operationId": "api_vault_resolve_api_vault_resolve_get_v1",
         "parameters": [
           {
             "name": "link",
@@ -4297,7 +4658,7 @@
           "vault"
         ],
         "summary": "Api Vault Backlinks",
-        "operationId": "api_vault_backlinks_api_vault_backlinks_get",
+        "operationId": "api_vault_backlinks_api_vault_backlinks_get_v1",
         "parameters": [
           {
             "name": "path",
@@ -4351,7 +4712,7 @@
           "vault"
         ],
         "summary": "Api Vault Search",
-        "operationId": "api_vault_search_api_vault_search_get",
+        "operationId": "api_vault_search_api_vault_search_get_v1",
         "parameters": [
           {
             "name": "q",
@@ -4406,7 +4767,7 @@
           "vault"
         ],
         "summary": "Api Vault Conflicts",
-        "operationId": "api_vault_conflicts_api_vault_conflicts_get",
+        "operationId": "api_vault_conflicts_api_vault_conflicts_get_v1",
         "parameters": [
           {
             "name": "limit",
@@ -4425,9 +4786,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Api Vault Conflicts Api Vault Conflicts Get"
+                  "$ref": "#/components/schemas/VaultConflictList"
                 }
               }
             }
@@ -4451,7 +4810,7 @@
           "vault"
         ],
         "summary": "Api Vault Create Folder",
-        "operationId": "api_vault_create_folder_api_vault_folder_post",
+        "operationId": "api_vault_create_folder_api_vault_folder_post_v1",
         "requestBody": {
           "required": true,
           "content": {
@@ -4492,7 +4851,7 @@
           "vault"
         ],
         "summary": "Api Vault Delete Folder",
-        "operationId": "api_vault_delete_folder_api_vault_folder_delete",
+        "operationId": "api_vault_delete_folder_api_vault_folder_delete_v1",
         "parameters": [
           {
             "name": "path",
@@ -4546,7 +4905,7 @@
           "vault"
         ],
         "summary": "Api Vault Restore Trash",
-        "operationId": "api_vault_restore_trash_api_vault_trash_restore_post",
+        "operationId": "api_vault_restore_trash_api_vault_trash_restore_post_v1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4583,13 +4942,354 @@
         }
       }
     },
+    "/api/v1/notifications/events": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "List Events",
+        "operationId": "list_events_api_notifications_events_get_v1",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Events Api Notifications Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/rules": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "List Rules",
+        "operationId": "list_rules_api_notifications_rules_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Rules Api Notifications Rules Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Create Rule",
+        "operationId": "create_rule_api_notifications_rules_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Rule Api Notifications Rules Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/watchlist": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "List Watchlist",
+        "operationId": "list_watchlist_api_notifications_watchlist_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Watchlist Api Notifications Watchlist Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Add Watchlist",
+        "operationId": "add_watchlist_api_notifications_watchlist_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Add Watchlist Api Notifications Watchlist Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/watchlist/{item_id}": {
+      "delete": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Delete Watchlist",
+        "operationId": "delete_watchlist_api_notifications_watchlist__item_id__delete_v1",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/test-webhook": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Test Webhook",
+        "operationId": "test_webhook_api_notifications_test_webhook_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestWebhookBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Test Webhook Api Notifications Test Webhook Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/test-event": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Test Event",
+        "operationId": "test_event_api_notifications_test_event_post_v1",
+        "parameters": [
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "test.ping",
+              "title": "Event Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Test Event Api Notifications Test Event Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/feed.json": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Feed Json",
+        "operationId": "feed_json_api_notifications_feed_json_get_v1",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Feed Json Api Notifications Feed Json Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "tags": [
           "system"
         ],
         "summary": "Api Dashboard",
-        "operationId": "api_dashboard_api_dashboard_get",
+        "operationId": "api_dashboard_api_dashboard_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4612,7 +5312,8 @@
           "system"
         ],
         "summary": "System Session",
-        "operationId": "system_session_api_system_session_get",
+        "description": "Whether API auth is on and whether this browser is signed in. Never returns the token.",
+        "operationId": "system_session_api_system_session_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4627,6 +5328,63 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "System Session Login",
+        "description": "Exchange the API token (printed by ``apiripple serve``) for an HttpOnly session cookie.",
+        "operationId": "system_session_login_api_system_session_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "system"
+        ],
+        "summary": "System Session Logout",
+        "operationId": "system_session_logout_api_system_session_delete_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/healthz": {
@@ -4635,7 +5393,7 @@
           "system"
         ],
         "summary": "Healthz",
-        "operationId": "healthz_api_healthz_get",
+        "operationId": "healthz_api_healthz_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4660,7 +5418,7 @@
           "system"
         ],
         "summary": "Readyz",
-        "operationId": "readyz_api_readyz_get",
+        "operationId": "readyz_api_readyz_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4683,7 +5441,7 @@
           "system"
         ],
         "summary": "System Health",
-        "operationId": "system_health_api_system_health_get",
+        "operationId": "system_health_api_system_health_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4706,7 +5464,7 @@
           "system"
         ],
         "summary": "System Features",
-        "operationId": "system_features_api_system_features_get",
+        "operationId": "system_features_api_system_features_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4729,7 +5487,7 @@
           "system"
         ],
         "summary": "Api Search",
-        "operationId": "api_search_api_search_get",
+        "operationId": "api_search_api_search_get_v1",
         "parameters": [
           {
             "name": "q",
@@ -4783,7 +5541,7 @@
           "system"
         ],
         "summary": "Api Runs",
-        "operationId": "api_runs_api_runs_get",
+        "operationId": "api_runs_api_runs_get_v1",
         "parameters": [
           {
             "name": "limit",
@@ -4829,7 +5587,7 @@
           "system"
         ],
         "summary": "Api Trigger Run Legacy",
-        "operationId": "api_trigger_run_legacy_api_runs_post",
+        "operationId": "api_trigger_run_legacy_api_runs_post_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4852,7 +5610,7 @@
           "system"
         ],
         "summary": "Get Pref",
-        "operationId": "get_pref_api_ui_prefs__key__get",
+        "operationId": "get_pref_api_ui_prefs__key__get_v1",
         "parameters": [
           {
             "name": "key",
@@ -4894,7 +5652,7 @@
           "system"
         ],
         "summary": "Put Pref",
-        "operationId": "put_pref_api_ui_prefs__key__put",
+        "operationId": "put_pref_api_ui_prefs__key__put_v1",
         "parameters": [
           {
             "name": "key",
@@ -4952,7 +5710,7 @@
           "system"
         ],
         "summary": "Api Export",
-        "operationId": "api_export_api_export__fmt__get",
+        "operationId": "api_export_api_export__fmt__get_v1",
         "parameters": [
           {
             "name": "fmt",
@@ -4992,7 +5750,7 @@
           "system"
         ],
         "summary": "Favicon",
-        "operationId": "favicon_api_favicon_ico_get",
+        "operationId": "favicon_api_favicon_ico_get_v1",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5008,6 +5766,264 @@
   },
   "components": {
     "schemas": {
+      "ChangeDetail": {
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "after": {
+            "title": "After"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          }
+        },
+        "type": "object",
+        "title": "ChangeDetail"
+      },
+      "ChangeRecord": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "integer",
+            "title": "Run Id"
+          },
+          "page_key": {
+            "type": "string",
+            "title": "Page Key"
+          },
+          "page_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Id"
+          },
+          "note_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Path"
+          },
+          "change_type": {
+            "type": "string",
+            "title": "Change Type"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/ChangeDetail"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "portal_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal Url"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "run_started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Started At"
+          },
+          "run_finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run_id",
+          "page_key",
+          "change_type",
+          "detail"
+        ],
+        "title": "ChangeRecord"
+      },
+      "ChangesPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeRecord"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "ChangesPage"
+      },
+      "ChangesSummary": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Category"
+          },
+          "by_severity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Severity"
+          },
+          "from_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Run Id"
+          },
+          "to_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "by_category",
+          "by_severity"
+        ],
+        "title": "ChangesSummary"
+      },
       "ConfigUpdatePayload": {
         "properties": {
           "max_concurrency": {
@@ -5099,6 +6115,17 @@
               }
             ],
             "title": "Neo4J User"
+          },
+          "neo4j_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neo4J Password"
           },
           "neo4j_database": {
             "anyOf": [
@@ -5258,6 +6285,450 @@
         ],
         "title": "JobCreate"
       },
+      "JobError": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          },
+          "retryable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retryable"
+          }
+        },
+        "type": "object",
+        "title": "JobError"
+      },
+      "JobProgressModel": {
+        "properties": {
+          "done": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct"
+          },
+          "eta_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta S"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "phase_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Key"
+          }
+        },
+        "type": "object",
+        "title": "JobProgressModel"
+      },
+      "JobRecord": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/JobProgressModel"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "cancelled": {
+            "type": "boolean",
+            "title": "Cancelled",
+            "default": false
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "phase_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Key"
+          },
+          "phase_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Index"
+          },
+          "phase_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Count"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status"
+        ],
+        "title": "JobRecord"
+      },
+      "PageVersion": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "page_id": {
+            "type": "string",
+            "title": "Page Id"
+          },
+          "version_no": {
+            "type": "integer",
+            "title": "Version No"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "content_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Hash"
+          },
+          "normalized_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Hash"
+          },
+          "render_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Render Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "page_id",
+          "version_no"
+        ],
+        "title": "PageVersion"
+      },
+      "PageVersionDiff": {
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "title": "Page Id"
+          },
+          "from_version": {
+            "type": "integer",
+            "title": "From Version"
+          },
+          "to_version": {
+            "type": "integer",
+            "title": "To Version"
+          },
+          "unified_diff": {
+            "type": "string",
+            "title": "Unified Diff"
+          },
+          "markdown_before": {
+            "type": "string",
+            "title": "Markdown Before"
+          },
+          "markdown_after": {
+            "type": "string",
+            "title": "Markdown After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_id",
+          "from_version",
+          "to_version",
+          "unified_diff",
+          "markdown_before",
+          "markdown_after"
+        ],
+        "title": "PageVersionDiff"
+      },
+      "PageVersions": {
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "title": "Page Id"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/PageVersion"
+            },
+            "type": "array",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_id",
+          "versions"
+        ],
+        "title": "PageVersions"
+      },
+      "ResolvePreviewItem": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "page_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Key"
+          }
+        },
+        "type": "object",
+        "title": "ResolvePreviewItem"
+      },
       "ResolveRequest": {
         "properties": {
           "url": {
@@ -5272,6 +6743,84 @@
           "url"
         ],
         "title": "ResolveRequest"
+      },
+      "ResolveTargetResponse": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "scope_kind": {
+            "type": "string",
+            "title": "Scope Kind"
+          },
+          "node_path": {
+            "type": "string",
+            "title": "Node Path"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/ResolvePreviewItem"
+            },
+            "type": "array",
+            "title": "Preview"
+          },
+          "scope": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "title",
+          "scope_kind",
+          "node_path",
+          "page_count",
+          "preview",
+          "scope"
+        ],
+        "title": "ResolveTargetResponse"
+      },
+      "RuleCreate": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Event Type"
+          },
+          "channel": {
+            "type": "string",
+            "pattern": "^(inapp|webhook)$",
+            "title": "Channel"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_type",
+          "channel"
+        ],
+        "title": "RuleCreate"
       },
       "SchedulePayload": {
         "properties": {
@@ -5375,6 +6924,64 @@
         "type": "object",
         "title": "SourcePatch"
       },
+      "SourceRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "enabled"
+        ],
+        "title": "SourceRecord"
+      },
+      "TestWebhookBody": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Url"
+          },
+          "secret": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "secret"
+        ],
+        "title": "TestWebhookBody"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -5414,6 +7021,166 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VaultConflict": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "note_path": {
+            "type": "string",
+            "title": "Note Path"
+          },
+          "page_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Id"
+          },
+          "detected_at": {
+            "type": "string",
+            "title": "Detected At"
+          },
+          "saved_path": {
+            "type": "string",
+            "title": "Saved Path"
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "note_path",
+          "detected_at",
+          "saved_path",
+          "resolved"
+        ],
+        "title": "VaultConflict"
+      },
+      "VaultConflictList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VaultConflict"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "VaultConflictList"
+      },
+      "VaultFile": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "etag": {
+            "type": "string",
+            "title": "Etag"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "page_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Id"
+          },
+          "frontmatter": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Frontmatter"
+          },
+          "generated": {
+            "type": "string",
+            "title": "Generated"
+          },
+          "user_region": {
+            "type": "string",
+            "title": "User Region"
+          },
+          "has_markers": {
+            "type": "boolean",
+            "title": "Has Markers"
+          },
+          "frontmatter_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frontmatter Error"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/VaultResolvedLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "backlinks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Backlinks"
+          },
+          "backlinks_count": {
+            "type": "integer",
+            "title": "Backlinks Count",
+            "default": 0
+          },
+          "generated_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VaultGeneratedRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "content",
+          "etag",
+          "owner",
+          "frontmatter",
+          "generated",
+          "user_region",
+          "has_markers"
+        ],
+        "title": "VaultFile"
       },
       "VaultFileCreate": {
         "properties": {
@@ -5516,6 +7283,48 @@
         ],
         "title": "VaultFolderCreate"
       },
+      "VaultGeneratedRange": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "VaultGeneratedRange"
+      },
+      "VaultResolvedLink": {
+        "properties": {
+          "raw": {
+            "type": "string",
+            "title": "Raw"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "raw"
+        ],
+        "title": "VaultResolvedLink"
+      },
       "VaultTrashRestore": {
         "properties": {
           "trash_key": {
@@ -5537,6 +7346,166 @@
           "original_path"
         ],
         "title": "VaultTrashRestore"
+      },
+      "VaultTreeNode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "page_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Id"
+          },
+          "openable": {
+            "type": "boolean",
+            "title": "Openable",
+            "default": false
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "children": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VaultTreeNode"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Children"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "label",
+          "kind"
+        ],
+        "title": "VaultTreeNode"
+      },
+      "VaultTreeResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/VaultTreeNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          },
+          "depth_ignored": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depth Ignored"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "nodes",
+          "total"
+        ],
+        "title": "VaultTreeResponse"
+      },
+      "WatchlistCreate": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^(page_key|source_id|scope)$",
+            "title": "Kind"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Value"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "WatchlistCreate"
       }
     }
   }

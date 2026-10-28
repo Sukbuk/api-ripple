@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from apiripple.config import get_settings
 from apiripple.store.db import Store
+from apiripple.web.schemas import VaultConflictList, VaultFile, VaultTreeResponse
 from apiripple.vault.indexer import extract_wikilinks
 from apiripple.vault.fs_ops import (
     VaultFsError,
@@ -82,7 +83,7 @@ def _file_meta(
     }
 
 
-@router.get("/tree")
+@router.get("/tree", response_model=VaultTreeResponse)
 def api_vault_tree(
     path: str = "",
     depth: int = 1,
@@ -128,7 +129,7 @@ def api_vault_tree(
     return out
 
 
-@router.get("/file")
+@router.get("/file", response_model=VaultFile)
 def api_vault_file(path: str) -> dict[str, Any]:
     settings = get_settings()
     vault = settings.resolved_vault_dir()
@@ -292,7 +293,7 @@ def api_vault_search(q: str = "", limit: int = 20) -> dict[str, Any]:
     }
 
 
-@router.get("/conflicts")
+@router.get("/conflicts", response_model=VaultConflictList)
 def api_vault_conflicts(limit: int = 50) -> dict[str, Any]:
     settings = get_settings()
     store = Store(settings.db_path())

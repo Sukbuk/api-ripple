@@ -9,6 +9,7 @@ from apiripple.config import get_settings, load_sources
 from apiripple.fetch.client import FetchClient, fetch_json
 from apiripple.fetch.policy import FetchPolicy
 from apiripple.sources.resolver import TargetResolver
+from apiripple.web.schemas import ResolveTargetResponse
 
 router = APIRouter(prefix="/api/targets", tags=["targets"])
 
@@ -17,7 +18,7 @@ class ResolveRequest(BaseModel):
     url: str = Field(..., min_length=1, max_length=2048)
 
 
-@router.post("/resolve")
+@router.post("/resolve", response_model=ResolveTargetResponse)
 async def resolve_target(body: ResolveRequest) -> dict[str, Any]:
     settings = get_settings()
     sf = load_sources(settings)

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from apiripple.config import get_settings
 from apiripple.store.db import Store
 from apiripple.web.jobs import cancel_job, enqueue_job, ensure_worker_started, event_bus
+from apiripple.web.schemas import JobRecord
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -20,7 +21,7 @@ class JobCreate(BaseModel):
     params: dict[str, Any] = Field(default_factory=dict)
 
 
-@router.get("")
+@router.get("", response_model=list[JobRecord])
 def list_jobs(limit: int = 50, status: str | None = None) -> list[dict[str, Any]]:
     store = Store(get_settings().db_path())
     return store.list_jobs(limit, status=status)
@@ -53,7 +54,7 @@ async def api_cancel_job(job_id: int, response: Response) -> dict[str, Any]:
     return result
 
 
-@router.get("/{job_id}")
+@router.get("/{job_id}", response_model=JobRecord)
 def get_job(job_id: int) -> dict[str, Any]:
     store = Store(get_settings().db_path())
     job = store.get_job(job_id)

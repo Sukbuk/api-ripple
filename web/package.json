@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "generate:api": "python scripts/export-openapi.py",
+    "generate:api": "python scripts/export-openapi.py && openapi-typescript openapi.json -o src/api/generated/schema.ts",
     "build": "node scripts/theme-first-paint.mjs && vite build",
     "check:budget": "node scripts/check-bundle-budget.mjs",
     "preview": "vite preview",
@@ -53,6 +53,7 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^25.0.1",
+    "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.1.5",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",

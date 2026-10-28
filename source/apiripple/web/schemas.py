@@ -1,0 +1,195 @@
+"""Response models for the routes the web client consumes.
+
+These are the source of the generated TypeScript types (`npm run generate:api`),
+so a field added here shows up in the client and a field removed here fails
+the typecheck.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class ChangeDetail(BaseModel):
+    message: str | None = None
+    severity: str | None = None
+    path: str | None = None
+    before: Any = None
+    after: Any = None
+    event: str | None = None
+    origin: str | None = None
+
+
+class ChangeRecord(BaseModel):
+    id: int
+    run_id: int
+    page_key: str
+    page_id: str | None = None
+    note_path: str | None = None
+    change_type: str
+    detail: ChangeDetail
+    display_name: str | None = None
+    portal_url: str | None = None
+    source_id: str | None = None
+    run_started_at: str | None = None
+    run_finished_at: str | None = None
+
+
+class ChangesPage(BaseModel):
+    items: list[ChangeRecord]
+    total: int
+    limit: int
+    offset: int
+
+
+class ChangesSummary(BaseModel):
+    total: int
+    by_category: dict[str, int]
+    by_severity: dict[str, int]
+    from_run_id: int | None = None
+    to_run_id: int | None = None
+
+
+class PageVersion(BaseModel):
+    id: int
+    page_id: str
+    version_no: int
+    run_id: int | None = None
+    created_at: str | None = None
+    content_hash: str | None = None
+    normalized_hash: str | None = None
+    render_version: str | None = None
+
+
+class PageVersions(BaseModel):
+    page_id: str
+    versions: list[PageVersion]
+
+
+class PageVersionDiff(BaseModel):
+    page_id: str
+    from_version: int
+    to_version: int
+    unified_diff: str
+    markdown_before: str
+    markdown_after: str
+
+
+class SourceRecord(BaseModel):
+    id: str
+    title: str
+    enabled: bool
+    scope: dict[str, Any] | None = None
+
+
+class ResolvePreviewItem(BaseModel):
+    title: str | None = None
+    page_key: str | None = None
+
+
+class ResolveTargetResponse(BaseModel):
+    source_id: str
+    title: str
+    scope_kind: str
+    node_path: str
+    page_count: int
+    preview: list[ResolvePreviewItem]
+    scope: dict[str, Any]
+
+
+class JobProgressModel(BaseModel):
+    done: float | None = None
+    total: float | None = None
+    unit: str | None = None
+    pct: float | None = None
+    eta_s: float | None = None
+    message: str | None = None
+    phase_key: str | None = None
+
+
+class JobError(BaseModel):
+    code: str | None = None
+    message: str | None = None
+    hint: str | None = None
+    retryable: bool | None = None
+
+
+class JobRecord(BaseModel):
+    id: int
+    kind: str
+    status: str
+    message: str | None = None
+    params: dict[str, Any] = Field(default_factory=dict)
+    progress: JobProgressModel = Field(default_factory=JobProgressModel)
+    run_id: int | None = None
+    cancelled: bool = False
+    created_at: str | None = None
+    started_at: str | None = None
+    finished_at: str | None = None
+    phase_key: str | None = None
+    phase_index: int | None = None
+    phase_count: int | None = None
+    error: JobError | None = None
+    result: dict[str, Any] | None = None
+
+
+class VaultTreeNode(BaseModel):
+    id: str
+    path: str
+    label: str
+    kind: str
+    owner: str | None = None
+    page_id: str | None = None
+    openable: bool = False
+    size: int | None = None
+    children: list[VaultTreeNode] | None = None
+
+
+class VaultTreeResponse(BaseModel):
+    path: str
+    nodes: list[VaultTreeNode]
+    total: int
+    next_offset: int | None = None
+    depth_ignored: bool | None = None
+
+
+class VaultResolvedLink(BaseModel):
+    raw: str
+    path: str | None = None
+
+
+class VaultGeneratedRange(BaseModel):
+    start: int
+    end: int
+
+
+class VaultFile(BaseModel):
+    path: str
+    content: str
+    etag: str
+    owner: str
+    page_id: str | None = None
+    frontmatter: dict[str, Any]
+    generated: str
+    user_region: str
+    has_markers: bool
+    frontmatter_error: str | None = None
+    links: list[VaultResolvedLink] = Field(default_factory=list)
+    backlinks: list[str] = Field(default_factory=list)
+    backlinks_count: int = 0
+    generated_range: VaultGeneratedRange | None = None
+
+
+class VaultConflict(BaseModel):
+    id: int
+    note_path: str
+    page_id: str | None = None
+    detected_at: str
+    saved_path: str
+    resolved: int
+
+
+class VaultConflictList(BaseModel):
+    items: list[VaultConflict]

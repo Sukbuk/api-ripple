@@ -68,3 +68,14 @@ def test_get_config_safe_on_both_prefixes(
         r = client.get(path)
         assert r.status_code == 200
         assert "settings" in r.json()
+
+
+def test_operation_ids_are_unique():
+    schema = app.openapi()
+    ids = [
+        op["operationId"]
+        for ops in schema["paths"].values()
+        for op in ops.values()
+        if isinstance(op, dict) and "operationId" in op
+    ]
+    assert len(ids) == len(set(ids))

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import copy
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
@@ -36,7 +38,11 @@ def attach_openapi_v1_aliases(app) -> None:
         for path, operations in schema.get("paths", {}).items():
             if not path.startswith("/api/") or path.startswith("/api/v1"):
                 continue
-            extra["/api/v1" + path[len("/api") :]] = operations
+            aliased = copy.deepcopy(operations)
+            for op in aliased.values():
+                if isinstance(op, dict) and "operationId" in op:
+                    op["operationId"] += "_v1"
+            extra["/api/v1" + path[len("/api") :]] = aliased
         schema["paths"] = {**schema.get("paths", {}), **extra}
         app.openapi_schema = schema
         return schema

@@ -2,9 +2,9 @@ import { Badge, Stack, Typography } from "@adsk/weave-shadcn";
 
 export type DiffLine = {
   category: string;
-  path?: string;
+  path?: string | null;
   message: string;
-  severity?: string;
+  severity?: string | null;
   before?: unknown;
   after?: unknown;
 };

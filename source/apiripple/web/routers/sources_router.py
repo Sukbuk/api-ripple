@@ -17,6 +17,7 @@ from apiripple.config import (
 from apiripple.fetch.client import FetchClient, fetch_json
 from apiripple.fetch.policy import FetchPolicy
 from apiripple.store.db import Store
+from apiripple.web.schemas import SourceRecord
 
 router = APIRouter(prefix="/api/sources", tags=["sources"])
 
@@ -41,7 +42,7 @@ def _validate_source_id(source_id: str) -> None:
         raise HTTPException(status_code=400, detail="id must match ^[a-z0-9][a-z0-9._-]*$")
 
 
-@router.get("")
+@router.get("", response_model=list[SourceRecord])
 def list_sources() -> list[dict[str, Any]]:
     sf = load_sources()
     return [

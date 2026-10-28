@@ -8,11 +8,12 @@ from fastapi import APIRouter, HTTPException, Response
 from apiripple.config import get_settings
 from apiripple.diff.text import unified_markdown_diff
 from apiripple.store.db import Store
+from apiripple.web.schemas import ChangesPage, ChangesSummary, PageVersionDiff, PageVersions
 
 router = APIRouter(prefix="/api/changes", tags=["changes"])
 
 
-@router.get("")
+@router.get("", response_model=ChangesPage)
 def api_changes(
     limit: int = 50,
     offset: int = 0,
@@ -54,7 +55,7 @@ def api_change_runs(limit: int = 30) -> list[dict[str, Any]]:
     return Store(settings.db_path()).list_runs(limit)
 
 
-@router.get("/summary")
+@router.get("/summary", response_model=ChangesSummary)
 def api_changes_summary(
     from_run: int | None = None,
     to_run: int | None = None,
@@ -64,7 +65,7 @@ def api_changes_summary(
     return store.summarize_changes(from_run_id=from_run, to_run_id=to_run)
 
 
-@router.get("/versions")
+@router.get("/versions", response_model=PageVersions)
 def api_page_versions(page_id: str, limit: int = 50) -> dict[str, Any]:
     settings = get_settings()
     store = Store(settings.db_path())
@@ -72,7 +73,7 @@ def api_page_versions(page_id: str, limit: int = 50) -> dict[str, Any]:
     return {"page_id": page_id, "versions": versions}
 
 
-@router.get("/diff")
+@router.get("/diff", response_model=PageVersionDiff)
 def api_version_diff(
     page_id: str,
     from_version: int,
