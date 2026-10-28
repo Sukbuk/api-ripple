@@ -315,7 +315,8 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
   - [x] Hermetic Playwright server + refuse `:8765` (`scripts/e2e_serve.py`, `playwright.config.ts`, CI e2e job)
   - [x] Dialog click-through e2e (`web/e2e/dialog-click.spec.ts`)
   - [x] Docker Neo4j/dashboard loopback bind (`docker/docker-compose.yml`)
-- [x] M1 Truth & gates (CI required on Windows+Ubuntu, typed contract + codegen, typed outcomes, logging, scheduler catch-up, lease lock, transactional migrations, honest health, strict e2e + axe)
+- [ ] M1 Truth & gates (CI required on Windows+Ubuntu, typed contract + codegen, typed outcomes, logging, scheduler catch-up, lease lock, transactional migrations, honest health, strict e2e + axe)
+  - **Reopened 2026-10-28 (v4 A0).** Not supported by the code: `web/src/api/generated/models.ts` is hand-written (its header says so) and `generate:api` only exports `openapi.json`, so there is no generated client; golden tests were excluded from CI (now included, awaiting a CI run); axe fails on 5 routes and 9 Playwright tests fail on the pre-v4 commit (verified 2026-10-28). The sub-items below that are not about these remain as ticked, with no CI link attached.
   - [x] CI matrix: Ubuntu + Windows, Python 3.11/3.13, ruff.toml, concurrency (`ci.yml`)
   - [x] `/healthz`, `/readyz`, `/api/healthz`; RFC 9457 `application/problem+json` errors (`app.py`)
   - [x] Writer job lease heartbeat on sync lock (`LEASE_SECONDS`, `refresh_sync_lock_heartbeat`, `ProgressReporter`)
@@ -326,8 +327,10 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
   - [x] `/api/v1` mirror middleware + OpenAPI aliases (`api_v1.py`); contract tests (`test_openapi_v1.py`, optional `test_schemathesis_smoke.py`)
   - [x] Graceful shutdown releases sync lock (`app` lifespan)
   - [x] App lifespan + tests: shutdown job worker/APScheduler; `TestClient` context managers (fixes local suite stalls)
-  - [x] Schemathesis in CI; structured logging file; SSE ring fixes; axe/strict e2e
-- [x] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
+  - [x] Schemathesis in CI; structured logging file; SSE ring fixes
+  - [ ] axe/strict e2e: fails on `/`, `/vault`, `/changes`, `/settings`, `/sources` (label-content-name-mismatch on the command palette and job tray buttons, unlabeled number inputs, resizable handle, nested banner landmark) and `/api/ontology` 404s in the e2e workspace
+- [ ] M2 Repair data & vault (stable page_id, identity cut-over, fixed reparse, `migrate v3` repair + adoption, renderer fidelity, pinned titles, per-source isolation, index/links, compaction) — real-data rehearsal numbers in PR
+  - **Reopened 2026-10-28 (v4 A0).** `snapshots` is still read in `store/db.py` (`latest_snapshot`, `list_latest_snapshots`), `pipeline/page.py`, `ontology/project.py` and `migrate/v2.py`, so the identity cut-over is not complete. The real-data rehearsal numbers are not attached to anything in the repo.
   - [x] Order-independent `assign_page_ids` (sorted discovery)
   - [x] Diff base from `page_versions`/`documents` when present (`document_base.py`, `process_page`)
   - [x] Fixed `reparse` (preserve `page_id`, per-page errors, lock, `finish_run`, dry-run) — M0 guard removed
@@ -335,16 +338,20 @@ Decisions (owner, 2026-10-21): D-1 local-first, team-ready seams later · D-2 ag
   - [x] Legacy APS note adoption heuristic in vault writer (`_should_skip_existing_path`)
   - [x] `migrate v3 --apply --sync --reindex` + before/after metrics (`migrate/verify.py`, `vault reindex`)
   - [x] Renderer fidelity; MOC/digest fixes; compaction; real-data rehearsal on owner copy (attach metrics to PR)
-- [x] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
+- [ ] M3 Agnostic core & workspace (platformdirs workspace, SourceAdapter `aps_toc`, Sink `obsidian_vault`, no staging, diff v3, relations, slim core deps, job queue, CLI client mode)
+  - **Reopened 2026-10-28 (v4 A0/A3).** `core/` (`Document`/`Operation`) has no importers, so the pipeline does not use it; `SourceAdapter` covers discovery only; the sink still needs the staging directory; the fetch SSRF policy was opt-in (made mandatory in A0, awaiting a CI run).
   - [x] `workspace.py` + `platformdirs` defaults; `tas-sync init`
   - [x] `SourceAdapter` registry + `aps_toc`; sync discover via adapter
-  - [x] `Sink` registry + `obsidian_vault` (wraps manifest writer); fetch SSRF policy
+  - [x] `Sink` registry + `obsidian_vault` (wraps manifest writer)
+  - [ ] Fetch SSRF policy (was opt-in per call; mandatory since v4 A0, local only)
+  - [ ] `Document`/`Operation` models used by the pipeline (currently unused)
   - [x] `Document`/`Operation` models; `doc_relations` + extract on sync
   - [x] Job queue: multiple `queued` jobs, worker FIFO (no 409 on enqueue)
   - [x] CLI: `status --json`, `db backup`/`restore`
   - [x] Diff v3 rule table (`tests/test_diff_rules.py`); CLI client mode (`TAS_API_URL`, `run --remote`, remote `status`)
   - [ ] Direct-to-vault sink (staging remains build scratch dir via `obsidian_vault` apply) — optional hardening
-- [x] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
+- [ ] M4 UX v3 (IA, first run, Home/Changes/Library/Sources/Activity, WCAG 2.2 AA, budgets, upstream weave 1.1.1)
+  - **Reopened 2026-10-28.** WCAG 2.2 AA is not met (axe fails on 5 routes, see M1) and weave 1.1.1 was not adopted. M4 is superseded by v4 A4.
   - [x] v3 nav (Home, Changes, Library, Sources, Activity); `/library/*` → `/vault/*`, `/activity` → `/jobs`
   - [x] Home document title; M1 axe + strict API smoke on routes
   - [x] BroadcastChannel SSE leader (`sseLeader.ts`); bundle budget gate (`npm run check:budget` in CI)
