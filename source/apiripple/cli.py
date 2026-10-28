@@ -332,7 +332,7 @@ def workspace_migrate_cmd(
     apply: bool = typer.Option(False, "--apply", help="Copy, verify, then set the original aside"),
     json_out: bool = typer.Option(False, "--json", help="Print the report as JSON"),
 ) -> None:
-    """Move the legacy tas-sync workspace to the apiripple location (dry run by default)."""
+    """Move the legacy workspace folder to the apiripple location (dry run by default)."""
     import json
 
     from apiripple import workspace_migrate
@@ -360,8 +360,8 @@ def workspace_migrate_cmd(
 
 
 def legacy_app() -> None:  # legacy-brand: the ``tas-sync`` console script
-    """Entry point for the deprecated ``tas-sync`` command."""
-    typer.echo("tas-sync is now apiripple; this alias is removed in 2.0.", err=True)
+    """Entry point for the deprecated alias command."""
+    typer.echo("tas-sync is now apiripple; this alias is removed in 2.0.", err=True)  # legacy-brand
     app()
 
 

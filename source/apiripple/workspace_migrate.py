@@ -1,4 +1,4 @@
-"""Move the default workspace from the legacy ``tas-sync`` directory (plan v4 BR-9).
+"""Move the default workspace from the legacy directory (plan v4 BR-9).
 
 Until the user runs ``apiripple workspace migrate --apply`` the legacy directory
 keeps being used read-write, so upgrading never strands existing data. The move

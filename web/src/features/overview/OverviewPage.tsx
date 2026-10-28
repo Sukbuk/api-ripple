@@ -28,7 +28,7 @@ import {
   loadOverviewAlertDismissedKeys,
 } from "@/features/overview/overviewAlertDismiss";
 import { api } from "@/api/client";
-import { fetchChangesSummary, fetchVaultConflicts } from "@/api/tasSyncApi";
+import { fetchChangesSummary, fetchVaultConflicts } from "@/api/endpoints";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";

@@ -1,6 +1,6 @@
 """Environment lookup with a legacy-prefix fallback (plan v4 BR-4).
 
-``APIRIPPLE_X`` wins; ``TAS_X`` is still read and warns once per process.
+``APIRIPPLE_X`` wins; the legacy prefix is still read and warns once per process.
 """
 
 from __future__ import annotations

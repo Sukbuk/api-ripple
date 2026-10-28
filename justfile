@@ -1,4 +1,4 @@
-# tas-sync developer tasks (M5 DX)
+# apiripple developer tasks (M5 DX)
 
 set shell := ["powershell.exe", "-NoProfile", "-Command"]
 
@@ -13,4 +13,4 @@ web:
     cd web; npm run typecheck; npm test; npm run build
 
 serve:
-    tas-sync serve --open
+    apiripple serve --open

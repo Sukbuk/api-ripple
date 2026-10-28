@@ -60,6 +60,7 @@ RUN if [ -f /wheelhouse/.offline-ready ]; then \
 ENV APIRIPPLE_CONFIG_DIR=/app/config \
     APIRIPPLE_DATA_DIR=/data \
     APIRIPPLE_VAULT_DIR=/vault \
+    # legacy-brand: the staging folder name is kept so existing volumes keep working
     APIRIPPLE_STAGING_DIR=/vault/.tas-sync-staging
 
 RUN useradd --create-home --uid 10001 apiripple \

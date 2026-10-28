@@ -233,6 +233,8 @@ def mount_spa(app: Any) -> None:
     app.mount("/assets", StaticFiles(directory=_static / "assets"), name="assets")
     if (_static / "fonts").is_dir():
         app.mount("/fonts", StaticFiles(directory=_static / "fonts"), name="fonts")
+    if (_static / "brand").is_dir():
+        app.mount("/brand", StaticFiles(directory=_static / "brand"), name="brand")
 
     @app.get("/")
     def spa_index() -> FileResponse:

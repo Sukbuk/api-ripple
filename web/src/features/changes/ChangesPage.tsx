@@ -34,7 +34,7 @@ import {
   fetchChangesSummary,
   fetchVersionDiff,
   type ChangeRecord,
-} from "@/api/tasSyncApi";
+} from "@/api/endpoints";
 import DiffView from "@/ui/adapters/DiffView";
 
 const PAGE_SIZE = 40;
@@ -138,7 +138,7 @@ export default function ChangesPage() {
     enabled: Boolean(selected?.page_id && diffMode === "unified"),
     queryFn: async () => {
       const pageId = selected!.page_id!;
-      const { fetchPageVersions } = await import("@/api/tasSyncApi");
+      const { fetchPageVersions } = await import("@/api/endpoints");
       const versions = await fetchPageVersions(pageId, 10);
       const list = versions.versions;
       if (list.length < 2) return null;

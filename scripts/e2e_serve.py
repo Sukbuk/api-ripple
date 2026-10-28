@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start tas-sync API on a hermetic workspace for Playwright (stdout: READY <url>)."""
+"""Start apiripple API on a hermetic workspace for Playwright (stdout: READY <url>)."""
 
 from __future__ import annotations
 
@@ -70,20 +70,20 @@ def main() -> None:
         print("Refusing to bind e2e server on port 8765", file=sys.stderr)
         raise SystemExit(1)
 
-    workspace = Path(tempfile.mkdtemp(prefix="tas-sync-e2e-"))
+    workspace = Path(tempfile.mkdtemp(prefix="apiripple-e2e-"))
     _prepare_workspace(workspace)
     config = workspace / "config"
     data = workspace / "data"
     vault = data / "vault"
     staging = data / "staging"
 
-    os.environ["TAS_CONFIG_DIR"] = str(config)
-    os.environ["TAS_DATA_DIR"] = str(data)
-    os.environ["TAS_VAULT_DIR"] = str(vault)
-    os.environ["TAS_STAGING_DIR"] = str(staging)
-    os.environ["TAS_UI_BIND_HOST"] = host
-    os.environ["TAS_DISABLE_API_AUTH"] = "1"
-    os.environ["TAS_TEST_ALLOW_HOSTS"] = "testserver,127.0.0.1,localhost"
+    os.environ["APIRIPPLE_CONFIG_DIR"] = str(config)
+    os.environ["APIRIPPLE_DATA_DIR"] = str(data)
+    os.environ["APIRIPPLE_VAULT_DIR"] = str(vault)
+    os.environ["APIRIPPLE_STAGING_DIR"] = str(staging)
+    os.environ["APIRIPPLE_UI_BIND_HOST"] = host
+    os.environ["APIRIPPLE_DISABLE_API_AUTH"] = "1"
+    os.environ["APIRIPPLE_TEST_ALLOW_HOSTS"] = "testserver,127.0.0.1,localhost"
 
     from apiripple.config import clear_settings_cache
 

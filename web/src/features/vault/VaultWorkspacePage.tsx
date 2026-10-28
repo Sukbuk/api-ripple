@@ -36,7 +36,7 @@ import {
   fetchVaultTree,
   putVaultFile,
   restoreVaultTrash,
-} from "@/api/tasSyncApi";
+} from "@/api/endpoints";
 import VaultWorkspaceLayout from "./VaultWorkspaceLayout";
 import "./vaultWorkspace.css";
 import VaultExplorerHeader from "./explorer/VaultExplorerHeader";

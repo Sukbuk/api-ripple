@@ -1,4 +1,4 @@
-# tas-sync
+# APIRipple
 
 Weekly sync of [Autodesk Platform Services](https://aps.autodesk.com/developer/documentation) API documentation into an Obsidian knowledge vault, with semantic change detection.
 
@@ -36,19 +36,19 @@ pip install -e ".[dev]"
 
 ### 2. Configuration
 
-Defaults live under `config/` (override with env vars prefixed `TAS_`):
+Defaults live under `config/` (override with env vars prefixed `APIRIPPLE_`):
 
 | Path | Purpose |
 |------|---------|
 | `config/sources.yaml` | Which APS doc APIs to sync (TOC URLs, enable flags) |
 | `config/settings.yaml` | Concurrency, vault paths, Neo4j, feature flags |
 
-On first run, SQLite and data files are created under `data/` (or `TAS_DATA_DIR`). The Obsidian vault defaults to `./vault` (or `TAS_VAULT_DIR`). Tool-owned dirs get a `.tas-sync-owned` marker automatically when sync runs.
+On first run, SQLite and data files are created under `data/` (or `APIRIPPLE_DATA_DIR`). The Obsidian vault defaults to `./vault` (or `APIRIPPLE_VAULT_DIR`). Tool-owned dirs get a `.apiripple-owned` marker automatically when sync runs.
 
 Check sources reach the CDN:
 
 ```bash
-tas-sync doctor
+apiripple doctor
 ```
 
 ### 3. Build the dashboard (required)
@@ -62,12 +62,12 @@ npm run build
 cd ..
 ```
 
-Output goes to `source/apiripple/web/static/` (gitignored). If you skip this step, `tas-sync serve` still starts the API but shows a “bundle missing” page.
+Output goes to `source/apiripple/web/static/` (gitignored). If you skip this step, `apiripple serve` still starts the API but shows a “bundle missing” page.
 
 ### 4. Run the dashboard
 
 ```bash
-tas-sync serve
+apiripple serve
 ```
 
 Open **http://127.0.0.1:8765**.
@@ -77,8 +77,8 @@ Open **http://127.0.0.1:8765**.
 Run the API and Vite dev server together so you do not need `npm run build` after every change:
 
 ```powershell
-$env:TAS_DISABLE_API_AUTH = "1"
-tas-sync serve
+$env:APIRIPPLE_DISABLE_API_AUTH = "1"
+apiripple serve
 ```
 
 In a second terminal:
@@ -93,22 +93,22 @@ Open **http://127.0.0.1:5173** (API calls proxy to `:8765`).
 Preview a sync without writing the vault:
 
 ```bash
-tas-sync run --plan --source oauth_v2
+apiripple run --plan --source oauth_v2
 ```
 
-On startup the console prints an API token. The browser loads it from `GET /api/system/session` and sends `X-TAS-API-Token` on API calls.
+On startup the console prints an API token. The browser loads it from `GET /api/system/session` and sends `X-APIRipple-Token` on API calls.
 
 For local dev only (no token):
 
 ```powershell
-$env:TAS_DISABLE_API_AUTH = "1"
-tas-sync serve
+$env:APIRIPPLE_DISABLE_API_AUTH = "1"
+apiripple serve
 ```
 
 Bind on all interfaces (e.g. LAN testing):
 
 ```bash
-tas-sync serve --host 0.0.0.0
+apiripple serve --host 0.0.0.0
 ```
 
 ### 5. First sync (optional but recommended)
@@ -116,13 +116,13 @@ tas-sync serve --host 0.0.0.0
 Sync one API first (faster smoke test):
 
 ```bash
-tas-sync run --source oauth_v2
+apiripple run --source oauth_v2
 ```
 
 Full sync of all enabled sources:
 
 ```bash
-tas-sync run
+apiripple run
 ```
 
 Progress and cancel: dashboard **Activity** / job tray, or `POST /api/jobs` with `{ "kind": "sync" }`.
@@ -133,12 +133,12 @@ After at least two runs, **Changes** and diffs populate. Open **Vault** in the U
 
 Graph features use SQLite by default. For NVL + Cypher against Neo4j:
 
-1. Set `TAS_NEO4J_PASSWORD` (and optionally `feature_neo4j: true` in `config/settings.yaml`).
+1. Set `APIRIPPLE_NEO4J_PASSWORD` (and optionally `feature_neo4j: true` in `config/settings.yaml`).
 2. Start Neo4j: `docker compose -f docker/docker-compose.yml up -d neo4j`
-3. `tas-sync graph rebuild`
-4. `tas-sync graph push-neo4j`
+3. `apiripple graph rebuild`
+4. `apiripple graph push-neo4j`
 
-Disable graph plugin entirely: `TAS_FEATURE_GRAPH=0` or `feature_graph: false` in settings (Links view still works).
+Disable graph plugin entirely: `APIRIPPLE_FEATURE_GRAPH=0` or `feature_graph: false` in settings (Links view still works).
 
 ### 7. Verify
 
@@ -152,8 +152,8 @@ cd web && npm run typecheck && npm test
 | Issue | What to do |
 |-------|------------|
 | Dashboard 503 / “bundle missing” | `cd web && npm ci && npm run build` |
-| 401 on API | Copy token from `serve` output or set `TAS_DISABLE_API_AUTH=1` |
-| Empty vault after sync | Run `tas-sync doctor`; check enabled sources; inspect job logs in UI |
+| 401 on API | Copy token from `serve` output or set `APIRIPPLE_DISABLE_API_AUTH=1` |
+| Empty vault after sync | Run `apiripple doctor`; check enabled sources; inspect job logs in UI |
 | Neo4j / Cypher 503 | Start compose Neo4j service; set password env; enable `feature_neo4j` |
 
 ---
@@ -161,17 +161,17 @@ cd web && npm run typecheck && npm test
 ## Quick CLI reference
 
 ```bash
-tas-sync doctor          # validate configured sources
-tas-sync discover        # count pages per source
-tas-sync run             # full sync pipeline
-tas-sync reparse         # re-render from stored HTML (offline)
-tas-sync graph rebuild   # SQLite knowledge graph
-tas-sync serve           # API + dashboard on :8765
+apiripple doctor          # validate configured sources
+apiripple discover        # count pages per source
+apiripple run             # full sync pipeline
+apiripple reparse         # re-render from stored HTML (offline)
+apiripple graph rebuild   # SQLite knowledge graph
+apiripple serve           # API + dashboard on :8765
 ```
 
 ## Docker (cron + dashboard in containers)
 
-From the repo root (set `TAS_NEO4J_PASSWORD` in `.env` for Neo4j):
+From the repo root (set `APIRIPPLE_NEO4J_PASSWORD` in `.env` for Neo4j):
 
 ```bash
 docker compose -f docker/docker-compose.yml up -d --build
@@ -183,7 +183,7 @@ Corporate SSL / offline PyPI: see [docker/certs/README.md](docker/certs/README.m
 
 | Service | Role |
 |---------|------|
-| `tas-sync` | Weekly cron (`supercronic`) → `tas-sync run` |
+| `apiripple` | Weekly cron (`supercronic`) → `apiripple run` |
 | `dashboard` | Control plane at http://127.0.0.1:8765 |
 | `neo4j` | Graph mirror for NVL + Cypher (Enterprise licence) |
 
@@ -191,20 +191,20 @@ Volumes: `tas-data` (SQLite, raw HTML), `tas-vault` (Obsidian vault).
 
 ## Visual Studio
 
-Open **`apiripple.sln`** (Python development workload) or use **File → Open → Folder** on the repo root. The solution loads `apiripple.pyproj` (package + tests, startup `source\apiripple\cli.py` with `serve` and `TAS_DISABLE_API_AUTH=1`). Project **Python** menu commands: **pip install -e .[dev]** and **web: npm ci && build**.
+Open **`apiripple.sln`** (Python development workload) or use **File → Open → Folder** on the repo root. The solution loads `apiripple.pyproj` (package + tests, startup `source\apiripple\cli.py` with `serve` and `APIRIPPLE_DISABLE_API_AUTH=1`). Project **Python** menu commands: **pip install -e .[dev]** and **web: npm ci && build**.
 
 Committed profiles:
 
 | File | Purpose |
 |------|---------|
-| `launch.vs.json` | F5 debug targets (`tas-sync serve`, `doctor`, plan sync) |
+| `launch.vs.json` | F5 debug targets (`apiripple serve`, `doctor`, plan sync) |
 | `tasks.vs.json` | Build / Rebuild tasks (editable Python install, `web` npm build) |
 
 1. Run **Build → Full dev build (Python + dashboard)** once (or the individual build tasks).
-2. In the debug dropdown, choose **tas-sync serve (API + dashboard)** and press F5.
+2. In the debug dropdown, choose **apiripple serve (API + dashboard)** and press F5.
 3. Set the Python environment to `.venv\Scripts\python.exe` if the default interpreter is wrong (**View → Other Windows → Python Environments**).
 
-`TAS_DISABLE_API_AUTH=1` is set on the serve profile so the dashboard works without copying the API token. For UI hot reload, start **Run Web: npm run dev (Vite)** from a file’s context menu while the API is running, then open http://127.0.0.1:5173.
+`APIRIPPLE_DISABLE_API_AUTH=1` is set on the serve profile so the dashboard works without copying the API token. For UI hot reload, start **Run Web: npm run dev (Vite)** from a file’s context menu while the API is running, then open http://127.0.0.1:5173.
 
 ## Frontend development
 
@@ -214,8 +214,13 @@ After UI changes:
 cd web && npm install && npm run build
 ```
 
-Restart `tas-sync serve` to pick up new static assets.
+Restart `apiripple serve` to pick up new static assets.
 
-Feature flags: `feature_graph` / `feature_neo4j` in `config/settings.yaml`, or `TAS_FEATURE_GRAPH` / `TAS_FEATURE_NEO4J`.
+Feature flags: `feature_graph` / `feature_neo4j` in `config/settings.yaml`, or `APIRIPPLE_FEATURE_GRAPH` / `APIRIPPLE_FEATURE_NEO4J`.
 
 CI: `.github/workflows/ci.yml` (pytest, ruff, web build, OpenAPI drift, Docker).
+
+<!-- legacy-brand -->
+## Upgrading from tas-sync
+
+The project was renamed to APIRipple. The `tas-sync` command, the `TAS_*` environment variables, the `X-TAS-API-Token` header and the `tas_sync` Python package still work through 1.x and print a deprecation notice. Existing vaults are read as they are, and existing notes are not rewritten just to change their markers. To move the default workspace folder, run `apiripple workspace migrate` (a dry run), then `apiripple workspace migrate --apply`. The original folder is kept next to the new one. <!-- legacy-brand -->
