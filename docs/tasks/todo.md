@@ -490,3 +490,16 @@ State: implemented locally, not yet proven in CI. Boxes stay unticked until a CI
 **Rollback.** `git revert`; no schema change, and old snapshot rows stay in place (they just stop growing).
 
 **Size:** M, about one to one and a half days.
+
+### A0.1 progress (2026-10-28)
+
+State: **implemented locally, not yet proven in CI.** Box stays unticked until a CI run link is attached.
+
+- [ ] Snapshot retirement: the five reads and writes are gone; `rg "latest_snapshot|save_snapshot|list_latest_snapshots|previous_snapshot" source/` returns nothing (a test pins this). The 304 path, the fetch-failure path, the diff base, `reparse` and `graph rebuild` read `Store.current_document` / `list_current_documents` (registry → version → document). The `snapshots` table, `migrate v2` and `db compact` are unchanged. *Local:* `tests/test_a0_documents_only.py`, 151 passed.
+- [ ] Guard: sync and reparse refuse to start when a known page has a snapshot but no current document (`pipeline/preflight.py`).
+
+**Found while doing A0.1:**
+
+- The first version of the guard was wrong on real data. 522 of 8,383 `pages` rows are stale rows from older CDN builds (518 in `acc_v1`) that share a `page_id` with the live page, so they have no registry row of their own. Counting them as missing would have blocked every sync, and `migrate v2` cannot fix them. The guard now treats a row as covered when its key or its `page_id` has a current document. Tested on a copy of the real database: 0 truly missing before migration.
+- `apiripple migrate v2` on that copy added 6,720 `page_versions` (13,129 to 19,849) and 387 registry rows even though most pages already had a current version. It also takes over two minutes and fails on a Windows console that cannot encode `→` (use `PYTHONUTF8=1`). Not changed here; it is the only backfill path, so it needs its own fix before anyone runs it on real data.
+- `ruff check source tests` is already red at the start of this work (156 errors, none from A0.1 files). CI lint cannot be a gate until that is cleaned up.

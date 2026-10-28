@@ -341,42 +341,6 @@ class Store:
                 (etag, last_modified, now, key),
             )
 
-    def save_snapshot(self, key: str, content_hash: str, model: dict[str, Any]) -> None:
-        with self.connect() as conn:
-            conn.execute(
-                """
-                INSERT INTO snapshots (page_key, content_hash, model_json, created_at)
-                VALUES (?, ?, ?, ?)
-                """,
-                (key, content_hash, json.dumps(model), utc_now_iso()),
-            )
-
-    def latest_snapshot(self, key: str) -> dict[str, Any] | None:
-        with self.connect() as conn:
-            row = conn.execute(
-                """
-                SELECT model_json FROM snapshots
-                WHERE page_key = ? ORDER BY id DESC LIMIT 1
-                """,
-                (key,),
-            ).fetchone()
-            if not row:
-                return None
-            return json.loads(row["model_json"])
-
-    def previous_snapshot(self, key: str) -> dict[str, Any] | None:
-        with self.connect() as conn:
-            row = conn.execute(
-                """
-                SELECT model_json FROM snapshots
-                WHERE page_key = ? ORDER BY id DESC LIMIT 1 OFFSET 1
-                """,
-                (key,),
-            ).fetchone()
-            if not row:
-                return None
-            return json.loads(row["model_json"])
-
     def start_run(
         self,
         *,
@@ -1020,16 +984,6 @@ class Store:
             )
         return out[:cap]
 
-    def list_latest_snapshots(self) -> list[tuple[str, dict[str, Any]]]:
-        with self.connect() as conn:
-            rows = conn.execute(
-                """
-                SELECT page_key, model_json FROM snapshots s
-                WHERE id = (SELECT MAX(id) FROM snapshots WHERE page_key = s.page_key)
-                """
-            ).fetchall()
-            return [(r["page_key"], json.loads(r["model_json"])) for r in rows]
-
     def portal_path_index(self) -> dict[str, str]:
         with self.connect() as conn:
             rows = conn.execute("SELECT page_key, portal_url FROM pages WHERE portal_url IS NOT NULL").fetchall()
@@ -1570,6 +1524,63 @@ class Store:
                     (page_id, version_no),
                 ).fetchone()
             return dict(row) if row else None
+
+    def current_document(
+        self, *, page_id: str | None = None, page_key: str | None = None
+    ) -> dict[str, Any] | None:
+        """Parsed model of the page's current version (registry → version → document)."""
+        if page_id is None and page_key is None:
+            return None
+        column = "r.page_id" if page_id is not None else "r.page_key"
+        with self.connect() as conn:
+            row = conn.execute(
+                f"""
+                SELECT d.model_json FROM page_registry r
+                JOIN page_versions v ON v.id = r.current_version_id
+                JOIN documents d ON d.content_hash = v.content_hash
+                WHERE {column} = ?
+                """,
+                (page_id if page_id is not None else page_key,),
+            ).fetchone()
+        if not row or not row["model_json"]:
+            return None
+        return json.loads(row["model_json"])
+
+    def list_current_documents(self) -> list[tuple[str, dict[str, Any]]]:
+        """``(page_key, model)`` for every page that has a current version."""
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT r.page_key, d.model_json FROM page_registry r
+                JOIN page_versions v ON v.id = r.current_version_id
+                JOIN documents d ON d.content_hash = v.content_hash
+                WHERE d.model_json IS NOT NULL
+                ORDER BY r.page_key
+                """
+            ).fetchall()
+        return [(r["page_key"], json.loads(r["model_json"])) for r in rows]
+
+    def pages_missing_document(self) -> list[str]:
+        """Page keys with a legacy snapshot but no current document under their key or ``page_id``.
+
+        A stale row for an older CDN build shares its ``page_id`` with the live page, so it counts
+        as covered when that page has a document. Anything else needs ``migrate v2``.
+        """
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT p.page_key FROM pages p
+                WHERE EXISTS (SELECT 1 FROM snapshots s WHERE s.page_key = p.page_key)
+                  AND NOT EXISTS (
+                    SELECT 1 FROM page_registry r
+                    JOIN page_versions v ON v.id = r.current_version_id
+                    JOIN documents d ON d.content_hash = v.content_hash
+                    WHERE r.page_key = p.page_key OR (p.page_id IS NOT NULL AND r.page_id = p.page_id)
+                  )
+                ORDER BY p.page_key
+                """
+            ).fetchall()
+        return [r["page_key"] for r in rows]
 
     def get_vault_manifest(self, note_path: str) -> dict[str, Any] | None:
         return self.get_vault_manifest_many([note_path]).get(note_path)

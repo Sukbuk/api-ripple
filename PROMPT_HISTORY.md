@@ -94,3 +94,5 @@ Analyze the project to understand the functionality and architecture. Pay specia
 Start v4 implementation (A1 first commit: rename the Python package, solution and project files from tas_sync to apiripple, with a deprecated tas_sync shim).
 
 Continue with A1 (brand module and shims, workspace migrate, web brand and storage keys, weave-shadcn brand layer and ADSK schemes, brand-lint).
+
+analyze the current state of the project and the plans - pick up where plan v4 left off and continue implementation. If there are any gaps, propose a plan and close them. Think critically and ask clarifying questions if needed.

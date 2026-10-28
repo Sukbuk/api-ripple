@@ -15,6 +15,7 @@ from apiripple.identity.page_id import compute_page_id
 from apiripple.parse.html_parser import parse_html_page
 from apiripple.pipeline.document_base import previous_document_snapshot
 from apiripple.pipeline.page import render_page_markdown_for_store
+from apiripple.pipeline.preflight import LegacyDocumentsError, require_documents_for_known_pages
 from apiripple.pipeline.version import persist_page_version
 from apiripple.store.db import Store, content_hash_bytes, page_key
 from apiripple.sync_lock import (
@@ -68,6 +69,12 @@ def reparse_all(
     store = Store(settings.db_path())
     store.init_schema()
 
+    try:
+        require_documents_for_known_pages(store)
+    except LegacyDocumentsError as exc:
+        console.print(f"[red]Cannot reparse: {exc}[/red]")
+        return 2
+
     acquired, lock_msg = try_acquire_sync_lock(store, os.getpid())
     if not acquired:
         console.print(f"[red]Cannot reparse: {lock_msg}[/red]")
@@ -80,10 +87,11 @@ def reparse_all(
     with store.connect() as conn:
         page_rows = conn.execute(
             """
-            SELECT p.*, s.model_json
+            SELECT p.*, d.model_json
             FROM pages p
-            LEFT JOIN snapshots s ON s.page_key = p.page_key
-            AND s.id = (SELECT MAX(id) FROM snapshots WHERE page_key = p.page_key)
+            LEFT JOIN page_registry r ON r.page_key = p.page_key
+            LEFT JOIN page_versions v ON v.id = r.current_version_id
+            LEFT JOIN documents d ON d.content_hash = v.content_hash
             ORDER BY p.page_key
             """
         ).fetchall()
@@ -137,7 +145,6 @@ def reparse_all(
                     detail["origin"] = "tool"
                     store.record_change(run_id, key, item.category, detail)
 
-            store.save_snapshot(key, digest, doc.model_snapshot())
             store.upsert_page(
                 key,
                 source_id=page.source_id,

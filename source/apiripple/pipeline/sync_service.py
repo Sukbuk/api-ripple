@@ -23,6 +23,7 @@ from apiripple.sdk.tracker import (
     load_openapi_state,
     save_openapi_state,
 )
+from apiripple.pipeline.preflight import LegacyDocumentsError, require_documents_for_known_pages
 from apiripple.sources.scope import SourceScope
 from apiripple.store.db import Store
 from apiripple.sync_lock import release_sync_lock, try_acquire_sync_lock
@@ -93,6 +94,11 @@ class SyncService:
 
         store = Store(settings.db_path())
         store.init_schema()
+        try:
+            require_documents_for_known_pages(store)
+        except LegacyDocumentsError as exc:
+            console.print(f"[red]Cannot start sync: {exc}[/red]")
+            return 2
         acquired, lock_msg = try_acquire_sync_lock(store, os.getpid())
         if not acquired:
             console.print(f"[red]Cannot start sync: {lock_msg}[/red]")

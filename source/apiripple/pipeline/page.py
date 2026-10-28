@@ -10,7 +10,7 @@ from apiripple.fetch.policy import FetchPolicy
 from apiripple.identity.page_id import compute_page_id
 from apiripple.parse.html_parser import parse_html_page
 from apiripple.parse.models import PageDocument
-from apiripple.pipeline.document_base import previous_document_snapshot
+from apiripple.pipeline.document_base import current_document_model, previous_document_snapshot
 from apiripple.pipeline.stats import RunStats
 from apiripple.pipeline.version import persist_page_version
 from apiripple.render.markdown import render_page_markdown
@@ -96,7 +96,7 @@ async def process_page(
             etag=result.etag or (existing["etag"] if existing else None),
             last_modified=result.last_modified or (existing["last_modified"] if existing else None),
         )
-        snap = store.latest_snapshot(key)
+        snap = current_document_model(store, page_id=pid, page_key=key)
         if snap:
             doc = PageDocument.model_validate(snap)
             doc.page_id = pid
@@ -128,7 +128,7 @@ async def process_page(
         if result.error or result.status_code != 200:
             stats.pages_failed += 1
             stats.errors.append(f"{page.cdn_source}: {result.error or result.status_code}")
-            snap = store.latest_snapshot(key)
+            snap = current_document_model(store, page_id=pid, page_key=key)
             if snap:
                 doc = PageDocument.model_validate(snap)
                 doc.page_id = pid
@@ -182,7 +182,6 @@ async def process_page(
         content_changed=not existing or existing["content_hash"] != digest,
         page_id=pid,
     )
-    store.save_snapshot(key, digest, doc.model_snapshot())
 
     md = render_page_markdown_for_store(store, key, doc)
     rel = vault_relative_path(doc).as_posix()

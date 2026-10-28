@@ -481,14 +481,16 @@ def rebuild_graph(
     settings = settings or get_settings()
     store = Store(settings.db_path())
     store.init_schema()
-    snapshots = list(store.list_latest_snapshots())
-    total = len(snapshots)
+    documents = store.list_current_documents()
+    total = len(documents)
     if reporter:
-        reporter.phase("project", index=0, count=5, label="Projecting pages", total=total, unit="pages")
+        reporter.phase(
+            "project", index=0, count=5, label="Projecting pages", total=total, unit="pages"
+        )
     index = store.portal_path_index()
     builder = GraphBuilder(index, sdk_member_limit=settings.sdk_member_limit)
     count = 0
-    for pk, model in snapshots:
+    for pk, model in documents:
         if reporter:
             reporter.check_cancel()
         doc = PageDocument.model_validate(model)
@@ -535,7 +537,7 @@ def rebuild_graph(
             else:
                 push_to_neo4j(settings)
     console.print(
-        f"Graph rebuilt from {count} snapshots "
+        f"Graph rebuilt from {count} documents "
         f"({len(entity_rows)} entities, {len(edge_rows)} edges)"
     )
     return 0
