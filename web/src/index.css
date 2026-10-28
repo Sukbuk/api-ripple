@@ -25,6 +25,29 @@ body,
   z-index: 10002;
 }
 
+/* Top-nav flyouts: fixed weave widths clip header actions and wide job step rows. */
+[data-slot="notification-flyout"] {
+  width: min(26rem, calc(100vw - 1.5rem));
+  max-width: calc(100vw - 1.5rem);
+  overflow-x: hidden;
+}
+
+[data-slot="notification-flyout"] > :first-child {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  row-gap: 0.25rem;
+}
+
+[data-slot="flyout-content"] {
+  width: min(28rem, calc(100vw - 1.5rem));
+  max-width: calc(100vw - 1.5rem);
+  overflow-x: hidden;
+}
+
+[data-slot="flyout-body"] {
+  overflow-x: hidden;
+}
+
 /* Weave references /fonts/*.woff2 — place Artifakt files in public/fonts (see public/fonts/README.md). */
 @font-face {
   font-family: "Artifakt Element";

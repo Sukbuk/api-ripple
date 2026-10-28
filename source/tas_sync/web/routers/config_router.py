@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 from tas_sync.config import clear_settings_cache, get_settings
 from tas_sync.config_persist import (
     PERSIST_FIELDS,
+    SECRET_FIELDS,
+    apply_secret_updates,
     save_settings_yaml,
     settings_for_api,
     settings_json_schema,
@@ -28,6 +30,7 @@ class ConfigUpdatePayload(BaseModel):
     sdk_member_limit: int | None = Field(default=None, ge=1, le=10000)
     neo4j_uri: str | None = None
     neo4j_user: str | None = None
+    neo4j_password: str | None = None
     neo4j_database: str | None = None
     neo4j_auto_sync: bool | None = None
     ui_bind_host: str | None = None
@@ -68,6 +71,7 @@ def api_put_config(payload: ConfigUpdatePayload) -> dict[str, str]:
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
         return {"status": "ok"}
+    secret_updates = {k: updates.pop(k) for k in list(updates) if k in SECRET_FIELDS}
     for key in updates:
         if key not in PERSIST_FIELDS:
             raise HTTPException(status_code=400, detail=f"Field not persistable: {key}")
@@ -90,6 +94,12 @@ def api_put_config(payload: ConfigUpdatePayload) -> dict[str, str]:
             validate_path_updates(path_updates)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-    save_settings_yaml(typed)
+    if secret_updates:
+        try:
+            apply_secret_updates(secret_updates)
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+    if typed:
+        save_settings_yaml(typed)
     clear_settings_cache()
     return {"status": "ok"}

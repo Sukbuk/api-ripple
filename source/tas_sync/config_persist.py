@@ -1,13 +1,19 @@
 from __future__ import annotations
 
+import os
+import re
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from tas_sync.config import Settings, get_settings
+from tas_sync.config import Settings, _repo_root, get_settings
 
 SECRET_FIELDS = frozenset({"github_token", "neo4j_password"})
+SECRET_ENV_KEYS: dict[str, str] = {
+    "github_token": "TAS_GITHUB_TOKEN",
+    "neo4j_password": "TAS_NEO4J_PASSWORD",
+}
 PERSIST_FIELDS = frozenset(
     {
         "max_concurrency",
@@ -87,6 +93,66 @@ def save_settings_yaml(updates: dict[str, Any], settings: Settings | None = None
     path.write_text(yaml.safe_dump(current, sort_keys=False), encoding="utf-8")
 
 
+def env_file_path() -> Path:
+    return _repo_root() / ".env"
+
+
+def _quote_env_value(value: str) -> str:
+    if re.search(r'[\s#"\']', value):
+        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+        return f'"{escaped}"'
+    return value
+
+
+def set_env_file_value(env_key: str, value: str | None) -> None:
+    """Set or remove one key in the repo-root `.env` file (secrets only)."""
+    if not re.fullmatch(r"TAS_[A-Z0-9_]+", env_key):
+        raise ValueError(f"Invalid env key: {env_key}")
+    path = env_file_path()
+    lines: list[str] = []
+    if path.is_file():
+        lines = path.read_text(encoding="utf-8").splitlines()
+    out: list[str] = []
+    found = False
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            out.append(line)
+            continue
+        key_part = line.split("=", 1)[0].strip()
+        if key_part == env_key:
+            found = True
+            if value:
+                out.append(f"{env_key}={_quote_env_value(value)}")
+            continue
+        out.append(line)
+    if value and not found:
+        out.append(f"{env_key}={_quote_env_value(value)}")
+    text = "\n".join(out)
+    if text:
+        text += "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def apply_secret_updates(updates: dict[str, Any]) -> None:
+    for field, value in updates.items():
+        if field not in SECRET_FIELDS:
+            continue
+        if _env_locked(field):
+            raise ValueError(f"{field} is locked by environment variable")
+        env_key = SECRET_ENV_KEYS[field]
+        if value is None:
+            continue
+        text = str(value)
+        if text == "":
+            set_env_file_value(env_key, None)
+            os.environ.pop(env_key, None)
+        else:
+            set_env_file_value(env_key, text)
+            os.environ[env_key] = text
+
+
 def settings_for_api(settings: Settings) -> dict[str, Any]:
     data = settings.model_dump(mode="json")
     out: dict[str, Any] = {}
@@ -94,6 +160,7 @@ def settings_for_api(settings: Settings) -> dict[str, Any]:
         if key in SECRET_FIELDS:
             out[key] = None
             out[f"{key}_set"] = bool(getattr(settings, key, None))
+            out[f"{key}_locked"] = _env_locked(key)
         else:
             out[key] = value
     return out
