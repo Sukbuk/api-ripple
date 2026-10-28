@@ -67,3 +67,17 @@ def test_default_workspace_stays_legacy_until_migrated(tmp_path: Path, monkeypat
     assert wm.pending() and user_workspace_root() == old
     new.mkdir()
     assert not wm.pending() and user_workspace_root() == new
+
+
+def test_health_reports_migration_pending_only_for_the_default_workspace(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from tests.test_openapi_v1 import _client
+
+    old = tmp_path / "legacy"
+    old.mkdir()
+    monkeypatch.setattr(wm, "legacy_root", lambda: old)
+    monkeypatch.setattr(wm, "new_root", lambda: tmp_path / "apiripple-new")
+    with _client(tmp_path / "ws", monkeypatch) as client:
+        # explicit data/vault paths are in use, so there is nothing to migrate for this workspace
+        assert client.get("/api/system/health").json()["workspace_migration_pending"] is False

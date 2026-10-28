@@ -170,6 +170,19 @@ export default function OverviewPage() {
 
   const alertBanners = !isLoading && data ? (
     <>
+      {health?.workspace_migration_pending === true && !isAlertDismissed("workspace-migration") ? (
+        <Banner
+          variant="informational"
+          dismissible
+          onDismiss={() => dismissAlert("workspace-migration")}
+        >
+          <BannerTitle>Workspace folder still has the old name</BannerTitle>
+          <BannerDescription>
+            Your data is safe and in use. To move it to the new location, stop the app and run{" "}
+            <code>apiripple workspace migrate</code> to preview, then add <code>--apply</code>.
+          </BannerDescription>
+        </Banner>
+      ) : null}
       {rebuildNeeded && !isAlertDismissed(`rebuild:${String(data.ontology_version)}:${String(data.stored_ontology_version)}`) ? (
         <Banner
           variant="warning"
