@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import APIRouter
 from fastapi.responses import FileResponse, Response
 
+from apiripple import workspace_migrate
 from apiripple.brand import SCHEDULER_JOB_ID
 from apiripple.config import enabled_sources, get_settings
 from apiripple.features import graph_enabled, neo4j_enabled
@@ -84,6 +85,8 @@ def system_health() -> dict[str, Any]:
     return {
         "database": {"ok": settings.db_path().is_file(), "path": str(settings.db_path())},
         "vault_dir": str(settings.resolved_vault_dir()),
+        "workspace_migration_pending": workspace_migrate.pending()
+        and not any((settings.data_dir, settings.config_dir, settings.vault_dir)),
         "scheduler": {
             "running": sched.running,
             "enabled": schedule.enabled,

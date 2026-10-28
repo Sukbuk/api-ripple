@@ -24,11 +24,13 @@ migrate_app = typer.Typer(no_args_is_help=True, add_completion=False)
 db_app = typer.Typer(no_args_is_help=True, add_completion=False)
 schedule_app = typer.Typer(no_args_is_help=True, add_completion=False)
 probe_app = typer.Typer(no_args_is_help=True, add_completion=False)
+workspace_app = typer.Typer(no_args_is_help=True, add_completion=False)
 app.add_typer(graph_app, name="graph")
 app.add_typer(migrate_app, name="migrate")
 app.add_typer(db_app, name="db")
 app.add_typer(schedule_app, name="schedule")
 app.add_typer(probe_app, name="probe")
+app.add_typer(workspace_app, name="workspace")
 console = Console()
 
 
@@ -323,6 +325,38 @@ def serve_cmd(
     if open_browser:
         webbrowser.open(url)
     uvicorn.run("apiripple.web.app:app", host=bind, port=port, reload=False)
+
+
+@workspace_app.command("migrate")
+def workspace_migrate_cmd(
+    apply: bool = typer.Option(False, "--apply", help="Copy, verify, then set the original aside"),
+    json_out: bool = typer.Option(False, "--json", help="Print the report as JSON"),
+) -> None:
+    """Move the legacy tas-sync workspace to the apiripple location (dry run by default)."""
+    import json
+
+    from apiripple import workspace_migrate
+
+    try:
+        report = workspace_migrate.migrate(apply=apply)
+    except (FileNotFoundError, FileExistsError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
+    if json_out:
+        print(json.dumps(report.as_dict(), indent=2))
+    else:
+        mode = "Applied" if report.applied else ("Dry run" if not apply else "FAILED")
+        console.print(f"[bold]{mode}[/bold]: {report.source} -> {report.target}")
+        console.print(f"  files={report.before.files} bytes={report.before.bytes}")
+        if report.after:
+            console.print(f"  after: files={report.after.files} bytes={report.after.bytes}")
+        if report.original_kept_at:
+            console.print(f"  original kept at {report.original_kept_at} (delete when satisfied)")
+        for w in report.warnings:
+            console.print(f"  [yellow]{w}[/yellow]")
+        if not apply:
+            console.print("Re-run with --apply to migrate. Stop the app and close the vault first.")
+    raise typer.Exit(0 if report.ok else 1)
 
 
 def legacy_app() -> None:  # legacy-brand: the ``tas-sync`` console script

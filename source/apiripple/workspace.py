@@ -8,13 +8,16 @@ from apiripple.config import Settings
 
 
 def user_workspace_root() -> Path:
-    """Default workspace when APIRIPPLE_* path env vars are unset (PLAT-11)."""
-    try:
-        import platformdirs
+    """Default workspace when APIRIPPLE_* path env vars are unset (PLAT-11).
 
-        return Path(platformdirs.user_data_dir("tas-sync", appauthor="tas"))
-    except ImportError:
-        return Path.home() / ".local" / "share" / "tas-sync"
+    The legacy ``tas-sync`` directory stays in use until ``apiripple workspace
+    migrate --apply`` moves it (BR-9).
+    """
+    from apiripple import workspace_migrate
+
+    if workspace_migrate.pending():
+        return workspace_migrate.legacy_root()
+    return workspace_migrate.new_root()
 
 
 def resolved_workspace_root(settings: Settings) -> Path:
