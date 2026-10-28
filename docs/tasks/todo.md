@@ -447,3 +447,46 @@ State: **implemented locally, not yet proven in CI.** Boxes stay unticked until 
 - Five vault API and wikilink tests failed only because `run_init` leaked `TAS_*` paths into later tests; the init test now cleans up.
 - `.env` line 31 is not parseable by python-dotenv (warning at startup); the file is the user's own and was not touched.
 - `build/lib/` and `docker/requirements-freeze.txt` still name the old package and are tracked artifacts.
+
+### A0 progress (2026-10-28)
+
+State: implemented locally, not yet proven in CI. Boxes stay unticked until a CI run link is attached.
+
+- [ ] Golden end-to-end tests run in CI (ignores removed from `ci.yml` and `justfile`; 146 tests pass locally).
+- [ ] Fetch policy is mandatory: `FetchClient(policy=...)`, checked on every request and every redirect hop; the 404 retry, `refresh_toc_page`, `doctor` and web probes go through it (`tests/test_a0_fetch_policy.py`). Not covered: `feed_rss.py` and `sdk/tracker.py` use their own HTTP clients (the feed adapter validates its URL once; the tracker does not); both move into the connector contract in A3/A5.
+- [ ] Token no longer served: `GET /api/system/session` returns auth state only; `POST` exchanges the token for an HttpOnly, SameSite=Strict cookie; `?token=` is rejected; sign-in page; `tests/test_a0_session_auth.py` (first auth tests in the repo). Checked in a real browser (wrong token rejected, cookie not readable from JavaScript, event stream works on the cookie alone).
+- [ ] `docs/tasks/todo.md` corrected: M1 to M4 reopened with evidence (this section's parent items).
+- [ ] Snapshot retirement: **plan below, awaiting approval.**
+- [ ] Generated API client + drift check: not started.
+
+#### A0.1 plan: retire `snapshots` (v3 M2, CP-2)
+
+**Today.** The pipeline writes a `snapshots` row for every fetched or reparsed page and reads it in four places. The `documents` and `page_versions` tables (migration 002) already hold the same model, keyed by `page_id`, so two stores of the same thing exist.
+
+| Site | Use | Replace with |
+|------|-----|--------------|
+| `pipeline/page.py:99` (304 path) | re-render the note from the stored model | current document for `pid` |
+| `pipeline/page.py:131` (fetch failed) | re-render the last good note | current document for `pid` |
+| `pipeline/document_base.py:16` | diff base fallback | remove the fallback; `documents` only |
+| `ontology/project.py:484` | graph rebuild reads every latest model | `Store.list_current_documents()` |
+| `pipeline/page.py:185`, `pipeline/reparse.py:140` | write | remove |
+
+**Steps.**
+
+1. `Store.current_document(page_id)` (page_registry → page_versions → documents) and `Store.list_current_documents()`; tests first.
+2. Switch the four reads, delete the two writes, delete `save_snapshot`, `latest_snapshot`, `previous_snapshot`, `list_latest_snapshots`. The `snapshots` table, `migrate v2` (legacy backfill source) and `db compact` (drops it) stay and use plain SQL, so existing databases keep working and no schema change is needed.
+3. **Guard against silent data loss.** A database that has snapshots but no `documents` row for a page would make the 304 path skip that page, and the vault writer could then archive its note. Before a sync or reparse, count pages that have a snapshot but no current document; if any, stop with "run `apiripple migrate v2`" (the existing backfill). Test: legacy-only database is refused and the vault is untouched.
+4. Prove behaviour is unchanged:
+   - golden corpus and two-run 304 tests pass with no golden changes;
+   - offline rehearsal on a **copy** of the repo's `data/` and `vault/`: run `reparse` and `graph rebuild` on the old and new code, then compare notes byte for byte and the `changes` and `entities` row counts; numbers go in the PR.
+5. Exit: `rg "latest_snapshot|save_snapshot|list_latest_snapshots|previous_snapshot" source/` returns nothing.
+
+**Risks.**
+
+- `model_snapshot()` leaves out `prose_html`; `documents` stores the full model. The diff must ignore it. Check the diff rules, and add a test that a re-parse of an unchanged page yields 0 changes.
+- `documents` is written only when the normalized hash changes, so the diff base can be an older parse of equal content. That is the intended base, but the rehearsal must show 0 spurious changes.
+- Large databases: the graph rebuild reads every document; check the time on the rehearsal copy.
+
+**Rollback.** `git revert`; no schema change, and old snapshot rows stay in place (they just stop growing).
+
+**Size:** M, about one to one and a half days.
