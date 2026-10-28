@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "@/brand";
 import {
   Button,
   Card,
@@ -12,7 +13,7 @@ import {
 import { Link } from "react-router-dom";
 import { useJobAction } from "@/jobs/useJobAction";
 
-const STORAGE_KEY = "tas-sync-onboarding-dismissed";
+const STORAGE_KEY = STORAGE_KEYS.onboardingDismissed.key;
 
 type SetupChecklistProps = {
   vaultDir?: string;

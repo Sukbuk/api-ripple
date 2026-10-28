@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "@/brand";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -55,6 +56,6 @@ export const useShellUiStore = create<ShellUiState>()(
       vaultEditorMode: "preview",
       setVaultEditorMode: (mode) => set({ vaultEditorMode: mode }),
     }),
-    { name: "tas-shell-ui-v2" },
+    { name: STORAGE_KEYS.shellUi.key },
   ),
 );

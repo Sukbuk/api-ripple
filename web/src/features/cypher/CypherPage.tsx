@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "@/brand";
 import {
   Banner,
   BannerDescription,
@@ -19,7 +20,7 @@ import { ApiError, postJson } from "@/api/client";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
-const HISTORY_KEY = "tas-sync-cypher-history";
+const HISTORY_KEY = STORAGE_KEYS.cypherHistory.key;
 const MAX_HISTORY = 20;
 
 const EXAMPLES = [

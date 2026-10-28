@@ -26,7 +26,7 @@ test.describe("graph explorer UX", () => {
 
   test("filters panel scrolls and panel toggles persist", async ({ page }) => {
     await page.goto("/graph");
-    await page.evaluate(() => localStorage.removeItem("tas-graph-view-v1"));
+    await page.evaluate(() => localStorage.removeItem("apiripple-graph-view-v1"));
     await page.reload();
     await expect(page.getByText("Filters", { exact: true })).toBeVisible({ timeout: 15_000 });
 

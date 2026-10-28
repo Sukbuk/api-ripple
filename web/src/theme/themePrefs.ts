@@ -1,6 +1,7 @@
+import { STORAGE_KEYS } from "@/brand";
 import type { Density, ThemeName } from "@adsk/weave-shadcn";
 
-export const STORAGE_KEY = "tas-sync-theme";
+export const STORAGE_KEY = STORAGE_KEYS.theme.key;
 export const PREF_KEY = "theme";
 
 export type AppearanceMode = "light" | "dark" | "system";

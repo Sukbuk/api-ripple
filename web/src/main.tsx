@@ -1,3 +1,4 @@
+import "./migrateStorage";
 import "@adsk/weave-shadcn/styles";
 import "./index.css";
 import { StrictMode } from "react";

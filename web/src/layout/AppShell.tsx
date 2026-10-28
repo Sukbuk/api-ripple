@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/brand";
 import {
   Box,
   Breadcrumb,
@@ -204,7 +205,8 @@ export default function AppShell() {
       <NotificationToaster />
       <Box className="flex h-full min-h-screen flex-col">
         <TopNav
-          productName="TAS Sync"
+          logo={<img src="/brand/apiripple-dark.svg" alt="" width={24} height={24} />}
+          productName={APP_NAME}
           actions={topNavActions}
           contextSwitcher={
             isNarrow ? (
@@ -245,7 +247,7 @@ export default function AppShell() {
               onCollapsedChange={setSidebarCollapsed}
             >
               <SidebarHeader>
-                <Typography variant="label">tas-sync</Typography>
+                <Typography variant="label">{APP_NAME}</Typography>
               </SidebarHeader>
               <SidebarContent>{renderNav()}</SidebarContent>
               <SidebarFooter>

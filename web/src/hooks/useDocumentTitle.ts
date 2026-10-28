@@ -1,6 +1,6 @@
+import { APP_NAME } from "@/brand";
 import { useEffect } from "react";
 
-const APP_NAME = "TAS Sync";
 
 export function useDocumentTitle(title: string): void {
   useEffect(() => {

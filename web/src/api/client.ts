@@ -1,3 +1,4 @@
+import { API_TOKEN_HEADER } from "@/brand";
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
@@ -46,7 +47,7 @@ export async function initApiSession(): Promise<void> {
 function authHeaders(init?: HeadersInit): Headers {
   const headers = new Headers(init);
   if (apiToken) {
-    headers.set("X-TAS-API-Token", apiToken);
+    headers.set(API_TOKEN_HEADER, apiToken);
   }
   return headers;
 }

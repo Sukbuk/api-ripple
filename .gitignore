@@ -17,7 +17,7 @@ staging/
 web/node_modules/
 web/dist/
 web/build/
-web/public/
+web/public/fonts/
 weave-shadcn/
 docker/certs/*.crt
 docker/certs/*.pem

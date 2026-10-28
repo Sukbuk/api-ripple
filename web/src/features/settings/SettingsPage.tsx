@@ -1,3 +1,4 @@
+import { APP_NAME, TAGLINE } from "@/brand";
 import {
   Button,
   Input,
@@ -282,7 +283,7 @@ export default function SettingsPage() {
                 label="Password"
                 description={
                   form.neo4j_password_locked
-                    ? "Locked by the TAS_NEO4J_PASSWORD environment variable."
+                    ? "Locked by the APIRIPPLE_NEO4J_PASSWORD environment variable."
                     : form.neo4j_password_set
                       ? "A password is saved in .env. Leave blank to keep the current value."
                       : "Stored in .env only (not settings.yaml). Used by sync and docker compose."
@@ -326,7 +327,9 @@ export default function SettingsPage() {
           {section === "about" ? (
             <Stack gap="sm" className="pt-2 text-sm text-foreground-muted">
               <SectionHeader title="About" />
-              <p>TAS Sync — weekly APS documentation sync, Markdown vault, and knowledge graph.</p>
+              <p>
+                {APP_NAME} — {TAGLINE}
+              </p>
             </Stack>
           ) : null}
           </div>
