@@ -12,7 +12,7 @@ tags:
 - aps/reference/sdk
 ---
 
-<!-- tas-sync:begin v=2 sha=d0533e7cf9d8 -->
+<!-- apiripple:begin v=2 sha=d0533e7cf9d8 -->
 # Class AssetService
 
 [View on APS Portal](https://aps.autodesk.com/en/docs/data/v2/sdk-reference/asset-service/)
@@ -25,4 +25,4 @@ tags:
 | Name | Type | Description |
 |------|------|-------------|
 | `Create` | method | Creates an asset. |
-<!-- tas-sync:end -->
+<!-- apiripple:end -->

@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from apiripple.brand import SCHEDULER_JOB_ID
 from apiripple.web.scheduler import (
     ScheduleState,
     apply_schedule,
@@ -28,7 +29,7 @@ def api_get_schedule() -> dict[str, Any]:
     state = get_schedule_state()
     next_run = None
     sched = init_scheduler()
-    job = sched.get_job("tas-sync-run")
+    job = sched.get_job(SCHEDULER_JOB_ID)
     if job and job.next_run_time:
         next_run = job.next_run_time.isoformat()
     return {

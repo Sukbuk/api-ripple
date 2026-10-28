@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from apiripple.config import Settings, clear_settings_cache, get_settings
+from apiripple import envvars
+from apiripple.config import clear_settings_cache, get_settings
 from apiripple.store.db import Store
 from apiripple.workspace import ensure_workspace_layout, seed_config_templates
 
@@ -15,14 +16,13 @@ def run_init(
     json_out: bool = False,
 ) -> int:
     if workspace is not None:
-        import os
 
-        os.environ.setdefault("TAS_DATA_DIR", str(workspace / "data"))
-        os.environ.setdefault("TAS_CONFIG_DIR", str(workspace / "config"))
+        envvars.set_default("DATA_DIR", str(workspace / "data"))
+        envvars.set_default("CONFIG_DIR", str(workspace / "config"))
         if vault_path:
-            os.environ.setdefault("TAS_VAULT_DIR", str(vault_path))
+            envvars.set_default("VAULT_DIR", str(vault_path))
         elif workspace:
-            os.environ.setdefault("TAS_VAULT_DIR", str(workspace / "vault"))
+            envvars.set_default("VAULT_DIR", str(workspace / "vault"))
         clear_settings_cache()
     settings = get_settings()
     paths = ensure_workspace_layout(settings)

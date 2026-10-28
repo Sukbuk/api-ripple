@@ -1,1 +1,1 @@
-"""Local dashboard and API for tas-sync."""
+"""Local dashboard and API for APIRipple."""

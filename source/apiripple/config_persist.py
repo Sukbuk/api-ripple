@@ -7,12 +7,14 @@ from typing import Any
 
 import yaml
 
+from apiripple import envvars
+from apiripple.brand import ENV_PREFIX, LEGACY_ENV_PREFIX
 from apiripple.config import Settings, _repo_root, get_settings
 
 SECRET_FIELDS = frozenset({"github_token", "neo4j_password"})
 SECRET_ENV_KEYS: dict[str, str] = {
-    "github_token": "TAS_GITHUB_TOKEN",
-    "neo4j_password": "TAS_NEO4J_PASSWORD",
+    "github_token": "APIRIPPLE_GITHUB_TOKEN",
+    "neo4j_password": "APIRIPPLE_NEO4J_PASSWORD",
 }
 PERSIST_FIELDS = frozenset(
     {
@@ -106,7 +108,7 @@ def _quote_env_value(value: str) -> str:
 
 def set_env_file_value(env_key: str, value: str | None) -> None:
     """Set or remove one key in the repo-root `.env` file (secrets only)."""
-    if not re.fullmatch(r"TAS_[A-Z0-9_]+", env_key):
+    if not re.fullmatch(r"(?:APIRIPPLE|TAS)_[A-Z0-9_]+", env_key):
         raise ValueError(f"Invalid env key: {env_key}")
     path = env_file_path()
     lines: list[str] = []
@@ -144,6 +146,10 @@ def apply_secret_updates(updates: dict[str, Any]) -> None:
         env_key = SECRET_ENV_KEYS[field]
         if value is None:
             continue
+        # Drop any deprecated TAS_* twin so it can't shadow or resurrect the value.
+        legacy_key = LEGACY_ENV_PREFIX + env_key[len(ENV_PREFIX):]
+        set_env_file_value(legacy_key, None)
+        os.environ.pop(legacy_key, None)
         text = str(value)
         if text == "":
             set_env_file_value(env_key, None)
@@ -170,18 +176,14 @@ def settings_json_schema() -> dict[str, Any]:
     schema = Settings.model_json_schema()
     props = schema.get("properties", {})
     for name, prop in props.items():
-        extra = prop.setdefault("x-tas-group", FIELD_GROUPS.get(name, "General"))
+        extra = prop.setdefault("x-apiripple-group", FIELD_GROUPS.get(name, "General"))
         if name in SECRET_FIELDS:
-            prop["x-tas-secret"] = True
+            prop["x-apiripple-secret"] = True
         locked = _env_locked(name)
         if locked:
-            prop["x-tas-locked-by-env"] = True
+            prop["x-apiripple-locked-by-env"] = True
     return schema
 
 
 def _env_locked(field_name: str) -> bool:
-    import os
-
-    prefix = "TAS_"
-    env_key = prefix + field_name.upper()
-    return env_key in os.environ
+    return envvars.is_set(field_name.upper())

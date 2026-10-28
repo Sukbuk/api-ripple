@@ -10,6 +10,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
+from apiripple.brand import SCHEDULER_JOB_ID
 from apiripple.config import get_settings
 from apiripple.run import run_sync
 from apiripple.store.db import Store
@@ -153,7 +154,7 @@ def apply_schedule(state: ScheduleState, persist: bool = True) -> dict[str, Any]
         trigger = CronTrigger.from_crontab(state.cron)
     else:
         trigger = IntervalTrigger(minutes=max(1, state.interval_minutes))
-    job = sched.add_job(_job_runner, trigger=trigger, id="tas-sync-run", replace_existing=True)
+    job = sched.add_job(_job_runner, trigger=trigger, id=SCHEDULER_JOB_ID, replace_existing=True)
     next_run = job.next_run_time.isoformat() if job.next_run_time else None
     return {"enabled": True, "next_run_time": next_run}
 

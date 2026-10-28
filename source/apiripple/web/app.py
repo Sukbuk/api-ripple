@@ -8,24 +8,27 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from apiripple.brand import API_TOKEN_HEADER, APP_NAME
 from apiripple.config import get_settings
 from apiripple.plugins.graph import register_graph_plugin
 from apiripple.store.db import Store
-from apiripple.web.jobs import event_bus, start_job_worker, stop_job_worker
+from apiripple.web.api_v1 import ApiV1MirrorMiddleware, attach_openapi_v1_aliases
+from apiripple.web.jobs import start_job_worker, stop_job_worker
 from apiripple.web.retention import run_retention
 from apiripple.web.routers.changes_router import router as changes_router
-from apiripple.web.routers.vault_router import router as vault_router
 from apiripple.web.routers.config_router import router as config_router
-from apiripple.web.routers.jobs_router import events_router, router as jobs_router
+from apiripple.web.routers.jobs_router import events_router
+from apiripple.web.routers.jobs_router import router as jobs_router
 from apiripple.web.routers.links_router import router as links_router
+from apiripple.web.routers.notifications_router import router as notifications_router
 from apiripple.web.routers.schedule_router import router as schedule_router
 from apiripple.web.routers.sources_router import router as sources_router
+from apiripple.web.routers.system_router import mount_spa
+from apiripple.web.routers.system_router import router as system_router
 from apiripple.web.routers.targets_router import router as targets_router
-from apiripple.web.routers.notifications_router import router as notifications_router
-from apiripple.web.routers.system_router import mount_spa, router as system_router
+from apiripple.web.routers.vault_router import router as vault_router
 from apiripple.web.scheduler import init_scheduler, shutdown_scheduler
 from apiripple.web.security import LocalApiGuardMiddleware, api_token, auth_disabled
-from apiripple.web.api_v1 import ApiV1MirrorMiddleware, attach_openapi_v1_aliases
 from apiripple.web.security_headers import SecurityHeadersMiddleware
 
 
@@ -48,7 +51,7 @@ async def _lifespan(app: FastAPI):
     register_graph_plugin(app)
     mount_spa(app)
     if not auth_disabled():
-        print(f"tas-sync API token (use X-TAS-API-Token header): {api_token()}")
+        print(f"{APP_NAME} API token (use {API_TOKEN_HEADER} header): {api_token()}")
     try:
         yield
     finally:
@@ -61,7 +64,7 @@ async def _lifespan(app: FastAPI):
         release_sync_lock(store, os.getpid())
 
 
-app = FastAPI(title="tas-sync dashboard", lifespan=_lifespan, version="1.0.0")
+app = FastAPI(title=f"{APP_NAME} dashboard", lifespan=_lifespan, version="1.0.0")
 attach_openapi_v1_aliases(app)
 
 

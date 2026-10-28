@@ -89,7 +89,7 @@ def test_webhook(body: TestWebhookBody) -> dict[str, Any]:
         str(body.url),
         body.secret,
         "test.ping",
-        {"message": "tas-sync webhook test"},
+        {"message": "APIRipple webhook test"},
     )
     if not result.get("ok"):
         raise HTTPException(status_code=502, detail=result)
@@ -108,7 +108,7 @@ def feed_json(limit: int = 50) -> dict[str, Any]:
     events = _store().list_notify_events(limit=limit)
     return {
         "version": "https://jsonfeed.org/version/1.1",
-        "title": "tas-sync notifications",
+        "title": "APIRipple notifications",
         "items": [
             {
                 "id": e["id"],

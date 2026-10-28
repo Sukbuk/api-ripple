@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
-PATH_MARKER = ".tas-sync-owned"
+from apiripple import envvars
+from apiripple.brand import APP_SLUG, LEGACY_OWNED_MARKER, OWNED_MARKER
+
+PATH_MARKER = OWNED_MARKER
 PATH_FIELDS = frozenset({"config_dir", "data_dir", "vault_dir", "staging_dir"})
 
 
@@ -31,7 +33,7 @@ def _paths_overlap(a: Path, b: Path) -> bool:
 
 
 def _has_marker(path: Path) -> bool:
-    return (path / PATH_MARKER).is_file()
+    return (path / OWNED_MARKER).is_file() or (path / LEGACY_OWNED_MARKER).is_file()
 
 
 def _dir_allowed(path: Path) -> bool:
@@ -47,9 +49,8 @@ def _dir_allowed(path: Path) -> bool:
 
 def ensure_path_owned(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
-    marker = path / PATH_MARKER
-    if not marker.is_file():
-        marker.write_text("tas-sync\n", encoding="utf-8")
+    if not _has_marker(path):
+        (path / OWNED_MARKER).write_text(f"{APP_SLUG}\n", encoding="utf-8")
 
 
 def validate_path_field(name: str, value: str, *, all_paths: dict[str, str]) -> None:
@@ -76,4 +77,4 @@ def validate_path_updates(updates: dict[str, str]) -> None:
 
 
 def env_disables_path_checks() -> bool:
-    return os.environ.get("TAS_DISABLE_PATH_CHECKS", "").strip() in ("1", "true", "yes")
+    return envvars.get("DISABLE_PATH_CHECKS").strip() in ("1", "true", "yes")

@@ -15,7 +15,7 @@ def configure_logging(data_dir: Path, *, level: int = logging.INFO) -> None:
         return
     log_dir = data_dir / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    log_path = log_dir / "tas-sync.log"
+    log_path = log_dir / "apiripple.log"
 
     root = logging.getLogger()
     root.setLevel(level)

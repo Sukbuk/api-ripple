@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import secrets
 from typing import Callable
 
@@ -8,13 +7,16 @@ from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
+from apiripple import envvars
+from apiripple.brand import API_TOKEN_HEADER, LEGACY_API_TOKEN_HEADER
+
 _api_token: str | None = None
 
 
 def api_token() -> str:
     global _api_token
     if _api_token is None:
-        env = os.environ.get("TAS_API_TOKEN", "").strip()
+        env = envvars.get("API_TOKEN").strip()
         _api_token = env if env else secrets.token_urlsafe(32)
     return _api_token
 
@@ -25,12 +27,12 @@ def reset_api_token_for_tests() -> None:
 
 
 def auth_disabled() -> bool:
-    flag = os.environ.get("TAS_DISABLE_API_AUTH", "").strip().lower()
+    flag = envvars.get("DISABLE_API_AUTH").strip().lower()
     if flag in ("1", "true", "yes"):
         return True
-    if os.environ.get("TAS_API_TOKEN", "").strip():
+    if envvars.get("API_TOKEN").strip():
         return False
-    bind = os.environ.get("TAS_UI_BIND_HOST", "").strip()
+    bind = envvars.get("UI_BIND_HOST").strip()
     if not bind:
         from apiripple.config import get_settings
 
@@ -42,7 +44,7 @@ def _allowed_hosts(bind_host: str) -> set[str]:
     hosts = {"localhost", "127.0.0.1", "::1", bind_host.split(":")[0].lower()}
     if bind_host == "0.0.0.0":
         hosts.update({"localhost", "127.0.0.1"})
-    extra = os.environ.get("TAS_TEST_ALLOW_HOSTS", "")
+    extra = envvars.get("TEST_ALLOW_HOSTS")
     for item in extra.split(","):
         item = item.strip().lower()
         if item:
@@ -71,7 +73,7 @@ def _origin_ok(request: Request, bind_host: str, port: int | None) -> bool:
     }
     if any(origin.startswith(p) for p in allowed_prefixes):
         return True
-    if os.environ.get("TAS_ALLOW_DEV_ORIGIN", "").strip() in ("1", "true", "yes"):
+    if envvars.get("ALLOW_DEV_ORIGIN").strip() in ("1", "true", "yes"):
         if origin.startswith("http://localhost:5173") or origin.startswith("http://127.0.0.1:5173"):
             return True
     return False
@@ -97,7 +99,7 @@ def _extract_token(request: Request) -> str | None:
     auth = request.headers.get("authorization") or ""
     if auth.lower().startswith("bearer "):
         return auth[7:].strip()
-    header = request.headers.get("x-tas-api-token")
+    header = request.headers.get(API_TOKEN_HEADER) or request.headers.get(LEGACY_API_TOKEN_HEADER)
     if header:
         return header.strip()
     query = request.query_params.get("token")

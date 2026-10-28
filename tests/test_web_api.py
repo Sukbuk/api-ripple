@@ -70,7 +70,7 @@ def test_neo4j_password_persisted_to_env_file(tmp_path: Path, monkeypatch) -> No
         assert got.json()["settings"]["neo4j_password_set"] is True
         assert got.json()["settings"]["neo4j_password"] is None
 
-    assert "TAS_NEO4J_PASSWORD=graph-secret" in env_path.read_text(encoding="utf-8")
+    assert "APIRIPPLE_NEO4J_PASSWORD=graph-secret" in env_path.read_text(encoding="utf-8")
     clear_settings_cache()
     assert get_settings().neo4j_password == "graph-secret"
 

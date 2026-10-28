@@ -6,12 +6,27 @@ from dataclasses import dataclass
 
 import yaml
 
+from apiripple.brand import LEGACY_REGION_MARKER, REGION_MARKER
+
 REGION_VERSION = 2
+# Readers accept both marker names permanently (BR-7); writers use the new one.
 BEGIN_RE = re.compile(
-    r"<!--\s*tas-sync:begin\s+v=(\d+)\s+sha=([a-f0-9]+)\s*-->",
+    r"<!--\s*(?:" + REGION_MARKER + "|" + re.escape(LEGACY_REGION_MARKER) + r"):begin"
+    r"\s+v=(\d+)\s+sha=([a-f0-9]+)\s*-->",
     re.IGNORECASE,
 )
-END_MARKER = "<!-- tas-sync:end -->"
+END_MARKER = f"<!-- {REGION_MARKER}:end -->"
+_END_MARKERS = (END_MARKER, f"<!-- {LEGACY_REGION_MARKER}:end -->")
+
+
+def _find_end(text: str, start: int) -> tuple[int, int]:
+    """Index and length of the first end marker at or after ``start`` (-1 if none)."""
+    best = (-1, 0)
+    for marker in _END_MARKERS:
+        idx = text.find(marker, start)
+        if idx >= 0 and (best[0] < 0 or idx < best[0]):
+            best = (idx, len(marker))
+    return best
 
 TOOL_FRONTMATTER_KEYS = frozenset(
     {
@@ -79,13 +94,13 @@ def parse_note(text: str) -> ParsedNote:
             frontmatter_error=fm_error,
         )
     begin_end = match.end()
-    end_idx = body.find(END_MARKER, begin_end)
+    end_idx, end_len = _find_end(body, begin_end)
     if end_idx < 0:
         generated = body[begin_end:].strip()
         user = ""
     else:
         generated = body[begin_end:end_idx].strip()
-        user = body[end_idx + len(END_MARKER) :].strip()
+        user = body[end_idx + end_len :].strip()
     return ParsedNote(
         frontmatter=fm,
         generated=generated,
@@ -114,12 +129,12 @@ def merge_frontmatter(tool_fm: dict, existing_fm: dict) -> dict:
     return merged
 
 
-def wrap_generated(generated: str) -> tuple[str, str]:
+def wrap_generated(generated: str, marker: str = REGION_MARKER) -> tuple[str, str]:
     sha = _generated_sha(generated)
     wrapped = (
-        f"<!-- tas-sync:begin v={REGION_VERSION} sha={sha} -->\n"
+        f"<!-- {marker}:begin v={REGION_VERSION} sha={sha} -->\n"
         f"{generated.strip()}\n"
-        f"{END_MARKER}"
+        f"<!-- {marker}:end -->"
     )
     return wrapped, sha
 
@@ -137,8 +152,8 @@ def generated_char_range(full_text: str) -> dict[str, int] | None:
     if not match:
         return None
     start = match.start()
-    end_idx = full_text.find(END_MARKER, match.end())
-    end = end_idx + len(END_MARKER) if end_idx >= 0 else len(full_text)
+    end_idx, end_len = _find_end(full_text, match.end())
+    end = end_idx + end_len if end_idx >= 0 else len(full_text)
     return {"start": start, "end": end}
 
 
@@ -160,8 +175,18 @@ def merge_with_existing(
             conflict = True
 
     merged_fm = merge_frontmatter(tool_fm, parsed.frontmatter)
-    wrapped, sha = wrap_generated(new_generated)
     fm_yaml = yaml.safe_dump(merged_fm, sort_keys=False, allow_unicode=True)
     user_block = f"\n\n{parsed.user_region.strip()}" if parsed.user_region.strip() else ""
-    content = f"---\n{fm_yaml}---\n\n{wrapped}{user_block}\n"
+
+    def _build(marker: str) -> tuple[str, str]:
+        wrapped, sha = wrap_generated(new_generated, marker)
+        return f"---\n{fm_yaml}---\n\n{wrapped}{user_block}\n", sha
+
+    content, sha = _build(REGION_MARKER)
+    # Never produce a rename-only diff: if the note is unchanged under its old
+    # marker name, keep that name and return the existing bytes (BR-7).
+    if parsed.has_markers and f"<!-- {LEGACY_REGION_MARKER}:begin" in existing_text.lower():
+        legacy_content, legacy_sha = _build(LEGACY_REGION_MARKER)
+        if legacy_content == existing_text:
+            return legacy_content, legacy_sha, conflict
     return content, sha, conflict

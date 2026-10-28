@@ -3,7 +3,7 @@ services:
     image: neo4j:5-enterprise
     environment:
       NEO4J_ACCEPT_LICENSE_AGREEMENT: "yes"
-      NEO4J_AUTH: neo4j/${TAS_NEO4J_PASSWORD:-changeme}
+      NEO4J_AUTH: neo4j/${APIRIPPLE_NEO4J_PASSWORD:-${TAS_NEO4J_PASSWORD:-changeme}}
       NEO4J_PLUGINS: '["apoc"]'
     ports:
       - "127.0.0.1:7474:7474"
@@ -12,21 +12,21 @@ services:
       - neo4j-data:/data
     restart: unless-stopped
 
-  tas-sync:
+  apiripple:
     build:
       context: ..
       dockerfile: docker/Dockerfile
     environment:
-      TAS_CONFIG_DIR: /app/config
-      TAS_DATA_DIR: /data
-      TAS_VAULT_DIR: /vault
-      TAS_STAGING_DIR: /vault/.tas-sync-staging
-      TAS_NEO4J_URI: bolt://neo4j:7687
-      TAS_NEO4J_USER: neo4j
-      TAS_NEO4J_PASSWORD: ${TAS_NEO4J_PASSWORD:-changeme}
-      TAS_MAX_CONCURRENCY: "8"
-      TAS_REQUESTS_PER_SECOND: "4"
-      # TAS_GITHUB_TOKEN: ${GITHUB_TOKEN}
+      APIRIPPLE_CONFIG_DIR: /app/config
+      APIRIPPLE_DATA_DIR: /data
+      APIRIPPLE_VAULT_DIR: /vault
+      APIRIPPLE_STAGING_DIR: /vault/.tas-sync-staging
+      APIRIPPLE_NEO4J_URI: bolt://neo4j:7687
+      APIRIPPLE_NEO4J_USER: neo4j
+      APIRIPPLE_NEO4J_PASSWORD: ${APIRIPPLE_NEO4J_PASSWORD:-${TAS_NEO4J_PASSWORD:-changeme}}
+      APIRIPPLE_MAX_CONCURRENCY: "8"
+      APIRIPPLE_REQUESTS_PER_SECOND: "4"
+      # APIRIPPLE_GITHUB_TOKEN: ${GITHUB_TOKEN}
     volumes:
       - tas-data:/data
       - tas-vault:/vault
@@ -38,16 +38,16 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    command: ["tas-sync", "serve", "--host", "0.0.0.0", "--port", "8765"]
+    command: ["apiripple", "serve", "--host", "0.0.0.0", "--port", "8765"]
     environment:
-      TAS_CONFIG_DIR: /app/config
-      TAS_DATA_DIR: /data
-      TAS_VAULT_DIR: /vault
-      TAS_STAGING_DIR: /vault/.tas-sync-staging
-      TAS_UI_BIND_HOST: 0.0.0.0
-      TAS_NEO4J_URI: bolt://neo4j:7687
-      TAS_NEO4J_USER: neo4j
-      TAS_NEO4J_PASSWORD: ${TAS_NEO4J_PASSWORD:-changeme}
+      APIRIPPLE_CONFIG_DIR: /app/config
+      APIRIPPLE_DATA_DIR: /data
+      APIRIPPLE_VAULT_DIR: /vault
+      APIRIPPLE_STAGING_DIR: /vault/.tas-sync-staging
+      APIRIPPLE_UI_BIND_HOST: 0.0.0.0
+      APIRIPPLE_NEO4J_URI: bolt://neo4j:7687
+      APIRIPPLE_NEO4J_USER: neo4j
+      APIRIPPLE_NEO4J_PASSWORD: ${APIRIPPLE_NEO4J_PASSWORD:-${TAS_NEO4J_PASSWORD:-changeme}}
     ports:
       - "127.0.0.1:8765:8765"
     volumes:

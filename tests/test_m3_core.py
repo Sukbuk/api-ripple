@@ -48,10 +48,16 @@ def test_job_queue_two_queued(tmp_path: Path) -> None:
 def test_init_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ws = tmp_path / "ws"
     monkeypatch.chdir(tmp_path)
+    # run_init exports the workspace paths into os.environ; register them so teardown
+    # removes them and they can't outrank other tests' TAS_* settings.
+    for name in ("DATA_DIR", "CONFIG_DIR", "VAULT_DIR"):
+        for prefix in ("APIRIPPLE_", "TAS_"):
+            monkeypatch.setenv(prefix + name, "")
+            monkeypatch.delenv(prefix + name)
     code = run_init(ws, json_out=True)
     assert code == 0
     assert (ws / "config" / "settings.yaml").is_file()
-    assert (ws / "vault" / ".tas-sync-owned").is_file()
+    assert (ws / "vault" / ".apiripple-owned").is_file()
 
 
 def test_workspace_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -3,11 +3,12 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from apiripple.brand import APP_SLUG, LEGACY_OWNED_MARKER, OWNED_MARKER
 from apiripple.config import Settings
 
 
 def user_workspace_root() -> Path:
-    """Default workspace when TAS_* path env vars are unset (PLAT-11)."""
+    """Default workspace when APIRIPPLE_* path env vars are unset (PLAT-11)."""
     try:
         import platformdirs
 
@@ -40,9 +41,9 @@ def ensure_workspace_layout(settings: Settings) -> dict[str, Path]:
     paths = default_paths(settings)
     for key in ("config", "data", "vault", "staging"):
         paths[key].mkdir(parents=True, exist_ok=True)
-    marker = paths["vault"] / ".tas-sync-owned"
-    if not marker.is_file():
-        marker.write_text("tas-sync workspace\n", encoding="utf-8")
+    marker = paths["vault"] / OWNED_MARKER
+    if not marker.is_file() and not (paths["vault"] / LEGACY_OWNED_MARKER).is_file():
+        marker.write_text(f"{APP_SLUG} workspace\n", encoding="utf-8")
     return paths
 
 

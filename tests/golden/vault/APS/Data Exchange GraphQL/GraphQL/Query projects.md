@@ -12,7 +12,7 @@ tags:
 - aps/reference/graphql
 ---
 
-<!-- tas-sync:begin v=2 sha=18a83d9785c9 -->
+<!-- apiripple:begin v=2 sha=18a83d9785c9 -->
 # Query projects
 
 [View on APS Portal](https://aps.autodesk.com/en/docs/data/v2/graphql/projects-query/)
@@ -20,4 +20,4 @@ tags:
 **Breadcrumb:** GraphQL > Query projects
 
 # Query: projects
-<!-- tas-sync:end -->
+<!-- apiripple:end -->

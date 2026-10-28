@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import APIRouter
 from fastapi.responses import FileResponse, Response
 
+from apiripple.brand import SCHEDULER_JOB_ID
 from apiripple.config import enabled_sources, get_settings
 from apiripple.features import graph_enabled, neo4j_enabled
 from apiripple.ontology.schema import ONTOLOGY_VERSION
@@ -74,7 +75,7 @@ def system_health() -> dict[str, Any]:
     settings = get_settings()
     store = Store(settings.db_path())
     sched = init_scheduler()
-    job = sched.get_job("tas-sync-run")
+    job = sched.get_job(SCHEDULER_JOB_ID)
     schedule = get_schedule_state()
     active = store.active_job()
     from apiripple.health.sync_health import compute_sync_health
@@ -210,7 +211,7 @@ def mount_spa(app: Any) -> None:
             return HTMLResponse(
                 content=(
                     "<!DOCTYPE html><html><body style='font-family:system-ui;padding:2rem'>"
-                    "<h1>tas-sync dashboard</h1>"
+                    "<h1>APIRipple dashboard</h1>"
                     "<p>The web UI bundle is not installed. Build it with:</p>"
                     "<pre>cd web &amp;&amp; npm install &amp;&amp; npm run build</pre>"
                     "<p>Or use the Docker <code>dashboard</code> service (multi-stage image builds the UI).</p>"

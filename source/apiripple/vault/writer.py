@@ -8,6 +8,7 @@ from pathlib import Path
 
 import yaml
 
+from apiripple.brand import LEGACY_REGION_MARKER, REGION_MARKER
 from apiripple.store.db import Store
 from apiripple.vault.emit import MANAGED_VAULT_TOPLEVEL, _merge_tree_files
 from apiripple.vault.indexer import index_note_file
@@ -190,7 +191,8 @@ def _archive_note_content(existing_text: str, today: str) -> str:
     parsed.frontmatter["removed_at"] = today
     fm = yaml.safe_dump(parsed.frontmatter, sort_keys=False, allow_unicode=True)
     if parsed.has_markers:
-        wrapped, _ = wrap_generated(parsed.generated or "")
+        marker = LEGACY_REGION_MARKER if f"<!-- {LEGACY_REGION_MARKER}:begin" in existing_text.lower() else REGION_MARKER
+        wrapped, _ = wrap_generated(parsed.generated or "", marker)
         user = f"\n\n{parsed.user_region}" if parsed.user_region else ""
         return f"---\n{fm}---\n\n{wrapped}{user}\n"
     body = parsed.generated or ""

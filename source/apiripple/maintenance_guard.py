@@ -8,7 +8,7 @@ from apiripple.config import Settings, get_settings
 
 GUARD_MESSAGE = (
     "reparse/migrate are blocked until M2 repair lands. "
-    "Back up data/state.db and vault/, then use `tas-sync migrate v3` when available."
+    "Back up data/state.db and vault/, then use `apiripple migrate v3` when available."
 )
 
 

@@ -7,6 +7,8 @@ from typing import Any
 
 import httpx
 
+from apiripple.brand import user_agent
+
 OPENAPI_REPO = "autodesk-platform-services/aps-sdk-openapi"
 SDK_REPOS = [
     "autodesk-platform-services/aps-sdk-node",
@@ -21,7 +23,7 @@ class SdkTracker:
     openapi_dir: str = "https://api.github.com/repos/autodesk-platform-services/aps-sdk-openapi/contents"
 
     def _headers(self) -> dict[str, str]:
-        headers = {"Accept": "application/vnd.github+json", "User-Agent": "tas-sync/0.1"}
+        headers = {"Accept": "application/vnd.github+json", "User-Agent": user_agent()}
         if self.github_token:
             headers["Authorization"] = f"Bearer {self.github_token}"
         return headers

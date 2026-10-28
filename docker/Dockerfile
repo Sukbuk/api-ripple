@@ -57,19 +57,19 @@ RUN if [ -f /wheelhouse/.offline-ready ]; then \
         --no-cache-dir .; \
     fi
 
-ENV TAS_CONFIG_DIR=/app/config \
-    TAS_DATA_DIR=/data \
-    TAS_VAULT_DIR=/vault \
-    TAS_STAGING_DIR=/vault/.tas-sync-staging
+ENV APIRIPPLE_CONFIG_DIR=/app/config \
+    APIRIPPLE_DATA_DIR=/data \
+    APIRIPPLE_VAULT_DIR=/vault \
+    APIRIPPLE_STAGING_DIR=/vault/.tas-sync-staging
 
-RUN useradd --create-home --uid 10001 tassync \
+RUN useradd --create-home --uid 10001 apiripple \
     && mkdir -p /data /vault \
-    && chown -R tassync:tassync /app /data /vault
+    && chown -R apiripple:apiripple /app /data /vault
 
 COPY docker/crontab /etc/crontab
-RUN chown tassync:tassync /etc/crontab
+RUN chown apiripple:apiripple /etc/crontab
 
-USER tassync
+USER apiripple
 
 HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \
     CMD curl -fsS http://127.0.0.1:8765/healthz || exit 1

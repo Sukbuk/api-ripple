@@ -20,7 +20,7 @@ def _driver(settings: Settings):
     global _cached_driver, _cached_driver_key
     password = settings.neo4j_password or ""
     if not password:
-        raise RuntimeError("Neo4j password not set (TAS_NEO4J_PASSWORD)")
+        raise RuntimeError("Neo4j password not set (APIRIPPLE_NEO4J_PASSWORD)")
     key = (settings.neo4j_uri, settings.neo4j_user, password)
     if _cached_driver is None or _cached_driver_key != key:
         _cached_driver = GraphDatabase.driver(settings.neo4j_uri, auth=(settings.neo4j_user, password))

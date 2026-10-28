@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import webbrowser
 from pathlib import Path
 from typing import Optional
@@ -10,13 +9,14 @@ import typer
 import uvicorn
 from rich.console import Console
 
+from apiripple import envvars
 from apiripple.config import get_settings
+from apiripple.fetch.client import FetchClient
 from apiripple.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
 from apiripple.ontology.project import rebuild_graph
 from apiripple.reparse import reparse_all
-from apiripple.run import doctor as doctor_run
 from apiripple.run import discover_sources, run_sync
-from apiripple.fetch.client import FetchClient
+from apiripple.run import doctor as doctor_run
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 graph_app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -53,7 +53,7 @@ def init_cmd(
     """Create workspace directories and default config (M5 first-run)."""
     from apiripple.init_workspace import run_init
 
-    target = workspace or Path.cwd() / "tas-sync-workspace"
+    target = workspace or Path.cwd() / "apiripple-workspace"
     raise typer.Exit(run_init(target, vault_path=vault, json_out=json_out))
 
 
@@ -79,7 +79,7 @@ def db_backup_cmd(
 
 @db_app.command("restore")
 def db_restore_cmd(
-    archive: Path = typer.Argument(..., help="Backup .tar.gz from tas-sync db backup"),
+    archive: Path = typer.Argument(..., help="Backup .tar.gz from apiripple db backup"),
     merge: bool = typer.Option(False, help="Merge into existing workspace instead of replacing"),
 ) -> None:
     from apiripple.backup import restore_workspace
@@ -124,7 +124,7 @@ def discover(
 def schedule_install_cmd(
     interval_hours: int = typer.Option(168, help="Hours between runs (non-Windows)"),
 ) -> None:
-    """Install an OS-level scheduled `tas-sync run` (M5)."""
+    """Install an OS-level scheduled `apiripple run` (M5)."""
     from apiripple.schedule_install import install_os_schedule
 
     raise typer.Exit(install_os_schedule(interval_hours=interval_hours))
@@ -152,7 +152,7 @@ def run_cmd(
     remote: bool = typer.Option(
         False,
         "--remote",
-        help="Enqueue sync on a running server (requires TAS_API_URL)",
+        help="Enqueue sync on a running server (requires APIRIPPLE_API_URL)",
     ),
 ) -> None:
     """Discover, fetch, parse, diff, and emit the Obsidian vault."""
@@ -306,12 +306,12 @@ def serve_cmd(
     if not is_loopback_bind(bind) and auth_disabled():
         console.print(
             "[red]Refusing to bind to a non-loopback address without API auth.[/red] "
-            "Set TAS_API_TOKEN or bind to 127.0.0.1."
+            "Set APIRIPPLE_API_TOKEN or bind to 127.0.0.1."
         )
         raise typer.Exit(1)
-    if not is_loopback_bind(bind) and not os.environ.get("TAS_API_TOKEN", "").strip():
+    if not is_loopback_bind(bind) and not envvars.get("API_TOKEN").strip():
         console.print(
-            "[red]Non-loopback bind requires TAS_API_TOKEN[/red] (or pass --host 127.0.0.1)."
+            "[red]Non-loopback bind requires APIRIPPLE_API_TOKEN[/red] (or pass --host 127.0.0.1)."
         )
         raise typer.Exit(1)
     static_index = Path(__file__).resolve().parent / "web" / "static" / "index.html"

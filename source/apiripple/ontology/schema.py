@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-ONTOLOGY_VERSION = 2
+ONTOLOGY_VERSION = 3  # 3: RDF namespace moved to urn:apiripple (BR-11)
 
 
 @dataclass(frozen=True)
@@ -161,7 +161,7 @@ NODE_TYPES: dict[str, NodeType] = {
     "SyncRun": NodeType(
         key=("run_id",),
         label_prop="label",
-        description="tas-sync pipeline run",
+        description="APIRipple pipeline run",
         category="Meta",
         color="#6e7681",
         lod=2,

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import os
-
+from apiripple import envvars
 from apiripple.config import Settings, get_settings
 
 
 def _env_bool(name: str, default: bool) -> bool:
-    raw = os.environ.get(name, "").strip().lower()
+    raw = envvars.get(name).strip().lower()
     if raw in ("1", "true", "yes", "on"):
         return True
     if raw in ("0", "false", "no", "off"):
@@ -16,9 +15,9 @@ def _env_bool(name: str, default: bool) -> bool:
 
 def graph_enabled(settings: Settings | None = None) -> bool:
     s = settings or get_settings()
-    env = os.environ.get("TAS_FEATURE_GRAPH", "").strip()
+    env = envvars.get("FEATURE_GRAPH").strip()
     if env:
-        return _env_bool("TAS_FEATURE_GRAPH", True)
+        return _env_bool("FEATURE_GRAPH", True)
     return bool(getattr(s, "feature_graph", True))
 
 
@@ -26,9 +25,9 @@ def neo4j_enabled(settings: Settings | None = None) -> bool:
     s = settings or get_settings()
     if not graph_enabled(s):
         return False
-    env = os.environ.get("TAS_FEATURE_NEO4J", "").strip()
+    env = envvars.get("FEATURE_NEO4J").strip()
     if env:
-        return _env_bool("TAS_FEATURE_NEO4J", False)
+        return _env_bool("FEATURE_NEO4J", False)
     return bool(getattr(s, "feature_neo4j", False))
 
 

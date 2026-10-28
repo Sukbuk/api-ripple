@@ -6,6 +6,7 @@ from typing import Any
 
 import networkx as nx
 
+from apiripple.brand import ENTITY_NS, ONTOLOGY_NS
 from apiripple.config import Settings, get_settings
 from apiripple.store.db import Store
 
@@ -76,7 +77,7 @@ def export_cypher(path: Path, settings: Settings | None = None) -> None:
 def export_jsonld(path: Path, settings: Settings | None = None) -> None:
     settings = settings or get_settings()
     store = Store(settings.db_path())
-    graph: dict[str, Any] = {"@context": {"tas": "https://tas.local/ontology#"}, "@graph": []}
+    graph: dict[str, Any] = {"@context": {"apiripple": ONTOLOGY_NS}, "@graph": []}
     with store.connect() as conn:
         for row in conn.execute("SELECT id, entity_type, label, props_json FROM entities"):
             item = json.loads(row["props_json"])
@@ -98,17 +99,17 @@ def export_turtle(path: Path, settings: Settings | None = None) -> None:
 
     settings = settings or get_settings()
     store = Store(settings.db_path())
-    tas = Namespace("https://tas.local/ontology#")
+    tas = Namespace(ONTOLOGY_NS)
     g = Graph()
-    g.bind("tas", tas)
+    g.bind("apiripple", tas)
     with store.connect() as conn:
         for row in conn.execute("SELECT id, entity_type, label FROM entities"):
-            node = URIRef(f"https://tas.local/entity/{row['id']}")
+            node = URIRef(f"{ENTITY_NS}{row['id']}")
             g.add((node, RDF.type, tas[row["entity_type"]]))
             g.add((node, RDFS.label, Literal(row["label"])))
         for row in conn.execute("SELECT edge_type, src_id, dst_id FROM edges"):
-            src = URIRef(f"https://tas.local/entity/{row['src_id']}")
-            dst = URIRef(f"https://tas.local/entity/{row['dst_id']}")
+            src = URIRef(f"{ENTITY_NS}{row['src_id']}")
+            dst = URIRef(f"{ENTITY_NS}{row['dst_id']}")
             g.add((src, tas[row["edge_type"]], dst))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(g.serialize(format="turtle"), encoding="utf-8")

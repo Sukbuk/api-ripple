@@ -7,7 +7,16 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 from pydantic.fields import FieldInfo
-from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    DotEnvSettingsSource,
+    EnvSettingsSource,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
+
+from apiripple import envvars
+from apiripple.brand import ENV_PREFIX, LEGACY_ENV_PREFIX, user_agent
 
 
 def _repo_root() -> Path:
@@ -27,9 +36,8 @@ class YamlSettingsSource(PydanticBaseSettingsSource):
         return None, field_name, False
 
     def __call__(self) -> dict[str, Any]:
-        import os
 
-        config_dir = os.environ.get("TAS_CONFIG_DIR")
+        config_dir = envvars.get("CONFIG_DIR") or None
         path = (Path(config_dir) / "settings.yaml") if config_dir else self.yaml_path
         if not path.is_file():
             return {}
@@ -37,6 +45,20 @@ class YamlSettingsSource(PydanticBaseSettingsSource):
         if not isinstance(data, dict):
             return {}
         return {k: v for k, v in data.items() if v is not None}
+
+
+class _LegacyEnvSource(EnvSettingsSource):
+    """Reads the deprecated ``TAS_*`` variables after the ``APIRIPPLE_*`` ones (BR-4)."""
+
+    def __init__(self, settings_cls: type[BaseSettings]) -> None:
+        super().__init__(settings_cls, env_prefix=LEGACY_ENV_PREFIX)
+
+
+class _LegacyDotEnvSource(DotEnvSettingsSource):
+    def __init__(self, settings_cls: type[BaseSettings]) -> None:
+        super().__init__(
+            settings_cls, env_file=_repo_root() / ".env", env_prefix=LEGACY_ENV_PREFIX
+        )
 
 
 class SourceConfig(BaseModel):
@@ -55,7 +77,7 @@ class SourcesFile(BaseModel):
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="TAS_",
+        env_prefix=ENV_PREFIX,
         env_file=_repo_root() / ".env",
         extra="ignore",
     )
@@ -70,7 +92,7 @@ class Settings(BaseSettings):
     requests_per_second: float = 4.0
     max_retries: int = 5
     success_threshold: float = 0.95
-    user_agent: str = "tas-sync/0.1 (+https://github.com/local/tas-sync)"
+    user_agent: str = Field(default_factory=user_agent)
 
     graph_rebuild_after_run: bool = False
     sdk_member_limit: int = 500
@@ -104,7 +126,9 @@ class Settings(BaseSettings):
         return (
             init_settings,
             env_settings,
+            _LegacyEnvSource(settings_cls),
             dotenv_settings,
+            _LegacyDotEnvSource(settings_cls),
             YamlSettingsSource(settings_cls, yaml_path),
             file_secret_settings,
         )

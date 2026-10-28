@@ -60,7 +60,7 @@ def run_migration_v3(
     if dry_run:
         console.print("[yellow]Dry run — no backup, reparse, sync, or reindex.[/yellow]")
         console.print(
-            "Apply: [bold]tas-sync migrate v3 --apply --sync --reindex[/bold] "
+            "Apply: [bold]apiripple migrate v3 --apply --sync --reindex[/bold] "
             "(after reviewing counts above)."
         )
         return 0

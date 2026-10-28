@@ -12,7 +12,7 @@ tags:
 - aps/change-history
 ---
 
-<!-- tas-sync:begin v=2 sha=934b69c4e477 -->
+<!-- apiripple:begin v=2 sha=934b69c4e477 -->
 # October 2025
 
 [View on APS Portal](https://aps.autodesk.com/en/docs/acc/v1/change-history/2025-10/)
@@ -20,4 +20,4 @@ tags:
 **Breadcrumb:** Change History > October 2025
 
 Initial release notes entry.
-<!-- tas-sync:end -->
+<!-- apiripple:end -->
