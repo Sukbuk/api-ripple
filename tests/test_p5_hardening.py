@@ -5,13 +5,13 @@ from pathlib import Path
 
 import networkx as nx
 
-from tas_sync.config import Settings
-from tas_sync.ontology.export import export_graphml
-from tas_sync.ontology.project import GraphBuilder
-from tas_sync.parse.models import HttpEndpoint, PageDocument, PageKind, Parameter
-from tas_sync.store.db import Store
-from tas_sync.sync_lock import release_sync_lock, try_acquire_sync_lock
-from tas_sync.vault.emit import MANAGED_VAULT_TOPLEVEL, merge_managed_vault, vault_relative_path
+from apiripple.config import Settings
+from apiripple.ontology.export import export_graphml
+from apiripple.ontology.project import GraphBuilder
+from apiripple.parse.models import HttpEndpoint, PageDocument, PageKind, Parameter
+from apiripple.store.db import Store
+from apiripple.sync_lock import release_sync_lock, try_acquire_sync_lock
+from apiripple.vault.emit import MANAGED_VAULT_TOPLEVEL, merge_managed_vault, vault_relative_path
 
 
 def test_nested_parameter_parent_not_clobbered() -> None:

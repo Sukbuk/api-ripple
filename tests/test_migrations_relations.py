@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tas_sync.store.db import Store
+from apiripple.store.db import Store
 
 
 def test_migration_005_creates_doc_relations(tmp_path: Path) -> None:

@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from tas_sync.discovery.toc import DiscoveredPage
-from tas_sync.identity.page_id import compute_page_id
-from tas_sync.parse.html_parser import parse_html_page
-from tas_sync.pipeline.normalize import normalized_document_hash
-from tas_sync.pipeline.version import persist_page_version
-from tas_sync.store.db import Store
+from apiripple.discovery.toc import DiscoveredPage
+from apiripple.identity.page_id import compute_page_id
+from apiripple.parse.html_parser import parse_html_page
+from apiripple.pipeline.normalize import normalized_document_hash
+from apiripple.pipeline.version import persist_page_version
+from apiripple.store.db import Store
 
 FIXTURE = Path(__file__).parent / "fixtures" / "assets-batch-create.html"
 

@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from tas_sync.config import Settings, clear_settings_cache
-from tas_sync.fetch.client import FetchClient
-from tas_sync.path_safety import PATH_MARKER
-from tas_sync.run import run_sync
-from tas_sync.sources.scope import SourceScope
+from apiripple.config import Settings, clear_settings_cache
+from apiripple.fetch.client import FetchClient
+from apiripple.path_safety import PATH_MARKER
+from apiripple.run import run_sync
+from apiripple.sources.scope import SourceScope
 from tests.helpers.golden_env import corpus_settings
 from tests.helpers.corpus_transport import build_corpus_transport
 

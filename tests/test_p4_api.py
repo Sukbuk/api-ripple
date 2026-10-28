@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from tas_sync.store.db import Store, escape_fts_query, escape_like
+from apiripple.store.db import Store, escape_fts_query, escape_like
 
 
 def test_escape_fts_strips_operators() -> None:

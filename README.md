@@ -62,7 +62,7 @@ npm run build
 cd ..
 ```
 
-Output goes to `source/tas_sync/web/static/` (gitignored). If you skip this step, `tas-sync serve` still starts the API but shows a “bundle missing” page.
+Output goes to `source/apiripple/web/static/` (gitignored). If you skip this step, `tas-sync serve` still starts the API but shows a “bundle missing” page.
 
 ### 4. Run the dashboard
 
@@ -191,7 +191,7 @@ Volumes: `tas-data` (SQLite, raw HTML), `tas-vault` (Obsidian vault).
 
 ## Visual Studio
 
-Open **`tas-sync.sln`** (Python development workload) or use **File → Open → Folder** on the repo root. The solution loads `tas-sync.pyproj` (package + tests, startup `source\tas_sync\cli.py` with `serve` and `TAS_DISABLE_API_AUTH=1`). Project **Python** menu commands: **pip install -e .[dev]** and **web: npm ci && build**.
+Open **`apiripple.sln`** (Python development workload) or use **File → Open → Folder** on the repo root. The solution loads `apiripple.pyproj` (package + tests, startup `source\apiripple\cli.py` with `serve` and `TAS_DISABLE_API_AUTH=1`). Project **Python** menu commands: **pip install -e .[dev]** and **web: npm ci && build**.
 
 Committed profiles:
 

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import yaml
 
-from tas_sync.store.db import Store
-from tas_sync.vault.regions import END_MARKER, merge_with_existing, parse_note
-from tas_sync.vault.writer import (
+from apiripple.store.db import Store
+from apiripple.vault.regions import END_MARKER, merge_with_existing, parse_note
+from apiripple.vault.writer import (
     VaultAction,
     apply_plan,
     apply_staging_to_vault,

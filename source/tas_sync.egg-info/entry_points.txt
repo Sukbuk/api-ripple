@@ -1,2 +1,0 @@
-[console_scripts]
-tas-sync = tas_sync.cli:app

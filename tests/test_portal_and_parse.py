@@ -4,7 +4,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "assets-batch-create.html"
 
 
 def test_portal_url_inserts_version():
-    from tas_sync.discovery.portal_url import build_portal_url
+    from apiripple.discovery.portal_url import build_portal_url
 
     chain = ["acc", "reference", "http", None, None, "assets-assets-batch-create-POST-v2"]
     url = build_portal_url(
@@ -19,8 +19,8 @@ def test_portal_url_inserts_version():
 
 
 def test_parse_http_reference():
-    from tas_sync.discovery.toc import DiscoveredPage
-    from tas_sync.parse.html_parser import parse_html_page
+    from apiripple.discovery.toc import DiscoveredPage
+    from apiripple.parse.html_parser import parse_html_page
 
     html = FIXTURE.read_bytes()
     page = DiscoveredPage(
@@ -44,8 +44,8 @@ def test_parse_http_reference():
 
 
 def test_semantic_diff_detects_new_field():
-    from tas_sync.diff.engine import diff_documents
-    from tas_sync.parse.models import HttpEndpoint, PageDocument, PageKind, Parameter
+    from apiripple.diff.engine import diff_documents
+    from apiripple.parse.models import HttpEndpoint, PageDocument, PageKind, Parameter
 
     prev = PageDocument(
         source_id="acc_v1",

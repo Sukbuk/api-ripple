@@ -6,8 +6,8 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from tas_sync.config import clear_settings_cache, get_settings
-from tas_sync.web.app import app
+from apiripple.config import clear_settings_cache, get_settings
+from apiripple.web.app import app
 
 
 def test_config_schema_and_yaml_roundtrip(tmp_path: Path, monkeypatch) -> None:
@@ -60,7 +60,7 @@ def test_neo4j_password_persisted_to_env_file(tmp_path: Path, monkeypatch) -> No
     monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
     monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.delenv("TAS_NEO4J_PASSWORD", raising=False)
-    monkeypatch.setattr("tas_sync.config_persist.env_file_path", lambda: env_path)
+    monkeypatch.setattr("apiripple.config_persist.env_file_path", lambda: env_path)
     clear_settings_cache()
 
     with TestClient(app) as client:
@@ -76,7 +76,7 @@ def test_neo4j_password_persisted_to_env_file(tmp_path: Path, monkeypatch) -> No
 
 
 def test_cypher_rejects_writes(monkeypatch) -> None:
-    from tas_sync.graph import neo4j_store
+    from apiripple.graph import neo4j_store
 
     class _Session:
         def execute_read(self, fn):
@@ -108,7 +108,7 @@ def test_cypher_rejects_writes(monkeypatch) -> None:
 
 
 def test_schedule_persisted(tmp_path: Path, monkeypatch) -> None:
-    import tas_sync.web.scheduler as sched_mod
+    import apiripple.web.scheduler as sched_mod
 
     sched_mod._scheduler = None
     data = tmp_path / "data"
@@ -132,8 +132,8 @@ def test_schedule_persisted(tmp_path: Path, monkeypatch) -> None:
             return _FakeJob()
 
     fake = _FakeSched()
-    monkeypatch.setattr("tas_sync.web.scheduler.init_scheduler", lambda: fake)
-    monkeypatch.setattr("tas_sync.web.app.init_scheduler", lambda: fake)
+    monkeypatch.setattr("apiripple.web.scheduler.init_scheduler", lambda: fake)
+    monkeypatch.setattr("apiripple.web.app.init_scheduler", lambda: fake)
 
     with TestClient(app) as client:
         r = client.put(

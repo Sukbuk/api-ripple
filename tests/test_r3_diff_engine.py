@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from tas_sync.diff.engine import ChangeItem, diff_documents
-from tas_sync.parse.models import (
+from apiripple.diff.engine import ChangeItem, diff_documents
+from apiripple.parse.models import (
     HttpEndpoint,
     PageDocument,
     PageKind,
@@ -79,7 +79,7 @@ def test_add_scope_is_breaking() -> None:
 
 
 def test_interval_summary_counts_match_store(tmp_path) -> None:
-    from tas_sync.store.db import Store
+    from apiripple.store.db import Store
 
     store = Store(tmp_path / "state.db")
     store.init_schema()

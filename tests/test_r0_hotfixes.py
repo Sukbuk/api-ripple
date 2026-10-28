@@ -6,12 +6,12 @@ from pathlib import Path
 import yaml
 from fastapi.testclient import TestClient
 
-from tas_sync.config import clear_settings_cache, get_settings
-from tas_sync.graph import neo4j_store
-from tas_sync.parse.models import PageDocument, PageKind
-from tas_sync.vault.emit import merge_managed_vault
-from tas_sync.web.app import app
-from tas_sync.web.event_bus import HEARTBEAT_SSE, EventBus, JobEvent, event_bus
+from apiripple.config import clear_settings_cache, get_settings
+from apiripple.graph import neo4j_store
+from apiripple.parse.models import PageDocument, PageKind
+from apiripple.vault.emit import merge_managed_vault
+from apiripple.web.app import app
+from apiripple.web.event_bus import HEARTBEAT_SSE, EventBus, JobEvent, event_bus
 
 
 def test_model_snapshot_includes_prose_markdown() -> None:

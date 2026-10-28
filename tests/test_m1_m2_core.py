@@ -6,12 +6,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from tas_sync.discovery.toc import DiscoveredPage
-from tas_sync.health.sync_health import compute_sync_health
-from tas_sync.identity.page_id import assign_page_ids
-from tas_sync.store.db import Store, utc_now_iso
-from tas_sync.sync_lock import LEASE_SECONDS, release_sync_lock, try_acquire_sync_lock
-from tas_sync.web.app import app
+from apiripple.discovery.toc import DiscoveredPage
+from apiripple.health.sync_health import compute_sync_health
+from apiripple.identity.page_id import assign_page_ids
+from apiripple.store.db import Store, utc_now_iso
+from apiripple.sync_lock import LEASE_SECONDS, release_sync_lock, try_acquire_sync_lock
+from apiripple.web.app import app
 
 
 def _page(source: str, cdn: str) -> DiscoveredPage:
@@ -91,7 +91,7 @@ def test_healthz_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setenv("TAS_DATA_DIR", str(data))
     monkeypatch.setenv("TAS_TEST_ALLOW_HOSTS", "testserver")
     monkeypatch.setenv("TAS_DISABLE_API_AUTH", "1")
-    from tas_sync.config import clear_settings_cache
+    from apiripple.config import clear_settings_cache
 
     clear_settings_cache()
     with TestClient(app) as client:

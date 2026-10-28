@@ -5,10 +5,10 @@ from pathlib import Path
 import yaml
 from fastapi.testclient import TestClient
 
-from tas_sync.config import clear_settings_cache, get_settings
-from tas_sync.path_safety import ensure_path_owned
-from tas_sync.store.db import Store
-from tas_sync.web.app import app
+from apiripple.config import clear_settings_cache, get_settings
+from apiripple.path_safety import ensure_path_owned
+from apiripple.store.db import Store
+from apiripple.web.app import app
 
 
 def test_vault_tree_and_file(tmp_path: Path, monkeypatch) -> None:

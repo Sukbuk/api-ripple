@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from tas_sync.fetch.client import FetchClient
-from tas_sync.pipeline.sync_service import SyncService
-from tas_sync.store.db import Store
+from apiripple.fetch.client import FetchClient
+from apiripple.pipeline.sync_service import SyncService
+from apiripple.store.db import Store
 from tests.golden.harness import assert_matches_golden, collect_aps_notes, write_golden
 from tests.helpers.corpus_transport import build_corpus_transport
 from tests.helpers.golden_env import corpus_settings

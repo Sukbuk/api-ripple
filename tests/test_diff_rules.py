@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from tas_sync.diff.engine import diff_documents, diff_prose_sections
-from tas_sync.parse.models import (
+from apiripple.diff.engine import diff_documents, diff_prose_sections
+from apiripple.parse.models import (
     CodeSample,
     HttpEndpoint,
     PageDocument,

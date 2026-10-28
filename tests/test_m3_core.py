@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from tas_sync.adapters.registry import default_adapter
-from tas_sync.fetch.policy import FetchPolicyError, validate_fetch_url
-from tas_sync.init_workspace import run_init
-from tas_sync.store.db import Store
-from tas_sync.workspace import ensure_workspace_layout, user_workspace_root
+from apiripple.adapters.registry import default_adapter
+from apiripple.fetch.policy import FetchPolicyError, validate_fetch_url
+from apiripple.init_workspace import run_init
+from apiripple.store.db import Store
+from apiripple.workspace import ensure_workspace_layout, user_workspace_root
 
 
 def test_fetch_policy_blocks_localhost(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -23,7 +23,7 @@ def test_fetch_policy_blocks_localhost(tmp_path: Path, monkeypatch: pytest.Monke
     )
     monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
     monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
-    from tas_sync.config import clear_settings_cache, get_settings
+    from apiripple.config import clear_settings_cache, get_settings
 
     clear_settings_cache()
     settings = get_settings()
@@ -58,7 +58,7 @@ def test_workspace_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("TAS_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.setenv("TAS_VAULT_DIR", str(tmp_path / "vault"))
-    from tas_sync.config import clear_settings_cache, get_settings
+    from apiripple.config import clear_settings_cache, get_settings
 
     clear_settings_cache()
     paths = ensure_workspace_layout(get_settings())

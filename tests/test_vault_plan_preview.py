@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tas_sync.vault.plan_preview import print_staging_plan
+from apiripple.vault.plan_preview import print_staging_plan
 
 
 def test_print_staging_plan_empty(tmp_path: Path, capsys) -> None:

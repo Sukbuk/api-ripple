@@ -4,9 +4,9 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from tas_sync.notify.hub import emit_notification_event
-from tas_sync.notify.webhook import standard_webhooks_signature
-from tas_sync.store.db import Store
+from apiripple.notify.hub import emit_notification_event
+from apiripple.notify.webhook import standard_webhooks_signature
+from apiripple.store.db import Store
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -61,7 +61,7 @@ def test_breaking_change_deduped_once(tmp_path) -> None:
     store = Store(tmp_path / "state.db")
     store.init_schema()
     store.create_notification_rule("changes.breaking", "inapp", {})
-    from tas_sync.notify.hub import maybe_notify_breaking_change
+    from apiripple.notify.hub import maybe_notify_breaking_change
 
     detail = {"severity": "breaking", "message": "removed field", "path": "response.200.id"}
     maybe_notify_breaking_change(store, page_key="k1", run_id=1, detail=detail)

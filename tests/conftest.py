@@ -24,8 +24,8 @@ def _p0_test_safety_env(monkeypatch: pytest.MonkeyPatch) -> None:
 def _reset_web_runtime_after_test() -> None:
     """Tear down scheduler/worker when tests use TestClient without a context manager."""
     yield
-    from tas_sync.web import jobs as jobs_mod
-    from tas_sync.web.scheduler import shutdown_scheduler
+    from apiripple.web import jobs as jobs_mod
+    from apiripple.web.scheduler import shutdown_scheduler
 
     shutdown_scheduler()
     jobs_mod._worker_task = None

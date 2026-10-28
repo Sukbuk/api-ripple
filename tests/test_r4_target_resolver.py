@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from tas_sync.config import Settings, clear_settings_cache
-from tas_sync.sources.resolver import TargetResolver
-from tas_sync.sources.scope import SourceScope, filter_discovered_pages
-from tas_sync.discovery.toc import discover_from_toc_json
+from apiripple.config import Settings, clear_settings_cache
+from apiripple.sources.resolver import TargetResolver
+from apiripple.sources.scope import SourceScope, filter_discovered_pages
+from apiripple.discovery.toc import discover_from_toc_json
 
 FIXTURE_TOC = Path(__file__).parent / "fixtures" / "toc" / "mini_acc_v1.json"
 

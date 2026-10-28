@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# --- Web UI (Vite → source/tas_sync/web/static) ---
+# --- Web UI (Vite → source/apiripple/web/static) ---
 FROM node:22-bookworm-slim AS web-build
 WORKDIR /web
 COPY web/package.json web/package-lock.json /web/
@@ -37,7 +37,7 @@ COPY pyproject.toml README.md /app/
 COPY config /app/config
 COPY source /app/source
 COPY vault-templates /app/vault-templates
-COPY --from=web-build /source/tas_sync/web/static /app/source/tas_sync/web/static
+COPY --from=web-build /source/apiripple/web/static /app/source/apiripple/web/static
 
 COPY docker/wheelhouse/ /wheelhouse/
 RUN if [ -f /wheelhouse/.offline-ready ]; then \

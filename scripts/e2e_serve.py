@@ -19,7 +19,7 @@ GOLDEN_VAULT = ROOT / "tests" / "golden" / "vault"
 
 
 def _prepare_workspace(base: Path) -> None:
-    from tas_sync.path_safety import PATH_MARKER
+    from apiripple.path_safety import PATH_MARKER
 
     config = base / "config"
     data = base / "data"
@@ -85,11 +85,11 @@ def main() -> None:
     os.environ["TAS_DISABLE_API_AUTH"] = "1"
     os.environ["TAS_TEST_ALLOW_HOSTS"] = "testserver,127.0.0.1,localhost"
 
-    from tas_sync.config import clear_settings_cache
+    from apiripple.config import clear_settings_cache
 
     clear_settings_cache()
     print(f"READY http://{host}:{port}", flush=True)
-    uvicorn.run("tas_sync.web.app:app", host=host, port=port, log_level="warning")
+    uvicorn.run("apiripple.web.app:app", host=host, port=port, log_level="warning")
 
 
 if __name__ == "__main__":

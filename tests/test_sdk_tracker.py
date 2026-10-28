@@ -4,7 +4,7 @@ import json
 
 import httpx
 
-from tas_sync.sdk.tracker import OPENAPI_REPO, SDK_REPOS, SdkTracker
+from apiripple.sdk.tracker import OPENAPI_REPO, SDK_REPOS, SdkTracker
 
 
 def test_fetch_openapi_tree_uses_recursive_git_tree(monkeypatch) -> None:
@@ -32,7 +32,7 @@ def test_fetch_openapi_tree_uses_recursive_git_tree(monkeypatch) -> None:
                 return httpx.Response(200, content=json.dumps(body).encode())
             return httpx.Response(404)
 
-    monkeypatch.setattr("tas_sync.sdk.tracker.httpx.Client", _Client)
+    monkeypatch.setattr("apiripple.sdk.tracker.httpx.Client", _Client)
     tracker = SdkTracker()
     paths = tracker.fetch_openapi_tree()
     assert any(f"/repos/{OPENAPI_REPO}/git/trees/HEAD" in u for u in calls)
@@ -59,7 +59,7 @@ def test_fetch_recent_releases_falls_back_to_tags(monkeypatch) -> None:
                 return httpx.Response(200, content=json.dumps([{"name": "v1.0.0"}]).encode())
             return httpx.Response(404)
 
-    monkeypatch.setattr("tas_sync.sdk.tracker.httpx.Client", _Client)
+    monkeypatch.setattr("apiripple.sdk.tracker.httpx.Client", _Client)
     tracker = SdkTracker()
     out = tracker.fetch_recent_releases(per_repo=1)
     tags = [r for r in out if r["repo"] == repo]

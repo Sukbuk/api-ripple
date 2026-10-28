@@ -8,7 +8,7 @@ import yaml
 pytest.importorskip("schemathesis")
 import schemathesis  # noqa: E402
 
-from tas_sync.web.app import app  # noqa: E402
+from apiripple.web.app import app  # noqa: E402
 
 schema = schemathesis.openapi.from_dict(app.openapi())
 
@@ -17,9 +17,9 @@ schema = schemathesis.openapi.from_dict(app.openapi())
 def api_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     from fastapi.testclient import TestClient
 
-    from tas_sync.config import clear_settings_cache, get_settings
-    from tas_sync.path_safety import PATH_MARKER
-    from tas_sync.store.db import Store
+    from apiripple.config import clear_settings_cache, get_settings
+    from apiripple.path_safety import PATH_MARKER
+    from apiripple.store.db import Store
 
     data = tmp_path / "data"
     vault = data / "vault"

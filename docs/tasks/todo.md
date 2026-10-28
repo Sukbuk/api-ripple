@@ -411,3 +411,10 @@ Plan docs: `docs/plan/v4/` (README, 30–36). Status: **proposed, awaiting owner
 
 - The v3 todo above marks M1–M6 done, but the 2026-10-26 audit found them only partly done (typed contract, snapshot retirement, M3 seams, M6 basic). A0 reopens them; per the 2026-10-22 lesson, ticks without CI links will be corrected in A0.
 - The `.copilot/` plans were written against an old repo snapshot; v4 records what was kept, adapted, deferred or dropped for each doc.
+
+### A1 progress (2026-10-28)
+
+- [x] BR-15 rename commit: `source/tas_sync` → `source/apiripple`; imports, string references, Vite `outDir`, bundle budget, Dockerfile, `.sln`/`.pyproj` renamed; distribution `apiripple`; scripts `apiripple` and `tas-sync` (legacy alias with a stderr notice); `tas_sync` shim aliases submodules to the same module objects and warns.
+  - Local check (not CI): pytest 109 passed, 6 failed, identical to the pre-rename baseline (golden corpus, vault API ×4, wikilink; these fail on HEAD too); ruff 163 findings both before and after; `npm run build` writes to `source/apiripple/web/static`.
+  - Not ticked as proven: no CI run yet. Left as local-only evidence per "done means proven".
+- [ ] Rest of A1 (brand.py/brand.ts, env var and header shims, marker dual-read, storage keys, weave brand layer) not started.

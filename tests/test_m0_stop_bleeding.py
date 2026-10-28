@@ -8,13 +8,13 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from tas_sync.config import clear_settings_cache, get_settings
-from tas_sync.graph import neo4j_store
-from tas_sync.path_safety import PATH_MARKER
-from tas_sync.pipeline.sync_service import _vault_archive_allowed
-from tas_sync.sources.scope import SourceScope
-from tas_sync.store.db import Store
-from tas_sync.web.app import app
+from apiripple.config import clear_settings_cache, get_settings
+from apiripple.graph import neo4j_store
+from apiripple.path_safety import PATH_MARKER
+from apiripple.pipeline.sync_service import _vault_archive_allowed
+from apiripple.sources.scope import SourceScope
+from apiripple.store.db import Store
+from apiripple.web.app import app
 
 
 @contextmanager
@@ -107,9 +107,9 @@ def test_cypher_deny_list_blocks_load_csv() -> None:
 
 
 def test_bad_yaml_frontmatter_does_not_raise(tmp_path: Path) -> None:
-    from tas_sync.store.db import Store
-    from tas_sync.vault.regions import merge_with_existing, parse_note
-    from tas_sync.vault.writer import VaultAction, apply_plan, build_plan
+    from apiripple.store.db import Store
+    from apiripple.vault.regions import merge_with_existing, parse_note
+    from apiripple.vault.writer import VaultAction, apply_plan, build_plan
 
     bad = "---\nmy_alias: [oops\n---\n\n# Body\n"
     parsed = parse_note(bad)
