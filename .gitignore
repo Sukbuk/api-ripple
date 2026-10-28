@@ -28,5 +28,6 @@ docs/reference/
 web/static/
 source/apiripple/web/static/
 source/apiripple.egg-info/
-.copilot/web/test-results/
+.copilot/
+web/test-results/
 web/playwright-report/
