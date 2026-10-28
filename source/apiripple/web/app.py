@@ -51,7 +51,10 @@ async def _lifespan(app: FastAPI):
     register_graph_plugin(app)
     mount_spa(app)
     if not auth_disabled():
-        print(f"{APP_NAME} API token (use {API_TOKEN_HEADER} header): {api_token()}")
+        print(
+            f"{APP_NAME} API token: {api_token()}\n"
+            f"  Paste it in the browser when asked; scripts send it in {API_TOKEN_HEADER}."
+        )
     try:
         yield
     finally:

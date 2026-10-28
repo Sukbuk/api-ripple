@@ -12,14 +12,14 @@
 # Error details
 
 ```
-Error: 404 http://127.0.0.1:18765/api/ontology/meta-graph
-404 http://127.0.0.1:18765/api/ontology
+Error: 404 http://127.0.0.1:18765/api/ontology
+404 http://127.0.0.1:18765/api/ontology/meta-graph
 
 expect(received).toHaveLength(expected)
 
 Expected length: 0
 Received length: 2
-Received array:  ["404 http://127.0.0.1:18765/api/ontology/meta-graph", "404 http://127.0.0.1:18765/api/ontology"]
+Received array:  ["404 http://127.0.0.1:18765/api/ontology", "404 http://127.0.0.1:18765/api/ontology/meta-graph"]
 ```
 
 # Page snapshot
@@ -136,7 +136,7 @@ Received array:  ["404 http://127.0.0.1:18765/api/ontology/meta-graph", "404 htt
   38 |       const react185 = errors.filter((e) => e.includes("185") || e.includes("Maximum update depth"));
   39 |       expect(react185, errors.join("\n")).toHaveLength(0);
 > 40 |       expect(badResponses, badResponses.join("\n")).toHaveLength(0);
-     |                                                     ^ Error: 404 http://127.0.0.1:18765/api/ontology/meta-graph
+     |                                                     ^ Error: 404 http://127.0.0.1:18765/api/ontology
   41 |     });
   42 |   }
   43 | });

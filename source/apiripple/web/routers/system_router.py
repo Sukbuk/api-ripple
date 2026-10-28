@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter
-from fastapi.responses import FileResponse, Response
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from apiripple import workspace_migrate
 from apiripple.brand import SCHEDULER_JOB_ID
@@ -45,12 +45,49 @@ def api_dashboard() -> dict[str, Any]:
 
 
 @router.get("/system/session")
-def system_session() -> dict[str, Any]:
-    from apiripple.web.security import api_token, auth_disabled
+def system_session(request: Request) -> dict[str, Any]:
+    """Whether API auth is on and whether this browser is signed in. Never returns the token."""
+    from apiripple.web.security import auth_disabled, request_is_authenticated
 
     if auth_disabled():
-        return {"auth_disabled": True, "token": None}
-    return {"auth_disabled": False, "token": api_token()}
+        return {"auth_disabled": True, "authenticated": True}
+    return {"auth_disabled": False, "authenticated": request_is_authenticated(request)}
+
+
+@router.post("/system/session")
+def system_session_login(body: dict[str, Any], request: Request) -> JSONResponse:
+    """Exchange the API token (printed by ``apiripple serve``) for an HttpOnly session cookie."""
+    from apiripple.web.security import (
+        SESSION_COOKIE,
+        auth_disabled,
+        session_cookie_value,
+        token_matches,
+    )
+
+    if auth_disabled():
+        return JSONResponse({"auth_disabled": True, "authenticated": True})
+    token = body.get("token")
+    if not isinstance(token, str) or not token_matches(token.strip()):
+        raise HTTPException(status_code=401, detail="Invalid API token")
+    response = JSONResponse({"auth_disabled": False, "authenticated": True})
+    response.set_cookie(
+        SESSION_COOKIE,
+        session_cookie_value(),
+        httponly=True,
+        samesite="strict",
+        path="/",
+        secure=request.url.scheme == "https",
+    )
+    return response
+
+
+@router.delete("/system/session")
+def system_session_logout() -> JSONResponse:
+    from apiripple.web.security import SESSION_COOKIE
+
+    response = JSONResponse({"authenticated": False})
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return response
 
 
 @router.get("/healthz")

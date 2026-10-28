@@ -1,4 +1,3 @@
-import { API_TOKEN_HEADER } from "@/brand";
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
@@ -19,37 +18,39 @@ export class ApiError extends Error {
   }
 }
 
-let apiToken: string | null = null;
-
-export function setApiToken(token: string | null): void {
-  apiToken = token;
+export interface ApiSession {
+  authDisabled: boolean;
+  authenticated: boolean;
 }
 
-export function getApiToken(): string | null {
-  return apiToken;
-}
-
-export async function initApiSession(): Promise<void> {
+/**
+ * The server never sends the API token to the browser. When auth is on, the user signs in once
+ * with the token printed by `apiripple serve` and the server sets an HttpOnly session cookie,
+ * which fetch and EventSource send automatically (same origin).
+ */
+export async function initApiSession(): Promise<ApiSession> {
   try {
     const res = await fetch("/api/system/session");
-    if (!res.ok) return;
-    const data = (await res.json()) as { auth_disabled?: boolean; token?: string | null };
-    if (data.auth_disabled) {
-      setApiToken(null);
-      return;
-    }
-    setApiToken(data.token ?? null);
+    if (!res.ok) return { authDisabled: false, authenticated: false };
+    const data = (await res.json()) as { auth_disabled?: boolean; authenticated?: boolean };
+    return { authDisabled: !!data.auth_disabled, authenticated: !!data.authenticated };
   } catch {
-    setApiToken(null);
+    return { authDisabled: false, authenticated: false };
   }
+}
+
+/** Returns true when the token was accepted and the session cookie is set. */
+export async function signIn(token: string): Promise<boolean> {
+  const res = await fetch("/api/system/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: token.trim() }),
+  });
+  return res.ok;
 }
 
 function authHeaders(init?: HeadersInit): Headers {
-  const headers = new Headers(init);
-  if (apiToken) {
-    headers.set(API_TOKEN_HEADER, apiToken);
-  }
-  return headers;
+  return new Headers(init);
 }
 
 async function parseApiError(res: Response, path: string): Promise<ApiError> {

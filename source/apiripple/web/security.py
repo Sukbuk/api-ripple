@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 import secrets
 from typing import Callable
 
@@ -10,6 +12,8 @@ from starlette.responses import JSONResponse
 from apiripple import envvars
 from apiripple.brand import API_TOKEN_HEADER, LEGACY_API_TOKEN_HEADER
 
+SESSION_COOKIE = "apiripple_session"
+
 _api_token: str | None = None
 
 
@@ -19,6 +23,23 @@ def api_token() -> str:
         env = envvars.get("API_TOKEN").strip()
         _api_token = env if env else secrets.token_urlsafe(32)
     return _api_token
+
+
+def session_cookie_value() -> str:
+    """Derived from the token, so the token itself never has to be handed to the browser."""
+    return hmac.new(api_token().encode(), b"apiripple-session-v1", hashlib.sha256).hexdigest()
+
+
+def token_matches(supplied: str | None) -> bool:
+    return bool(supplied) and hmac.compare_digest(supplied, api_token())
+
+
+def request_is_authenticated(request: Request) -> bool:
+    """A valid token header (CLI, scripts) or the cookie set by POST /api/system/session."""
+    if token_matches(_extract_token(request)):
+        return True
+    cookie = request.cookies.get(SESSION_COOKIE)
+    return bool(cookie) and hmac.compare_digest(cookie, session_cookie_value())
 
 
 def reset_api_token_for_tests() -> None:
@@ -102,8 +123,7 @@ def _extract_token(request: Request) -> str | None:
     header = request.headers.get(API_TOKEN_HEADER) or request.headers.get(LEGACY_API_TOKEN_HEADER)
     if header:
         return header.strip()
-    query = request.query_params.get("token")
-    return query.strip() if query else None
+    return None
 
 
 class LocalApiGuardMiddleware(BaseHTTPMiddleware):
@@ -135,8 +155,7 @@ class LocalApiGuardMiddleware(BaseHTTPMiddleware):
         if auth_disabled():
             return await call_next(request)
 
-        supplied = _extract_token(request)
-        if supplied != api_token():
+        if not request_is_authenticated(request):
             return JSONResponse(status_code=401, content={"detail": "Invalid or missing API token"})
 
         return await call_next(request)

@@ -96,7 +96,7 @@ Preview a sync without writing the vault:
 apiripple run --plan --source oauth_v2
 ```
 
-On startup the console prints an API token. The browser loads it from `GET /api/system/session` and sends `X-APIRipple-Token` on API calls.
+When API auth is on (a token is set, or the server binds beyond loopback), the console prints an API token. The browser never receives it: the first visit shows a sign-in page where you paste the token, and the server answers with an HttpOnly, SameSite=Strict session cookie. Scripts and the CLI send the token in the `X-APIRipple-Token` header (or `Authorization: Bearer`). Tokens in URLs are no longer accepted.
 
 For local dev only (no token):
 
