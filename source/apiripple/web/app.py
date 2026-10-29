@@ -11,6 +11,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from apiripple.brand import API_TOKEN_HEADER, APP_NAME
 from apiripple.config import get_settings
 from apiripple.plugins.graph import register_graph_plugin
+from apiripple.registry.repo import RegistryError
+from apiripple.registry.urls import HostNotAllowedError, UnsafeUrlError
 from apiripple.store.db import Store
 from apiripple.web.api_v1 import ApiV1MirrorMiddleware, attach_openapi_v1_aliases
 from apiripple.web.jobs import start_job_worker, stop_job_worker
@@ -21,6 +23,7 @@ from apiripple.web.routers.jobs_router import events_router
 from apiripple.web.routers.jobs_router import router as jobs_router
 from apiripple.web.routers.links_router import router as links_router
 from apiripple.web.routers.notifications_router import router as notifications_router
+from apiripple.web.routers.registry_router import router as registry_router
 from apiripple.web.routers.schedule_router import router as schedule_router
 from apiripple.web.routers.sources_router import router as sources_router
 from apiripple.web.routers.system_router import mount_spa
@@ -32,6 +35,23 @@ from apiripple.web.security import LocalApiGuardMiddleware, api_token, auth_disa
 from apiripple.web.security_headers import SecurityHeadersMiddleware
 
 
+def _import_registry(store: Store) -> None:
+    """Idempotent bootstrap of ``sources.yaml`` into the registry; never blocks startup."""
+    import logging
+
+    from apiripple.config import load_sources
+    from apiripple.registry.importer import import_aps_sources
+
+    log = logging.getLogger(__name__)
+    try:
+        result = import_aps_sources(store, load_sources())
+    except Exception:  # noqa: BLE001
+        log.exception("Registry import from sources.yaml failed")
+        return
+    if result.changed:
+        log.info("Registry import created %d sources", len(result.created))
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
     settings = get_settings()
@@ -41,6 +61,7 @@ async def _lifespan(app: FastAPI):
     store = Store(settings.db_path())
     store.init_schema()
     store.recover_on_startup()
+    _import_registry(store)
     run_retention()
     loop = asyncio.get_running_loop()
     start_job_worker(loop)
@@ -115,6 +136,25 @@ async def validation_problem_handler(_request: Request, exc: RequestValidationEr
     return _problem_response(422, title="Validation error", detail=str(exc.errors()))
 
 
+def _registry_problem(status: int, code: str, detail: str) -> JSONResponse:
+    """RFC 9457 body with a stable machine-readable ``code`` member."""
+    body = {"type": "about:blank", "title": code, "status": status, "detail": detail, "code": code}
+    return JSONResponse(status_code=status, content=body, media_type="application/problem+json")
+
+
+@app.exception_handler(RegistryError)
+async def registry_problem_handler(_request: Request, exc: RegistryError) -> JSONResponse:
+    return _registry_problem(exc.status, exc.code, str(exc))
+
+
+@app.exception_handler(UnsafeUrlError)
+@app.exception_handler(HostNotAllowedError)
+async def url_problem_handler(
+    _request: Request, exc: UnsafeUrlError | HostNotAllowedError
+) -> JSONResponse:
+    return _registry_problem(422, exc.code, str(exc))
+
+
 @app.get("/healthz", include_in_schema=False)
 def root_healthz() -> dict[str, str]:
     return {"status": "ok"}
@@ -136,6 +176,7 @@ app.add_middleware(LocalApiGuardMiddleware, bind_host=_settings.ui_bind_host, po
 app.include_router(config_router)
 app.include_router(sources_router)
 app.include_router(targets_router)
+app.include_router(registry_router)
 app.include_router(schedule_router)
 app.include_router(jobs_router)
 app.include_router(events_router)

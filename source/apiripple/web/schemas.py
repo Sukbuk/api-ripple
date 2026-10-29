@@ -193,3 +193,63 @@ class VaultConflict(BaseModel):
 
 class VaultConflictList(BaseModel):
     items: list[VaultConflict]
+
+
+class Schedule(BaseModel):
+    mode: str
+    minutes: int | None = None
+    expr: str | None = None
+    tz: str | None = None
+    jitter_s: int | None = None
+    misfire_grace_s: int | None = None
+
+
+class DomainRecord(BaseModel):
+    id: str
+    display_name: str
+    description: str
+    tags: list[str]
+    vault_folder: str
+    defaults: dict[str, Any]
+    schedule: Schedule | None = None
+    enabled: bool
+    archived_at: str | None = None
+    revision: int
+    created_at: str
+    updated_at: str
+
+
+class RegistrySourceRecord(BaseModel):
+    id: str
+    domain_id: str
+    display_name: str
+    adapter: str
+    adapter_config: dict[str, Any]
+    policy: dict[str, Any]
+    schedule: Schedule | None = None
+    vault_subfolder: str
+    allowed_hosts: list[str]
+    scope: dict[str, Any] | None = None
+    enabled: bool
+    archived_at: str | None = None
+    revision: int
+    created_at: str
+    updated_at: str
+
+
+class TargetRecord(BaseModel):
+    id: int
+    source_id: str
+    role: str
+    url: str
+    url_canonical: str
+    label: str
+    enabled: bool
+    position: int
+    options: dict[str, Any]
+    last_check: dict[str, Any] | None = None
+
+
+class AdapterInfo(BaseModel):
+    kind: str
+    target_roles: list[str]

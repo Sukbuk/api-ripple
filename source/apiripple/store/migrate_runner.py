@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import re
 import sqlite3
 from pathlib import Path
 
@@ -7,14 +9,25 @@ from apiripple.store.db import utc_now_iso
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
-# version -> sql filename
-MIGRATION_FILES: dict[int, str] = {
-    2: "002_v2_documents.sql",
-    3: "003_vault_writer.sql",
-    4: "004_runs_scope.sql",
-    5: "005_relations.sql",
-    6: "006_notifications.sql",
-}
+_FILE_RE = re.compile(r"^(\d{3})_.+\.sql$")
+
+
+class MigrationChecksumError(RuntimeError):
+    """An applied migration file was edited after it ran."""
+
+
+def discover_migrations() -> dict[int, Path]:
+    """Numbered ``NNN_name.sql`` files in the migrations folder, by version."""
+    found: dict[int, Path] = {}
+    for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        m = _FILE_RE.match(path.name)
+        if m:
+            found[int(m.group(1))] = path
+    return found
+
+
+def _checksum(sql: str) -> str:
+    return hashlib.sha256(sql.replace("\r\n", "\n").encode("utf-8")).hexdigest()
 
 
 def _backup_db(conn: sqlite3.Connection) -> Path | None:
@@ -40,19 +53,34 @@ def apply_sql_migrations(conn: sqlite3.Connection) -> list[int]:
         )
         """
     )
-    applied_rows = conn.execute("SELECT version FROM schema_migrations").fetchall()
-    applied = {int(r[0]) for r in applied_rows}
+    columns = {r[1] for r in conn.execute("PRAGMA table_info(schema_migrations)")}
+    if "checksum" not in columns:
+        conn.execute("ALTER TABLE schema_migrations ADD COLUMN checksum TEXT")
+    recorded = {
+        int(r[0]): r[1]
+        for r in conn.execute("SELECT version, checksum FROM schema_migrations")
+    }
+    files = discover_migrations()
     newly: list[int] = []
-    for version in sorted(MIGRATION_FILES):
-        if version in applied:
+    for version in sorted(files):
+        sql = files[version].read_text(encoding="utf-8")
+        digest = _checksum(sql)
+        if version in recorded:
+            if recorded[version] is None:
+                conn.execute(
+                    "UPDATE schema_migrations SET checksum = ? WHERE version = ?",
+                    (digest, version),
+                )
+            elif recorded[version] != digest:
+                raise MigrationChecksumError(
+                    f"{files[version].name} changed after it was applied; add a new migration instead"
+                )
             continue
         _backup_db(conn)
-        path = MIGRATIONS_DIR / MIGRATION_FILES[version]
-        sql = path.read_text(encoding="utf-8")
         conn.executescript(sql)
         conn.execute(
-            "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)",
-            (version, utc_now_iso()),
+            "INSERT INTO schema_migrations (version, applied_at, checksum) VALUES (?, ?, ?)",
+            (version, utc_now_iso(), digest),
         )
         newly.append(version)
     _ensure_pages_page_id_column(conn)

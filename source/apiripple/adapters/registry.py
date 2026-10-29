@@ -17,3 +17,11 @@ def get_adapter(kind: str = "aps_toc") -> SourceAdapter:
 
 def default_adapter() -> SourceAdapter:
     return get_adapter("aps_toc")
+
+
+# Roles a target can have per adapter; the full contract (A3) replaces this with adapter metadata.
+TARGET_ROLES: dict[str, tuple[str, ...]] = {"aps_toc": ("toc",)}
+
+
+def list_adapter_kinds() -> list[str]:
+    return sorted(_REGISTRY)
