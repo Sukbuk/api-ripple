@@ -9,10 +9,14 @@ from pathlib import Path
 import yaml
 
 from apiripple.brand import LEGACY_REGION_MARKER, REGION_MARKER
+from apiripple.pipeline.notes import NoteBatch
 from apiripple.store.db import Store
-from apiripple.vault.emit import MANAGED_VAULT_TOPLEVEL, _merge_tree_files
+from apiripple.vault.emit import SHARED_VAULT_TOPLEVEL
 from apiripple.vault.indexer import index_note_file
+from apiripple.vault.publish_backup import PublishBackup
 from apiripple.vault.regions import merge_with_existing, parse_note, wrap_generated
+
+Staged = NoteBatch | Path
 
 
 class VaultAction(str, Enum):
@@ -35,6 +39,8 @@ class VaultPlanItem:
 @dataclass
 class VaultPlan:
     items: list[VaultPlanItem] = field(default_factory=list)
+    # Staged note paths outside the scope the plan was built for (another source's folder).
+    rejected: list[str] = field(default_factory=list)
 
     def summary(self) -> dict[str, int]:
         counts: dict[str, int] = {}
@@ -55,13 +61,23 @@ def archive_vault_rel(note_path: str) -> str:
     return f"_Archive/{rel}"
 
 
-def _in_aps_scope(rel: str, aps_subdirs: set[str] | None) -> bool:
-    if aps_subdirs is None:
-        return True
-    if not rel.startswith("APS/"):
-        return False
-    parts = rel.split("/")
-    return len(parts) > 1 and parts[1] in aps_subdirs
+def _scope_prefixes(scope_prefix: str | None, aps_subdirs: set[str] | None) -> list[str] | None:
+    """Folders a plan may touch: one source folder, a legacy set of APS folders, or all of APS."""
+    if scope_prefix is not None:
+        return [scope_prefix.strip("/") + "/"]
+    if aps_subdirs is not None:
+        return [f"APS/{name}/" for name in sorted(aps_subdirs)]
+    return None
+
+
+def _in_scope(rel: str, prefixes: list[str] | None) -> bool:
+    if prefixes is None:
+        return rel.startswith("APS/")
+    return any(rel.startswith(p) for p in prefixes)
+
+
+def _as_batch(staged: Staged) -> NoteBatch:
+    return staged if isinstance(staged, NoteBatch) else NoteBatch.from_dir(staged)
 
 
 def _staging_generated(staging_text: str) -> tuple[dict, str]:
@@ -107,77 +123,90 @@ def _should_skip_existing_path(
     return str(existing_pid) != staging_page_id
 
 
+def _candidate_notes(batch: NoteBatch, prefixes: list[str] | None, scoped: bool) -> list[str]:
+    """Staged ``.md`` notes a plan considers. Unscoped (legacy) plans read ``APS/`` only; scoped
+    plans read every note outside the shared run folders so strays can be rejected."""
+    out: list[str] = []
+    for rel in batch.paths():
+        name = rel.rsplit("/", 1)[-1]
+        if not rel.endswith(".md") or name.startswith("_"):
+            continue
+        top = rel.split("/", 1)[0]
+        if top in SHARED_VAULT_TOPLEVEL:
+            continue
+        if not scoped and not rel.startswith("APS/"):
+            continue
+        out.append(rel)
+    return out
+
+
 def build_plan(
-    staging_dir: Path,
+    staged: Staged,
     vault_dir: Path,
     store: Store,
     *,
     seen_page_ids: set[str],
     discovery_complete: bool,
     scope_source_ids: set[str] | None,
-    aps_subdirs: set[str] | None,
+    aps_subdirs: set[str] | None = None,
+    scope_prefix: str | None = None,
+    confirmed_missing: set[str] | None = None,
 ) -> VaultPlan:
+    """Plan writes and archives.
+
+    ``scope_prefix`` (a source folder) confines the plan; a staged note outside it is recorded in
+    ``plan.rejected`` and never written. ``confirmed_missing`` is the set of pages the caller has
+    confirmed gone over two healthy discoveries; when given it alone decides what is archived.
+    """
+    batch = _as_batch(staged)
+    prefixes = _scope_prefixes(scope_prefix, aps_subdirs)
     plan = VaultPlan()
     staged_paths: set[str] = set()
-    staging_aps = staging_dir / "APS"
-    if not staging_aps.is_dir():
-        staging_aps = None
 
-    if staging_aps is not None:
-        for src in staging_aps.rglob("*.md"):
-            if src.name.startswith("_"):
-                continue
-            rel = src.relative_to(staging_dir).as_posix()
-            if not _in_aps_scope(rel, aps_subdirs):
-                continue
-            staged_paths.add(rel)
-            staging_text, staging_err = _read_note_text(src)
-            if staging_err or staging_text is None:
-                plan.items.append(
-                    VaultPlanItem(VaultAction.SKIP, rel, None, staging_err or "missing_staging")
-                )
-                continue
-            tool_fm, generated = _staging_generated(staging_text)
-            page_id = str(tool_fm.get("page_id") or "")
-            manifest_row = store.get_vault_manifest(rel)
-            existing_path = vault_dir / rel
-            existing_text, read_err = _read_note_text(existing_path)
-            if read_err:
-                plan.items.append(
-                    VaultPlanItem(VaultAction.SKIP, rel, page_id or None, read_err)
-                )
-                continue
-            if _should_skip_existing_path(existing_text, page_id, manifest_row):
-                plan.items.append(
-                    VaultPlanItem(VaultAction.SKIP, rel, page_id or None, "user-owned")
-                )
-                continue
+    for rel in _candidate_notes(batch, prefixes, scoped=scope_prefix is not None):
+        if not _in_scope(rel, prefixes):
+            if scope_prefix is not None:
+                plan.rejected.append(rel)
+            continue
+        staged_paths.add(rel)
+        staging_text = batch.get(rel)
+        if staging_text is None:
+            plan.items.append(VaultPlanItem(VaultAction.SKIP, rel, None, "missing_staging"))
+            continue
+        tool_fm, generated = _staging_generated(staging_text)
+        page_id = str(tool_fm.get("page_id") or "")
+        manifest_row = store.get_vault_manifest(rel)
+        existing_path = vault_dir / rel
+        existing_text, read_err = _read_note_text(existing_path)
+        if read_err:
+            plan.items.append(VaultPlanItem(VaultAction.SKIP, rel, page_id or None, read_err))
+            continue
+        if _should_skip_existing_path(existing_text, page_id, manifest_row):
+            plan.items.append(VaultPlanItem(VaultAction.SKIP, rel, page_id or None, "user-owned"))
+            continue
 
-            if page_id:
-                prior = store.get_vault_manifest_by_page_id(page_id)
-                if prior and prior["note_path"] != rel:
-                    plan.items.append(
-                        VaultPlanItem(
-                            VaultAction.MOVE,
-                            rel,
-                            page_id,
-                            from_path=prior["note_path"],
-                        )
+        if page_id:
+            prior = store.get_vault_manifest_by_page_id(page_id)
+            if prior and prior["note_path"] != rel:
+                plan.items.append(
+                    VaultPlanItem(
+                        VaultAction.MOVE, rel, page_id, from_path=prior["note_path"]
                     )
+                )
 
-            _, _, conflict = merge_with_existing(existing_text, tool_fm, generated)
-            action = VaultAction.CONFLICT if conflict else VaultAction.WRITE
-            plan.items.append(VaultPlanItem(action, rel, page_id or None, action.value))
+        _, _, conflict = merge_with_existing(existing_text, tool_fm, generated)
+        action = VaultAction.CONFLICT if conflict else VaultAction.WRITE
+        plan.items.append(VaultPlanItem(action, rel, page_id or None, action.value))
 
-    if discovery_complete:
+    if confirmed_missing is not None or discovery_complete:
         for row in store.list_tool_manifest_rows(scope_source_ids):
             pid = row.get("page_id")
             path = row["note_path"]
             if not pid or pid in seen_page_ids:
                 continue
-            if path in staged_paths:
+            if confirmed_missing is not None and pid not in confirmed_missing:
                 continue
-            if not _in_aps_scope(path, aps_subdirs):
+            if path in staged_paths or not _in_scope(path, prefixes):
                 continue
             plan.items.append(
                 VaultPlanItem(VaultAction.ARCHIVE, path, pid, "page not in discovery")
@@ -201,12 +230,14 @@ def _archive_note_content(existing_text: str, today: str) -> str:
 
 def apply_plan(
     plan: VaultPlan,
-    staging_dir: Path,
+    staged: Staged,
     vault_dir: Path,
     store: Store,
     *,
     run_id: int | None = None,
+    backup: PublishBackup | None = None,
 ) -> dict[str, int]:
+    batch = _as_batch(staged)
     stats = {"writes": 0, "skips": 0, "archives": 0, "conflicts": 0, "moves": 0, "errors": 0}
     today = date.today().isoformat()
 
@@ -219,13 +250,22 @@ def apply_plan(
             if item.action == VaultAction.ARCHIVE:
                 src = vault_dir / item.note_path
                 if not src.is_file():
+                    if backup:
+                        backup.manifest(item.note_path)
                     store.delete_vault_manifest(item.note_path)
                     continue
                 existing, read_err = _read_note_text(src)
                 if read_err or existing is None:
                     stats["errors"] += 1
                     continue
-                dest = vault_dir / archive_vault_rel(item.note_path)
+                dest_rel = archive_vault_rel(item.note_path)
+                dest = vault_dir / dest_rel
+                if backup:
+                    backup.file(item.note_path)
+                    backup.file(dest_rel)
+                    backup.manifest(item.note_path)
+                    if item.page_id:
+                        backup.status(item.page_id)
                 out = _archive_note_content(existing, today)
                 _atomic_write(dest, out)
                 src.unlink()
@@ -238,13 +278,8 @@ def apply_plan(
             if item.action not in (VaultAction.WRITE, VaultAction.CONFLICT, VaultAction.MOVE):
                 continue
 
-            staging_file = staging_dir / item.note_path
-            if not staging_file.is_file():
-                continue
-
-            staging_text, staging_err = _read_note_text(staging_file)
-            if staging_err or staging_text is None:
-                stats["errors"] += 1
+            staging_text = batch.get(item.note_path)
+            if staging_text is None:
                 continue
 
             tool_fm, generated = _staging_generated(staging_text)
@@ -257,6 +292,13 @@ def apply_plan(
                 if prior and prior["note_path"] != item.note_path:
                     if prior["note_path"] not in old_paths:
                         old_paths.append(prior["note_path"])
+
+            if backup:
+                backup.file(item.note_path)
+                backup.manifest(item.note_path)
+                for old_path in old_paths:
+                    backup.file(old_path)
+                    backup.manifest(old_path)
 
             existing_text: str | None = None
             if dest.is_file():
@@ -309,47 +351,26 @@ def apply_plan(
 
             stats["writes"] += 1
         except OSError:
+            if backup is not None:
+                raise  # the sink rolls the whole source back
             stats["errors"] += 1
 
     return stats
 
 
-def apply_staging_to_vault(
-    staging_dir: Path,
-    vault_dir: Path,
-    store: Store,
-    *,
-    seen_page_ids: set[str],
-    discovery_complete: bool,
-    scope_source_ids: set[str] | None,
-    aps_subdirs: set[str] | None,
-    run_id: int | None = None,
-    plan_only: bool = False,
-) -> VaultPlan:
-    """Merge staging into vault using manifest-aware APS writes."""
-    vault_dir.mkdir(parents=True, exist_ok=True)
-    for name in MANAGED_VAULT_TOPLEVEL:
-        src = staging_dir / name
-        if not src.is_dir():
+def apply_shared_files(
+    batch: NoteBatch, vault_dir: Path, *, backup: PublishBackup | None = None
+) -> int:
+    """Write run outputs that belong to no source (digests, dashboards, meta) file by file."""
+    written = 0
+    for rel in batch.paths():
+        if rel.split("/", 1)[0] not in SHARED_VAULT_TOPLEVEL:
             continue
-        dest = vault_dir / name
-        if name == "APS":
-            continue
-        if name == "_Changes":
-            _merge_tree_files(src, dest)
-        else:
-            _merge_tree_files(src, dest)
+        if backup:
+            backup.file(rel)
+        _atomic_write(vault_dir / rel, batch.get(rel) or "")
+        written += 1
+    return written
 
-    plan = build_plan(
-        staging_dir,
-        vault_dir,
-        store,
-        seen_page_ids=seen_page_ids,
-        discovery_complete=discovery_complete,
-        scope_source_ids=scope_source_ids,
-        aps_subdirs=aps_subdirs,
-    )
-    if plan_only:
-        return plan
-    apply_plan(plan, staging_dir, vault_dir, store, run_id=run_id)
-    return plan
+
+

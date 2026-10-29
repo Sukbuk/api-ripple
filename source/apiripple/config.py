@@ -92,6 +92,11 @@ class Settings(BaseSettings):
     requests_per_second: float = 4.0
     max_retries: int = 5
     success_threshold: float = 0.95
+    # Source runs started together. Each source has its own rate limiter, so a value above 1
+    # multiplies the request rate until a shared per-host limiter lands.
+    max_concurrent_sources: int = Field(default=1, ge=1, le=8)
+    # Opt-in APS hook: GitHub release, npm and OpenAPI-file digests added to the run digest.
+    aps_sdk_tracking: bool = False
     user_agent: str = Field(default_factory=user_agent)
 
     graph_rebuild_after_run: bool = False

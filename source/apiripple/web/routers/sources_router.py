@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import asyncio
 import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from apiripple.config import (
     SourceConfig,
@@ -37,6 +36,46 @@ class SourcePatch(BaseModel):
     scope: dict[str, Any] | None = None
 
 
+def _registry_write_through(
+    source_id: str,
+    *,
+    create: bool = False,
+    archive: bool = False,
+    title: str | None = None,
+    enabled: bool | None = None,
+    scope: dict[str, Any] | None = None,
+) -> None:
+    """Keep the registry in step with the legacy YAML routes until A4 retires them.
+
+    Runs read the registry, so a toggle made here must reach it. A removed source is archived,
+    never deleted (ARC-INV-4).
+    """
+    from apiripple.registry.importer import import_aps_sources
+    from apiripple.registry.repo import RegistryRepo
+
+    store = Store(get_settings().db_path())
+    store.init_schema()
+    if create:
+        import_aps_sources(store, load_sources())
+        return
+    repo = RegistryRepo(store)
+    current = repo.get_source(source_id)
+    if current is None:
+        return
+    if archive:
+        repo.set_source_archived(source_id, True)
+        return
+    changes: dict[str, Any] = {}
+    if title is not None:
+        changes["display_name"] = title
+    if enabled is not None:
+        changes["enabled"] = enabled
+    if scope is not None:
+        changes["scope"] = scope
+    if changes:
+        repo.update_source(source_id, current["revision"], changes)
+
+
 def _validate_source_id(source_id: str) -> None:
     if not _SOURCE_ID_RE.match(source_id):
         raise HTTPException(status_code=400, detail="id must match ^[a-z0-9][a-z0-9._-]*$")
@@ -62,6 +101,7 @@ def create_source(body: SourceCreate) -> dict[str, str]:
     )
     save_sources(sf)
     clear_settings_cache()
+    _registry_write_through(body.id, create=True)
     return {"status": "created", "id": body.id}
 
 
@@ -80,6 +120,7 @@ def patch_source(source_id: str, body: SourcePatch) -> dict[str, str]:
         src.scope = body.scope
     save_sources(sf)
     clear_settings_cache()
+    _registry_write_through(source_id, title=body.title, enabled=body.enabled, scope=body.scope)
     return {"status": "ok"}
 
 
@@ -93,6 +134,7 @@ def delete_source(source_id: str) -> dict[str, str]:
         raise HTTPException(status_code=404, detail="Source not found")
     save_sources(sf)
     clear_settings_cache()
+    _registry_write_through(source_id, archive=True)
     return {"status": "deleted"}
 
 

@@ -9,7 +9,6 @@ from fastapi.testclient import TestClient
 from apiripple.config import clear_settings_cache, get_settings
 from apiripple.graph import neo4j_store
 from apiripple.parse.models import PageDocument, PageKind
-from apiripple.vault.emit import merge_managed_vault
 from apiripple.web.app import app
 from apiripple.web.event_bus import HEARTBEAT_SSE, EventBus, JobEvent, event_bus
 
@@ -32,34 +31,6 @@ def test_model_snapshot_includes_prose_markdown() -> None:
     snap = doc.model_snapshot()
     assert snap["prose_markdown"] == "# Hello"
     assert "prose_html" not in snap
-
-
-def test_merge_managed_vault_scoped_aps_and_append_changes(tmp_path: Path) -> None:
-    vault = tmp_path / "vault"
-    staging = tmp_path / "staging"
-    vault.mkdir()
-    staging.mkdir()
-
-    (vault / "APS" / "API A" / "keep.md").parent.mkdir(parents=True)
-    (vault / "APS" / "API A" / "keep.md").write_text("stay", encoding="utf-8")
-    (vault / "APS" / "API B" / "old.md").parent.mkdir(parents=True)
-    (vault / "APS" / "API B" / "old.md").write_text("gone", encoding="utf-8")
-    (vault / "_Changes" / "2026-01-01 Digest.md").parent.mkdir(parents=True)
-    (vault / "_Changes" / "2026-01-01 Digest.md").write_text("history", encoding="utf-8")
-
-    (staging / "APS" / "API B" / "new.md").parent.mkdir(parents=True)
-    (staging / "APS" / "API B" / "new.md").write_text("fresh", encoding="utf-8")
-    (staging / "_Changes" / "2026-01-02 Digest.md").parent.mkdir(parents=True)
-    (staging / "_Changes" / "2026-01-02 Digest.md").write_text("new run", encoding="utf-8")
-
-    merge_managed_vault(staging, vault, aps_subdirs={"API B"})
-
-    assert (vault / "APS" / "API A" / "keep.md").read_text(encoding="utf-8") == "stay"
-    assert not (vault / "APS" / "API B" / "old.md").exists()
-    assert (vault / "APS" / "API B" / "new.md").read_text(encoding="utf-8") == "fresh"
-    assert (vault / "_Changes" / "2026-01-01 Digest.md").read_text(encoding="utf-8") == "history"
-    assert (vault / "_Changes" / "2026-02 Digest.md").exists() is False
-    assert (vault / "_Changes" / "2026-01-02 Digest.md").read_text(encoding="utf-8") == "new run"
 
 
 def test_event_bus_skips_replay_when_last_id_empty() -> None:

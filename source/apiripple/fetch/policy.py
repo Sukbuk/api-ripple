@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 import socket
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from urllib.parse import urlparse
 
 from apiripple.config import load_sources
@@ -87,6 +87,12 @@ class FetchPolicy:
     def from_settings(cls, settings) -> FetchPolicy:
         allow = allowed_fetch_hosts(settings)
         return cls(lambda url: validate_fetch_url(url, settings, allow))
+
+    @classmethod
+    def for_hosts(cls, hosts: Iterable[str]) -> FetchPolicy:
+        """Only the hosts a source has consented to (and their subdomains); never private ones."""
+        allow = {h.lower() for h in hosts}
+        return cls(lambda url: validate_fetch_url(url, None, allow))
 
     @classmethod
     def unrestricted_for_tests(cls) -> FetchPolicy:

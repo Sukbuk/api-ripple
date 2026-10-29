@@ -346,16 +346,75 @@ class Store:
         *,
         kind: str = "sync",
         scope_json: dict[str, Any] | None = None,
+        source_id: str | None = None,
+        trigger: str | None = None,
+        config_json: dict[str, Any] | None = None,
+        adapter_version: str | None = None,
     ) -> int:
         with self.connect() as conn:
             cur = conn.execute(
                 """
-                INSERT INTO runs (started_at, status, kind, scope_json)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO runs (started_at, status, kind, scope_json,
+                                  source_id, trigger, config_json, adapter_version)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (utc_now_iso(), "running", kind, json.dumps(scope_json) if scope_json else None),
+                (
+                    utc_now_iso(),
+                    "running",
+                    kind,
+                    json.dumps(scope_json) if scope_json else None,
+                    source_id,
+                    trigger,
+                    json.dumps(config_json, sort_keys=True) if config_json else None,
+                    adapter_version,
+                ),
             )
             return int(cur.lastrowid)
+
+    def is_job_cancel_requested(self, job_id: int) -> bool:
+        with self.connect() as conn:
+            row = conn.execute("SELECT cancelled FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        return bool(row and row["cancelled"])
+
+    # -- missing-document confirmation (ARC-INV-5) ---------------------------------------
+
+    def source_page_states(self, source_id: str) -> dict[str, int | None]:
+        """``page_id -> missing_since_run`` for every live page of a source."""
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT page_id, missing_since_run FROM page_registry "
+                "WHERE source_id = ? AND COALESCE(status, 'active') != 'removed'",
+                (source_id,),
+            ).fetchall()
+        return {r["page_id"]: r["missing_since_run"] for r in rows}
+
+    def set_pages_missing(self, page_ids: list[str], run_id: int) -> None:
+        with self.connect() as conn:
+            conn.executemany(
+                "UPDATE page_registry SET missing_since_run = ? WHERE page_id = ?",
+                [(run_id, pid) for pid in page_ids],
+            )
+
+    def clear_pages_missing(self, source_id: str, page_ids: list[str] | None = None) -> None:
+        """Clear the flag for ``page_ids`` (seen again), or for the whole source when ``None``."""
+        with self.connect() as conn:
+            if page_ids is None:
+                conn.execute(
+                    "UPDATE page_registry SET missing_since_run = NULL WHERE source_id = ?",
+                    (source_id,),
+                )
+            else:
+                conn.executemany(
+                    "UPDATE page_registry SET missing_since_run = NULL WHERE page_id = ?",
+                    [(pid,) for pid in page_ids],
+                )
+
+    def page_registry_status(self, page_id: str) -> str | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT status FROM page_registry WHERE page_id = ?", (page_id,)
+            ).fetchone()
+        return row["status"] if row else None
 
     def finish_run(
         self,

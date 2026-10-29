@@ -535,3 +535,17 @@ The real `data/state.db` hash was the same before and after the rehearsal (`50e8
 - Import of config uses a JSON body (`{"text": ...}`) because the M0 write guard rejects non-JSON bodies.
 
 **Still open in A2:** per-source `allowed_hosts` are stored and enforced on target creation only; the fetch policy does not read them yet (A3 builds the per-source `FetchPolicy`). `POST /schedules/preview` and domain and source overview payloads move to A3 and A4 with the scheduler and UI.
+
+### A3 plan (2026-10-29)
+
+Scope: connector core and per-source runs (roadmap A3). Built in five commits so each can be reviewed and rolled back alone.
+
+- [ ] A3.1 Per-source runs: `runs.source_id`/`trigger`/`config_json`/`adapter_version` filled, `source:<id>` lock with `SOURCE_BUSY`, redacted config snapshot written before any fetch, `source_state` updated.
+- [ ] A3.2 Per-source publish without staging: notes render into an in-memory `NoteBatch`; the sink plans and applies only inside `<domain folder>/<source subfolder>/`; touched files are backed up and restored if apply fails; `.tas-sync-staging`, `atomic_swap_staging` and `merge_managed_vault` are gone; per-source quality gate; note paths come from the registry, not the config title.
+- [ ] A3.3 Missing-document confirmation: flag on the first healthy complete discovery, archive on the second; a failed discovery clears flags and never removes anything.
+- [ ] A3.4 One scheduler: per-source and domain schedules with inheritance, in-memory APScheduler rebuilt from SQLite, scheduler lease, supercronic and `docker/crontab` removed, `schedule_install` keeps `serve --headless` alive.
+- [ ] A3.5 Adapter contract: `version`, `target_roles`, `capabilities`, `config_schema`, `validate`, `fetch_policy`, `resolve`, `discover`, `parse`, `stable_key`; `aps_toc` behind it; SDK tracking becomes an opt-in APS hook; per-source `FetchPolicy` from `allowed_hosts`.
+
+**Exit proofs (each is a test):** APS golden byte-identical; injected publish failure in A leaves B hash-identical; below-threshold run leaves the subtree byte-identical; failed discovery then missing page reports no removal; restart gives identical schedules with no duplicate jobs; one scheduler in `docker compose`.
+
+**Deliberately not in A3:** making `Document` the *stored* model (APS diff and render stay on `PageDocument`; `Document` is produced from it at the contract boundary). That rewrite has no behaviour to prove until `openapi` lands in A5, and doing it now puts the byte-identical exit at risk.

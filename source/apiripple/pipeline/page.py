@@ -1,22 +1,34 @@
 from __future__ import annotations
 
-from pathlib import Path
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 
-from apiripple.config import Settings, enabled_sources, get_settings, load_sources
+from apiripple.config import Settings, get_settings, load_sources
 from apiripple.diff.engine import diff_documents
-from apiripple.discovery.toc import DiscoveredPage, discover_from_toc_json
-from apiripple.fetch.client import FetchClient, fetch_json
-from apiripple.fetch.policy import FetchPolicy
+from apiripple.discovery.toc import DiscoveredPage
+from apiripple.fetch.client import FetchClient
 from apiripple.identity.page_id import compute_page_id
-from apiripple.parse.html_parser import parse_html_page
 from apiripple.parse.models import PageDocument
 from apiripple.pipeline.document_base import current_document_model, previous_document_snapshot
+from apiripple.pipeline.notes import NoteBatch
 from apiripple.pipeline.stats import RunStats
 from apiripple.pipeline.version import persist_page_version
 from apiripple.render.markdown import render_page_markdown
 from apiripple.render.obsidian import prepare_doc_for_obsidian
 from apiripple.store.db import Store, content_hash_bytes, page_key, write_raw_snapshot
-from apiripple.vault.emit import vault_relative_path, write_note
+from apiripple.vault.emit import NoteFolder, vault_relative_path
+
+
+@dataclass
+class PageContext:
+    """Per-source inputs for ``process_page``; the registry supplies them, not the YAML."""
+
+    page_base_url: str
+    portal_base_url: str
+    parse: Callable[[DiscoveredPage, bytes], list[PageDocument]]
+    folder: NoteFolder | None = None
+    # Re-resolves a page whose CDN path 404s, through the same policy-bound client.
+    refresh: Callable[[DiscoveredPage], Awaitable[DiscoveredPage | None]] | None = None
 
 
 def render_page_markdown_for_store(
@@ -24,13 +36,18 @@ def render_page_markdown_for_store(
     key: str,
     doc: PageDocument,
     settings: Settings | None = None,
+    *,
+    portal_base_url: str | None = None,
+    page_base_url: str | None = None,
 ) -> str:
-    settings = settings or get_settings()
-    sf = load_sources(settings)
+    if portal_base_url is None or page_base_url is None:
+        sf = load_sources(settings or get_settings())
+        portal_base_url = portal_base_url or sf.portal_base_url
+        page_base_url = page_base_url or sf.page_base_url
     doc = prepare_doc_for_obsidian(
         doc,
-        portal_base_url=sf.portal_base_url,
-        page_base_url=sf.page_base_url,
+        portal_base_url=portal_base_url,
+        page_base_url=page_base_url,
     )
     row = store.get_page(key)
     first_seen = row["first_seen"] if row else None
@@ -38,30 +55,14 @@ def render_page_markdown_for_store(
     return render_page_markdown(doc, first_seen=first_seen, last_changed=last_changed)
 
 
-async def refresh_toc_page(page: DiscoveredPage, settings: Settings) -> DiscoveredPage | None:
-    sf = load_sources(settings)
-    src_cfg = next((s for s in enabled_sources(settings) if s.id == page.source_id), None)
-    if not src_cfg:
-        return None
-    client = FetchClient(
-        user_agent=settings.user_agent,
-        max_concurrency=2,
-        requests_per_second=2.0,
-        max_retries=2,
-        policy=FetchPolicy.from_settings(settings),
+def _render(store: Store, key: str, doc: PageDocument, ctx: PageContext) -> str:
+    return render_page_markdown_for_store(
+        store,
+        key,
+        doc,
+        portal_base_url=ctx.portal_base_url,
+        page_base_url=ctx.page_base_url,
     )
-    try:
-        url = f"{sf.toc_base_url}/{page.source_id}.json"
-        status, toc, err = await fetch_json(client, url)
-        if err or not toc:
-            return None
-        pages = discover_from_toc_json(page.source_id, src_cfg.title, sf.portal_base_url, toc)
-        for p in pages:
-            if p.url_path == page.url_path:
-                return p
-    finally:
-        await client.aclose()
-    return None
 
 
 async def process_page(
@@ -69,10 +70,10 @@ async def process_page(
     store: Store,
     settings: Settings,
     page: DiscoveredPage,
-    sf_page_base: str,
+    ctx: PageContext,
     run_id: int,
     stats: RunStats,
-    staging_root: Path,
+    batch: NoteBatch,
     resolved_page_id: str | None = None,
 ) -> bool:
     if store.is_run_cancelled(run_id):
@@ -81,7 +82,7 @@ async def process_page(
     key = page_key(page.source_id, page.cdn_source)
     pid = resolved_page_id or compute_page_id(page)
     existing = store.get_page(key)
-    url = f"{sf_page_base}/{page.cdn_source}"
+    url = f"{ctx.page_base_url}/{page.cdn_source}"
 
     result = await client.get(
         url,
@@ -100,9 +101,8 @@ async def process_page(
         if snap:
             doc = PageDocument.model_validate(snap)
             doc.page_id = pid
-            md = render_page_markdown_for_store(store, key, doc)
-            rel = vault_relative_path(doc).as_posix()
-            write_note(staging_root, doc, md)
+            md = _render(store, key, doc, ctx)
+            rel = batch.put(vault_relative_path(doc, ctx.folder).as_posix(), md)
             persist_page_version(
                 store,
                 page_id=pid,
@@ -120,10 +120,10 @@ async def process_page(
 
     if result.error or result.status_code != 200:
         if result.status_code == 404:
-            refreshed = await refresh_toc_page(page, settings)
+            refreshed = await ctx.refresh(page) if ctx.refresh else None
             if refreshed and refreshed.cdn_source != page.cdn_source:
                 page = refreshed
-                url = f"{sf_page_base}/{page.cdn_source}"
+                url = f"{ctx.page_base_url}/{page.cdn_source}"
                 result = await client.get(url)
         if result.error or result.status_code != 200:
             stats.pages_failed += 1
@@ -132,9 +132,8 @@ async def process_page(
             if snap:
                 doc = PageDocument.model_validate(snap)
                 doc.page_id = pid
-                md = render_page_markdown_for_store(store, key, doc)
-                rel = vault_relative_path(doc).as_posix()
-                write_note(staging_root, doc, md)
+                md = _render(store, key, doc, ctx)
+                rel = batch.put(vault_relative_path(doc, ctx.folder).as_posix(), md)
                 persist_page_version(
                     store,
                     page_id=pid,
@@ -152,7 +151,7 @@ async def process_page(
 
     digest = content_hash_bytes(result.body)
     write_raw_snapshot(settings.raw_html_dir(), digest, result.body)
-    doc = parse_html_page(page, result.body)
+    doc = ctx.parse(page, result.body)[0]
     doc.page_id = pid
     previous = previous_document_snapshot(store, page_id=pid, page_key=key)
     change_set = diff_documents(page_key=key, previous=previous, current=doc)
@@ -183,9 +182,8 @@ async def process_page(
         page_id=pid,
     )
 
-    md = render_page_markdown_for_store(store, key, doc)
-    rel = vault_relative_path(doc).as_posix()
-    write_note(staging_root, doc, md)
+    md = _render(store, key, doc, ctx)
+    rel = batch.put(vault_relative_path(doc, ctx.folder).as_posix(), md)
     persist_page_version(
         store,
         page_id=pid,

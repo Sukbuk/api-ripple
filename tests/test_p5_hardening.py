@@ -11,7 +11,7 @@ from apiripple.ontology.project import GraphBuilder
 from apiripple.parse.models import HttpEndpoint, PageDocument, PageKind, Parameter
 from apiripple.store.db import Store
 from apiripple.sync_lock import release_sync_lock, try_acquire_sync_lock
-from apiripple.vault.emit import MANAGED_VAULT_TOPLEVEL, merge_managed_vault, vault_relative_path
+from apiripple.vault.emit import MANAGED_VAULT_TOPLEVEL, vault_relative_path
 
 
 def test_nested_parameter_parent_not_clobbered() -> None:
@@ -26,21 +26,6 @@ def test_nested_parameter_parent_not_clobbered() -> None:
     has_field = [e for e in builder.edges.values() if e[0] == "HAS_FIELD"]
     assert len(has_field) == 2
     assert len({e[1] for e in has_field}) == 1
-
-
-def test_merge_managed_vault_preserves_obsidian(tmp_path: Path) -> None:
-    vault = tmp_path / "vault"
-    staging = tmp_path / "staging"
-    vault.mkdir()
-    (vault / ".obsidian").mkdir()
-    (vault / "notes.md").write_text("user", encoding="utf-8")
-    staging.mkdir()
-    (staging / "APS" / "api").mkdir(parents=True)
-    (staging / "APS" / "api" / "page.md").write_text("synced", encoding="utf-8")
-    merge_managed_vault(staging, vault)
-    assert (vault / ".obsidian").is_dir()
-    assert (vault / "notes.md").read_text(encoding="utf-8") == "user"
-    assert (vault / "APS" / "api" / "page.md").read_text(encoding="utf-8") == "synced"
 
 
 def test_vault_path_strips_dotdot() -> None:

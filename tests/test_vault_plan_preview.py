@@ -1,25 +1,24 @@
 from __future__ import annotations
 
-from pathlib import Path
+from apiripple.vault.plan_preview import print_publish_plan
+from apiripple.vault.writer import VaultAction, VaultPlan, VaultPlanItem
 
-from apiripple.vault.plan_preview import print_staging_plan
 
-
-def test_print_staging_plan_empty(tmp_path: Path, capsys) -> None:
-    staging = tmp_path / "staging"
-    vault = tmp_path / "vault"
-    print_staging_plan(staging, vault)
+def test_print_publish_plan_empty(capsys) -> None:
+    print_publish_plan("acc_v1", VaultPlan())
     out = capsys.readouterr().out
-    assert "No staging output" in out
+    assert "acc_v1" in out
+    assert "write" in out
 
 
-def test_print_staging_plan_counts(tmp_path: Path, capsys) -> None:
-    staging = tmp_path / "staging"
-    staging.mkdir()
-    (staging / "APS" / "note.md").parent.mkdir(parents=True)
-    (staging / "APS" / "note.md").write_text("# hi", encoding="utf-8")
-    vault = tmp_path / "vault"
-    print_staging_plan(staging, vault, limit=5)
+def test_print_publish_plan_counts_and_lists_changes(capsys) -> None:
+    plan = VaultPlan(
+        items=[
+            VaultPlanItem(VaultAction.WRITE, "APS/Acc/note.md", "acc_v1:note"),
+            VaultPlanItem(VaultAction.SKIP, "APS/Acc/user.md", None, "user-owned"),
+        ]
+    )
+    print_publish_plan("acc_v1", plan, limit=5)
     out = capsys.readouterr().out
-    assert "Markdown files" in out
-    assert "APS/note.md" in out
+    assert "APS/Acc/note.md" in out
+    assert "APS/Acc/user.md" not in out

@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 from apiripple.config import clear_settings_cache, get_settings
 from apiripple.graph import neo4j_store
 from apiripple.path_safety import PATH_MARKER
-from apiripple.pipeline.sync_service import _vault_archive_allowed
+from apiripple.pipeline.missing import decide_missing
+from apiripple.pipeline.source_run import _whole_source
 from apiripple.sources.scope import SourceScope
 from apiripple.store.db import Store
 from apiripple.web.app import app
@@ -93,12 +94,9 @@ def test_restore_trash_requires_dot_trash_prefix(tmp_path: Path, monkeypatch: py
 
 def test_scoped_sync_without_sources_never_archives() -> None:
     scope = SourceScope(mode="pages", page_url_paths=["acc/reference/http/foo"])
-    assert _vault_archive_allowed(
-        discovery_failures=False,
-        pages_failed=0,
-        source_filter=None,
-        sync_scope=scope,
-    ) is False
+    assert _whole_source(scope) is False
+    decision = decide_missing({"a:x": 3}, set(), 9, healthy=True, complete=_whole_source(scope))
+    assert not decision.flag and not decision.confirmed and not decision.clear_all
 
 
 def test_cypher_deny_list_blocks_load_csv() -> None:

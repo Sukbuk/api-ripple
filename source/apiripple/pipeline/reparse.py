@@ -19,6 +19,7 @@ from apiripple.pipeline.preflight import LegacyDocumentsError, require_documents
 from apiripple.pipeline.version import persist_page_version
 from apiripple.store.db import Store, content_hash_bytes, page_key
 from apiripple.sync_lock import (
+    active_source_locks,
     refresh_sync_lock_heartbeat,
     release_sync_lock,
     try_acquire_sync_lock,
@@ -78,6 +79,11 @@ def reparse_all(
     acquired, lock_msg = try_acquire_sync_lock(store, os.getpid())
     if not acquired:
         console.print(f"[red]Cannot reparse: {lock_msg}[/red]")
+        return 2
+    running = active_source_locks(store)
+    if running:
+        release_sync_lock(store, os.getpid())
+        console.print(f"[red]Cannot reparse: sources running: {', '.join(sorted(running))}[/red]")
         return 2
 
     own_run = run_id is None

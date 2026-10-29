@@ -2,75 +2,55 @@ from __future__ import annotations
 
 import asyncio
 import os
-import shutil
-from datetime import date
-from pathlib import Path
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from rich.console import Console
-from rich.progress import Progress
 
-from apiripple.config import Settings, enabled_sources, get_settings, load_sources
+from apiripple.config import Settings, get_settings, load_sources
 from apiripple.fetch.client import FetchClient
-from apiripple.fetch.policy import FetchPolicy
-from apiripple.identity.page_id import assign_page_ids
-from apiripple.pipeline.page import process_page as _process_page
-from apiripple.pipeline.stats import RunStats
-from apiripple.render.markdown import render_digest_markdown, render_moc_markdown, write_digest_json
-from apiripple.sdk.tracker import (
-    SdkTracker,
-    fetch_openapi_file_digests,
-    load_openapi_state,
-    save_openapi_state,
-)
 from apiripple.pipeline.preflight import LegacyDocumentsError, require_documents_for_known_pages
+from apiripple.pipeline.source_run import EMPTY_SDK, RunOptions, SourceRunResult, run_source
+from apiripple.registry.importer import import_aps_sources
+from apiripple.registry.repo import RegistryError, RegistryRepo
+from apiripple.registry.spec import eligible_source_ids
 from apiripple.sources.scope import SourceScope
 from apiripple.store.db import Store
-from apiripple.sync_lock import release_sync_lock, try_acquire_sync_lock
-from apiripple.vault.emit import (
-    _sanitize_segment,
-    ensure_dashboard_templates,
-    write_moc,
-)
-from apiripple.vault.scope import aps_folder_names_for_source_filter
+from apiripple.sync_lock import SourceBusyError, foreign_sync_lock
 
 console = Console()
 
 
-def _vault_archive_allowed(
-    *,
-    discovery_failures: bool,
-    pages_failed: int,
-    source_filter: list[str] | None,
-    sync_scope: SourceScope | None,
-) -> bool:
-    """Archive missing tool notes only on full or whole-source syncs (VAULT-2)."""
-    if discovery_failures or pages_failed != 0:
-        return False
-    if sync_scope is not None:
-        if sync_scope.mode != "whole":
-            return False
-        if sync_scope.include_prefixes or sync_scope.exclude_prefixes or sync_scope.page_url_paths:
-            return False
-    if source_filter is None and sync_scope is None:
-        return True
-    if source_filter is not None and sync_scope is None:
-        return True
-    if source_filter is not None and sync_scope is not None and sync_scope.mode == "whole":
-        return True
-    return False
+def _sdk_summary(settings: Settings) -> dict[str, Any] | None:
+    """APS hook (opt-in): SDK releases, package versions and OpenAPI file digests."""
+    if not settings.aps_sdk_tracking:
+        return None
+    from apiripple.sdk.tracker import (
+        SdkTracker,
+        fetch_openapi_file_digests,
+        load_openapi_state,
+        save_openapi_state,
+    )
 
-
-def _copy_dashboards(src: Path, dest: Path) -> None:
-    if not src.exists():
-        return
-    dest.mkdir(parents=True, exist_ok=True)
-    for item in src.glob("*.md"):
-        shutil.copy2(item, dest / item.name)
+    summary: dict[str, Any] = {**EMPTY_SDK}
+    try:
+        tracker = SdkTracker(github_token=settings.github_token)
+        summary["releases"] = tracker.fetch_recent_releases()
+        summary["package_versions"] = tracker.fetch_package_versions()
+        state_path = settings.resolved_data_dir() / "openapi_digests.json"
+        current = fetch_openapi_file_digests(tracker)
+        summary["openapi_changes"] = tracker.summarize_openapi_changes(
+            load_openapi_state(state_path), current
+        )
+        if current:
+            save_openapi_state(state_path, current)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[yellow]SDK digest skipped: {str(exc)[:200]}[/yellow]")
+    return summary
 
 
 class SyncService:
-    """Orchestrates discover → fetch → parse → version → vault (plan v2 §5)."""
+    """Runs each eligible source as its own run: own lock, own publish, own result."""
 
     async def run(
         self,
@@ -83,12 +63,13 @@ class SyncService:
         job_id: int | None = None,
         reporter: Any | None = None,
         fetch_client: FetchClient | None = None,
+        trigger: str = "manual",
+        plan_only: bool = False,
     ) -> int:
         settings = settings or get_settings()
         from apiripple.path_safety import ensure_path_owned
 
         ensure_path_owned(settings.resolved_data_dir())
-        ensure_path_owned(settings.resolved_staging_dir())
         ensure_path_owned(settings.resolved_vault_dir())
         settings.resolved_data_dir().mkdir(parents=True, exist_ok=True)
 
@@ -99,319 +80,84 @@ class SyncService:
         except LegacyDocumentsError as exc:
             console.print(f"[red]Cannot start sync: {exc}[/red]")
             return 2
-        acquired, lock_msg = try_acquire_sync_lock(store, os.getpid())
-        if not acquired:
-            console.print(f"[red]Cannot start sync: {lock_msg}[/red]")
+        busy = foreign_sync_lock(store, os.getpid())
+        if busy:
+            console.print(f"[red]Cannot start sync: {busy}[/red]")
             return 2
 
-        staging = settings.resolved_staging_dir()
-        if staging.exists():
-            shutil.rmtree(staging)
-        staging.mkdir(parents=True)
-        scope_json = sync_scope.to_json() if sync_scope else None
-        if source_filter and not scope_json:
-            scope_json = {"source_ids": source_filter}
-        run_id = store.start_run(kind="sync", scope_json=scope_json)
-        if job_id is not None:
-            store.update_job(job_id, run_id=run_id)
-        sf = load_sources(settings)
+        # The registry is the source of truth; the first run of a fresh install imports the YAML.
+        import_aps_sources(store, load_sources(settings))
+        repo = RegistryRepo(store)
+        ids = eligible_source_ids(repo, source_filter)
+        if not ids:
+            console.print("[yellow]No eligible sources to run.[/yellow]")
+            return 1
 
-        stats = RunStats()
-        own_client = fetch_client is None
-        client = fetch_client or FetchClient(
-            user_agent=settings.user_agent,
-            max_concurrency=settings.max_concurrency,
-            requests_per_second=settings.requests_per_second,
-            max_retries=settings.max_retries,
-            policy=FetchPolicy.from_settings(settings),
-        )
+        sdk = _sdk_summary(settings)
+        gate = asyncio.Semaphore(settings.max_concurrent_sources)
+        results: list[SourceRunResult] = []
+        skipped: list[tuple[str, str]] = []
 
-        cancelled = False
-        run_finished = False
-        exit_code = 1
-        lock_held = acquired
-
-        try:
-            enabled = enabled_sources(settings)
-            if reporter:
-                reporter.phase(
-                    "discover",
-                    index=0,
-                    count=5,
-                    label="Discovering sources",
-                    total=max(1, len(enabled)),
-                    unit="sources",
-                )
-            from apiripple.adapters.registry import default_adapter
-
-            adapter = default_adapter()
-            pages, discovery_failures = await adapter.discover(
-                client, settings, source_filter=source_filter, sync_scope=sync_scope
-            )
-            stats.discovery_failures = discovery_failures
-            stats.pages_discovered = len(pages)
-            if reporter:
-                reporter.advance(
-                    max(0, len(enabled) - len(discovery_failures)),
-                    message="Discovery complete",
-                )
-                reporter.phase(
-                    "fetch",
-                    index=1,
-                    count=5,
-                    label="Fetching pages",
-                    total=max(1, len(pages)),
-                    unit="pages",
-                )
-            console.print(f"Discovered {len(pages)} pages")
-            page_id_by_cdn = assign_page_ids(pages)
-
-            batch_size = settings.max_concurrency * 4
-            done = 0
-            with Progress() as progress:
-                task = progress.add_task("Syncing pages", total=len(pages))
-                for i in range(0, len(pages), batch_size):
-                    if store.is_run_cancelled(run_id):
-                        cancelled = True
-                        break
-                    chunk = pages[i : i + batch_size]
-                    results = await asyncio.gather(
-                        *[
-                            _process_page(
-                                client,
-                                store,
-                                settings,
-                                p,
-                                sf.page_base_url,
-                                run_id,
-                                stats,
-                                staging,
-                                page_id_by_cdn.get(p.cdn_source),
-                            )
-                            for p in chunk
-                        ]
-                    )
-                    if not all(results):
-                        cancelled = True
-                        break
-                    done += len(chunk)
-                    if reporter:
-                        reporter.advance(len(chunk), message=f"Synced {done}/{len(pages)}")
-                    if progress_callback:
-                        progress_callback(done, len(pages), f"Synced {done}/{len(pages)}")
-                    store.update_run_progress(
-                        run_id,
-                        pages_done=done,
-                        pages_total=len(pages),
-                        message=f"Synced {done}/{len(pages)}",
-                        cancelled=cancelled,
-                    )
-                    progress.advance(task, advance=len(chunk))
-
-            from apiripple.render.slugs import moc_slug
-
-            for api_title, links in stats.moc_links.items():
-                slug = moc_slug(api_title)
-                write_moc(staging, api_title, slug, render_moc_markdown(api_title, slug, links))
-
-            if reporter:
-                reporter.phase("sdk", index=2, count=5, label="SDK & OpenAPI digests", unit="step")
-            sdk_summary: dict[str, Any] = {
-                "releases": [],
-                "package_versions": [],
-                "openapi_changes": [],
-            }
-            try:
-                tracker = SdkTracker(github_token=settings.github_token)
-                sdk_summary["releases"] = tracker.fetch_recent_releases()
-                sdk_summary["package_versions"] = tracker.fetch_package_versions()
-                openapi_state_path = settings.resolved_data_dir() / "openapi_digests.json"
-                prev_openapi = load_openapi_state(openapi_state_path)
-                current_openapi = fetch_openapi_file_digests(tracker)
-                sdk_summary["openapi_changes"] = tracker.summarize_openapi_changes(
-                    prev_openapi, current_openapi
-                )
-                if current_openapi:
-                    save_openapi_state(openapi_state_path, current_openapi)
-            except Exception as exc:  # noqa: BLE001
-                msg = str(exc)[:200]
-                stats.errors.append(f"sdk_digest: {msg}")
-                console.print(f"[yellow]SDK digest skipped: {msg}[/yellow]")
+        async def one(index: int, source_id: str) -> None:
+            async with gate:
                 if reporter:
-                    reporter.log("warning", f"SDK digest skipped: {msg}")
-
-            today = date.today()
-            digest_md = render_digest_markdown(today, run_id, stats.page_changes, sdk_summary)
-            changes_dir = staging / "_Changes"
-            changes_dir.mkdir(parents=True, exist_ok=True)
-            digest_name = f"{today.isoformat()} Run {run_id} Digest.md"
-            (changes_dir / digest_name).write_text(digest_md, encoding="utf-8")
-            write_digest_json(
-                settings.resolved_data_dir() / "reports" / f"run-{run_id}.json",
-                {
-                    "run_id": run_id,
-                    "date": today.isoformat(),
-                    "stats": {
-                        "pages_total": stats.pages_total,
-                        "pages_ok": stats.pages_ok,
-                        "pages_not_modified": stats.pages_not_modified,
-                        "pages_failed": stats.pages_failed,
-                    },
-                    "changes": [
-                        {
-                            "page_key": c.page_key,
-                            "display_name": c.display_name,
-                            "portal_url": c.portal_url,
-                            "is_new": c.is_new,
-                            "items": [
-                                {
-                                    "category": i.category,
-                                    "message": i.message,
-                                    "severity": i.severity,
-                                }
-                                for i in c.items
-                            ],
-                        }
-                        for c in stats.page_changes
-                    ],
-                    "sdk": sdk_summary,
-                },
-            )
-
-            ensure_dashboard_templates(staging)
-            _copy_dashboards(
-                settings.repo_root / "vault-templates" / "_Dashboards",
-                staging / "_Dashboards",
-            )
-            _copy_dashboards(settings.repo_root / "vault-templates" / "_Meta", staging / "_Meta")
-
-            if reporter:
-                reporter.advance(1, message="SDK digest complete")
-                reporter.phase("swap", index=3, count=5, label="Vault swap", unit="step")
-
-            if discovery_failures and stats.pages_discovered == 0:
-                status = "failed"
-            elif discovery_failures:
-                status = "partial"
-            elif cancelled:
-                status = "cancelled"
-            elif stats.pages_failed == 0:
-                status = "success"
-            else:
-                status = "partial"
-
-            may_swap = (
-                not skip_vault_swap
-                and not cancelled
-                and stats.pages_discovered > 0
-                and (stats.pages_ok + stats.pages_not_modified) > 0
-            )
-            if may_swap:
-                aps_subdirs: set[str] | None = None
-                if source_filter:
-                    from_sync = {_sanitize_segment(t) for t in stats.moc_links}
-                    aps_subdirs = from_sync or aps_folder_names_for_source_filter(
-                        settings, source_filter
-                    )
-                scope_ids: set[str] | None = None
-                if source_filter:
-                    scope_ids = {s.id for s in enabled if s.id in source_filter}
-                discovery_complete = _vault_archive_allowed(
-                    discovery_failures=discovery_failures,
-                    pages_failed=stats.pages_failed,
-                    source_filter=source_filter,
+                    reporter.check_cancel()
+                opts = RunOptions(
+                    trigger=trigger,
                     sync_scope=sync_scope,
+                    publish=not skip_vault_swap,
+                    plan_only=plan_only,
+                    job_id=job_id,
+                    reporter=reporter,
+                    progress_callback=progress_callback,
+                    fetch_client=fetch_client,
+                    sdk_summary=sdk,
+                    position=(index, len(ids)),
                 )
-                from apiripple.sinks.registry import default_sink
+                try:
+                    results.append(await run_source(store, settings, source_id, opts))
+                except SourceBusyError as exc:
+                    skipped.append((source_id, f"SOURCE_BUSY (run {exc.active_run_id})"))
+                    console.print(f"[yellow]{source_id}: already running, skipped[/yellow]")
+                except RegistryError as exc:
+                    skipped.append((source_id, str(exc)))
+                    console.print(f"[yellow]{source_id}: skipped: {exc}[/yellow]")
+                except Exception as exc:  # noqa: BLE001 - one source must not stop the others
+                    if type(exc).__name__ == "JobCancelled":
+                        raise
+                    results.append(
+                        SourceRunResult(source_id, None, "failed", 1, reason=str(exc)[:200])
+                    )
+                    console.print(f"[red]{source_id}: run failed: {exc}[/red]")
 
-                sink = default_sink()
-                sink.apply_staging(
-                    staging,
-                    settings.resolved_vault_dir(),
-                    store,
-                    success_ratio=stats.success_ratio,
-                    threshold=settings.success_threshold,
-                    aps_subdirs=aps_subdirs,
-                    run_id=run_id,
-                    seen_page_ids=set(stats.synced_page_ids),
-                    discovery_complete=discovery_complete,
-                    scope_source_ids=scope_ids,
-                )
-                if reporter:
-                    reporter.advance(1, message="Vault updated")
-            elif not skip_vault_swap and staging.exists() and cancelled:
-                shutil.rmtree(staging, ignore_errors=True)
-            elif reporter and not may_swap:
-                reporter.log("info", "Vault swap skipped")
+        await asyncio.gather(*[one(i, sid) for i, sid in enumerate(ids)])
 
-            store.finish_run(
-                run_id,
-                status=status,
-                pages_total=stats.pages_discovered,
-                pages_ok=stats.pages_ok,
-                pages_not_modified=stats.pages_not_modified,
-                pages_failed=stats.pages_failed,
-                summary={
-                    "errors": stats.errors[:50],
-                    "change_count": len(stats.page_changes),
-                    "discovery_failures": discovery_failures,
-                    "cancelled": cancelled,
-                },
-            )
-            run_finished = True
-            console.print(
-                f"Done run #{run_id}: ok={stats.pages_ok} 304={stats.pages_not_modified} "
-                f"failed={stats.pages_failed} ratio={stats.success_ratio:.1%}"
-            )
-            if settings.graph_rebuild_after_run and not cancelled and not discovery_failures:
-                from apiripple.ontology.project import rebuild_graph
+        if not results:
+            return 2 if skipped else 1
+        if any(r.published for r in results):
+            self._derived_outputs(store, settings, reporter)
+        console.print(
+            f"Done: {len(results)} source(s) run, {sum(r.published for r in results)} published, "
+            f"{len(skipped)} skipped"
+        )
+        return 0 if all(r.exit_code == 0 for r in results) else 1
 
-                if reporter:
-                    reporter.phase("graph", index=4, count=5, label="Graph rebuild", unit="step")
-                rebuild_graph(settings, reporter=reporter, push_neo4j=False)
-                if reporter:
-                    reporter.advance(1, message="Graph rebuilt")
-            exit_code = (
-                0
-                if not discovery_failures and stats.success_ratio >= settings.success_threshold
-                else 1
+    @staticmethod
+    def _derived_outputs(store: Store, settings: Settings, reporter: Any | None) -> None:
+        """Graph rebuild after publish. A failure is recorded and retried; notes stay as written."""
+        if not settings.graph_rebuild_after_run:
+            return
+        try:
+            from apiripple.ontology.project import rebuild_graph
+
+            if reporter:
+                reporter.phase("graph", index=0, count=1, label="Graph rebuild", unit="step")
+            rebuild_graph(settings, reporter=reporter, push_neo4j=False)
+            store.delete_app_state("derived_pending")
+        except Exception as exc:  # noqa: BLE001
+            from apiripple.store.db import utc_now_iso
+
+            store.set_app_state(
+                "derived_pending", {"graph": str(exc)[:200], "at": utc_now_iso()}
             )
-            return exit_code
-        except Exception as exc:
-            if not run_finished:
-                store.finish_run(
-                    run_id,
-                    status="failed",
-                    pages_total=stats.pages_discovered,
-                    pages_ok=stats.pages_ok,
-                    pages_not_modified=stats.pages_not_modified,
-                    pages_failed=stats.pages_failed,
-                    summary={
-                        "errors": stats.errors[:50] + [str(exc)[:200]],
-                        "change_count": len(stats.page_changes),
-                        "discovery_failures": stats.discovery_failures,
-                        "cancelled": cancelled,
-                    },
-                )
-                run_finished = True
-            raise
-        finally:
-            if not run_finished:
-                store.finish_run(
-                    run_id,
-                    status="interrupted",
-                    pages_total=stats.pages_discovered,
-                    pages_ok=stats.pages_ok,
-                    pages_not_modified=stats.pages_not_modified,
-                    pages_failed=stats.pages_failed,
-                    summary={
-                        "errors": stats.errors[:50],
-                        "change_count": len(stats.page_changes),
-                        "discovery_failures": stats.discovery_failures,
-                        "cancelled": cancelled,
-                    },
-                )
-            if own_client:
-                await client.aclose()
-            if lock_held:
-                release_sync_lock(store, os.getpid())
+            console.print(f"[yellow]Graph rebuild failed, will retry: {exc}[/yellow]")

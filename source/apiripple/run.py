@@ -27,6 +27,8 @@ async def run_sync(
     job_id: int | None = None,
     reporter: Any | None = None,
     fetch_client: FetchClient | None = None,
+    trigger: str = "manual",
+    plan_only: bool = False,
 ) -> int:
     scope_obj: SourceScope | None = None
     if isinstance(sync_scope, dict):
@@ -42,6 +44,8 @@ async def run_sync(
         job_id=job_id,
         reporter=reporter,
         fetch_client=fetch_client,
+        trigger=trigger,
+        plan_only=plan_only,
     )
 
 

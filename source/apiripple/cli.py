@@ -147,11 +147,11 @@ def probe_toc_cmd() -> None:
 @app.command("run")
 def run_cmd(
     source: Optional[list[str]] = typer.Option(None, "--source", "-s"),
-    skip_vault_swap: bool = typer.Option(False, help="Render to staging without swapping vault"),
+    skip_vault_swap: bool = typer.Option(False, help="Fetch and version pages without writing notes"),
     plan: bool = typer.Option(
         False,
         "--plan",
-        help="Sync to staging only and print a vault write preview (no swap)",
+        help="Fetch, then print what each source would write; no notes are written",
     ),
     remote: bool = typer.Option(
         False,
@@ -167,13 +167,9 @@ def run_cmd(
         console.print(result)
         raise typer.Exit(0)
 
-    settings = get_settings()
-    dry_run = plan or skip_vault_swap
-    code = asyncio.run(run_sync(source_filter=source, skip_vault_swap=dry_run))
-    if plan and code == 0:
-        from apiripple.vault.plan_preview import print_staging_plan
-
-        print_staging_plan(settings.resolved_staging_dir(), settings.resolved_vault_dir())
+    code = asyncio.run(
+        run_sync(source_filter=source, skip_vault_swap=skip_vault_swap, plan_only=plan)
+    )
     raise typer.Exit(code)
 
 
