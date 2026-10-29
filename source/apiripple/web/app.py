@@ -14,6 +14,7 @@ from apiripple.plugins.graph import register_graph_plugin
 from apiripple.registry.repo import RegistryError
 from apiripple.registry.urls import HostNotAllowedError, UnsafeUrlError
 from apiripple.store.db import Store
+from apiripple.sync_lock import SourceBusyError
 from apiripple.web.api_v1 import ApiV1MirrorMiddleware, attach_openapi_v1_aliases
 from apiripple.web.jobs import start_job_worker, stop_job_worker
 from apiripple.web.retention import run_retention
@@ -136,15 +137,29 @@ async def validation_problem_handler(_request: Request, exc: RequestValidationEr
     return _problem_response(422, title="Validation error", detail=str(exc.errors()))
 
 
-def _registry_problem(status: int, code: str, detail: str) -> JSONResponse:
+def _registry_problem(status: int, code: str, detail: str, **extra: object) -> JSONResponse:
     """RFC 9457 body with a stable machine-readable ``code`` member."""
-    body = {"type": "about:blank", "title": code, "status": status, "detail": detail, "code": code}
+    body = {
+        "type": "about:blank",
+        "title": code,
+        "status": status,
+        "detail": detail,
+        "code": code,
+        **extra,
+    }
     return JSONResponse(status_code=status, content=body, media_type="application/problem+json")
 
 
 @app.exception_handler(RegistryError)
 async def registry_problem_handler(_request: Request, exc: RegistryError) -> JSONResponse:
     return _registry_problem(exc.status, exc.code, str(exc))
+
+
+@app.exception_handler(SourceBusyError)
+async def source_busy_handler(_request: Request, exc: SourceBusyError) -> JSONResponse:
+    return _registry_problem(
+        exc.status, exc.code, str(exc), source_id=exc.source_id, active_run_id=exc.active_run_id
+    )
 
 
 @app.exception_handler(UnsafeUrlError)

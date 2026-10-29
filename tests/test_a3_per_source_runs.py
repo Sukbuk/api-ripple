@@ -584,3 +584,42 @@ async def test_aps_adapter_resolves_targets_and_never_bypasses_the_run_client(en
         assert not broken.healthy and broken.artifacts == []
     finally:
         await client.aclose()
+
+
+# -- cross-process liveness (the lock and lease checks depend on it) -------------------------------
+
+
+def test_pid_alive_sees_processes_that_are_not_our_children() -> None:
+    """On Windows ``os.kill(pid, 0)`` raises for a non-child, which made every other process look
+    dead and let two syncs (or two schedulers) run at once."""
+    import subprocess
+    import sys
+    import time
+
+    from apiripple.sync_lock import _pid_alive
+
+    assert _pid_alive(os.getpid())
+    assert not _pid_alive(0) and not _pid_alive(999_999_999)
+    spawn = (
+        "import subprocess, sys;"
+        "d = subprocess.DEVNULL;"
+        "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'],"
+        " stdin=d, stdout=d, stderr=d);"
+        "print(p.pid)"
+    )
+    grandchild = int(
+        subprocess.run([sys.executable, "-c", spawn], capture_output=True, text=True, check=True)
+        .stdout.strip()
+    )
+    try:
+        assert _pid_alive(grandchild)
+    finally:
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/F", "/PID", str(grandchild)], capture_output=True)
+        else:
+            os.kill(grandchild, 9)
+    for _ in range(40):
+        if not _pid_alive(grandchild):
+            break
+        time.sleep(0.05)
+    assert not _pid_alive(grandchild)

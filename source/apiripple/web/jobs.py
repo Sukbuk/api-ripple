@@ -121,6 +121,7 @@ def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
                     progress_callback=_progress,
                     job_id=job_id,
                     reporter=reporter,
+                    trigger=str(params.get("trigger") or "manual"),
                 )
             )
             result = {"exit_code": exit_code}
@@ -259,7 +260,16 @@ async def enqueue_job(kind: str, params: dict[str, Any] | None = None) -> dict[s
     if kind not in kinds:
         raise ValueError(f"Invalid job kind: {kind}")
     store = _store()
-    job_id = store.create_job(kind, params or {})
+    params = params or {}
+    if kind == "sync":
+        wanted = params.get("sources") or []
+        if len(wanted) == 1:
+            active = store.active_sync_job_for(str(wanted[0]))
+            if active:
+                from apiripple.sync_lock import SourceBusyError
+
+                raise SourceBusyError(str(wanted[0]), active.get("run_id"))
+    job_id = store.create_job(kind, params)
     ensure_worker_started()
     await event_bus.publish(JobEvent("job_queued", job_id, {"kind": kind}))
     job = store.get_job(job_id)

@@ -169,9 +169,9 @@ apiripple graph rebuild   # SQLite knowledge graph
 apiripple serve           # API + dashboard on :8765
 ```
 
-## Docker (cron + dashboard in containers)
+## Docker
 
-From the repo root (set `APIRIPPLE_NEO4J_PASSWORD` in `.env` for Neo4j):
+From the repo root, put `APIRIPPLE_API_TOKEN` (and `APIRIPPLE_NEO4J_PASSWORD` for Neo4j) in `docker/.env`:
 
 ```bash
 docker compose -f docker/docker-compose.yml up -d --build
@@ -183,11 +183,14 @@ Corporate SSL / offline PyPI: see [docker/certs/README.md](docker/certs/README.m
 
 | Service | Role |
 |---------|------|
-| `apiripple` | Weekly cron (`supercronic`) → `apiripple run` |
-| `dashboard` | Control plane at http://127.0.0.1:8765 |
+| `apiripple` | API, dashboard at http://127.0.0.1:8765 and **the only scheduler** (no cron sidecar) |
 | `neo4j` | Graph mirror for NVL + Cypher (Enterprise licence) |
 
 Volumes: `tas-data` (SQLite, raw HTML), `tas-vault` (Obsidian vault).
+
+A fresh volume starts with the old weekly schedule (Sundays 03:00 UTC) as the global schedule. Change it in the app, or give a domain or a single source its own schedule. `APIRIPPLE_SCHEDULE_CRON` only seeds a database that has no schedule yet.
+
+On a desktop, `apiripple schedule install` keeps `apiripple serve --headless` running at login or boot; `apiripple schedule uninstall --legacy` removes the units the old installer wrote.
 
 ## Visual Studio
 

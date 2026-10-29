@@ -116,25 +116,6 @@ def test_schedule_persisted(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("TAS_DATA_DIR", str(data))
     clear_settings_cache()
 
-    class _FakeJob:
-        next_run_time = None
-
-    class _FakeSched:
-        running = True
-
-        def get_job(self, _id: str) -> None:
-            return None
-
-        def remove_all_jobs(self) -> None:
-            return None
-
-        def add_job(self, *_a, **_k) -> _FakeJob:
-            return _FakeJob()
-
-    fake = _FakeSched()
-    monkeypatch.setattr("apiripple.web.scheduler.init_scheduler", lambda: fake)
-    monkeypatch.setattr("apiripple.web.app.init_scheduler", lambda: fake)
-
     with TestClient(app) as client:
         r = client.put(
             "/api/schedule",

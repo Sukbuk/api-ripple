@@ -549,3 +549,42 @@ Scope: connector core and per-source runs (roadmap A3). Built in five commits so
 **Exit proofs (each is a test):** APS golden byte-identical; injected publish failure in A leaves B hash-identical; below-threshold run leaves the subtree byte-identical; failed discovery then missing page reports no removal; restart gives identical schedules with no duplicate jobs; one scheduler in `docker compose`.
 
 **Deliberately not in A3:** making `Document` the *stored* model (APS diff and render stay on `PageDocument`; `Document` is produced from it at the contract boundary). That rewrite has no behaviour to prove until `openapi` lands in A5, and doing it now puts the byte-identical exit at risk.
+
+### A3 progress (2026-10-29)
+
+State: **implemented locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Not pushed. `ec2d601` holds A3.1 to A3.3 and A3.5; the scheduler (A3.4) is in the commit after it.
+
+- [ ] A3.1 Per-source runs: every run row has `source_id`, `trigger`, `adapter_version` and a redacted `config_json` written before the first fetch; `source:<id>` lock, `SOURCE_BUSY` (409, with `active_run_id`) from the API and a skip from `run`. *Local:* `tests/test_a3_per_source_runs.py`.
+- [ ] A3.2 Per-source publish: notes render into an in-memory `NoteBatch`; the sink plans and applies only inside `<domain folder>/<source subfolder>/`, rejects a stray path, backs up what it touches and rolls the source back when apply fails. `.tas-sync-staging`, `atomic_swap_staging`, `merge_managed_vault`, `apply_staging_to_vault` and `vault/scope.py` are deleted; `Sink` has no APS terms.
+- [ ] A3.3 Missing documents: flagged on the first healthy complete discovery, archived on the second; a failed or partial discovery clears every flag.
+- [ ] A3.4 One scheduler: per-source, domain and global schedules with inheritance (`source ?? domain ?? global`, `{"mode":"disabled"}` is a value); in-memory APScheduler rebuilt from SQLite; `source:<id>` jobs; a lease in `app_state` so a second `serve` does not schedule; catch-up per source; `POST /api/registry/schedules/preview`, `GET /api/registry/schedules`, `POST /api/registry/{sources,domains}/{id}/sync` (queued and skipped lists). supercronic and `docker/crontab` removed; one `apiripple` compose service; `apiripple schedule install|uninstall [--legacy]` keeps `serve --headless` alive.
+- [ ] A3.5 Contract: `aps_toc` implements `version`, `target_roles`, `capabilities`, `config_schema`, `validate`, `fetch_policy`, `resolve`, `discover`, `refresh`, `parse`, `stable_key`, `render_bases`. Per-source `FetchPolicy.for_hosts(allowed_hosts)`. The page-404 refresh uses the run's own client (it built its own unguarded one before). SDK tracking is `aps_sdk_tracking` (off by default).
+
+**Exit criteria, each with a test:**
+
+| Exit | Proof |
+|------|-------|
+| APS golden output byte-identical | `test_golden_corpus.py` and `test_golden_sync_e2e.py` pass unchanged through the new pipeline. On a copy of the real database every page whose registry path differs from its stored path also differed under the old derivation (0 new differences). |
+| Publish failure in A leaves B hash-identical | `test_publish_failure_in_one_source_leaves_the_other_hash_identical` (second write of A raises; A's tree is restored; B's tree hashes equal) |
+| Below-threshold run leaves the subtree byte-identical | `test_below_threshold_run_leaves_the_subtree_byte_identical` |
+| Failed discovery then missing page: no removal | `test_failed_discovery_between_runs_never_removes_and_restarts_confirmation` |
+| Restart: identical schedules, no duplicate jobs | `test_restart_gives_the_same_schedules_and_no_duplicate_jobs` (three restarts) |
+| One scheduler | Real check: three `serve` processes on one data folder, one `owner: true`, the others log "Another scheduler owns this database". Compose and Dockerfile have no supercronic and one `serve` service (`test_container_has_one_scheduler_and_no_cron`). `docker compose up` itself was not run here. |
+
+**Found while doing A3:**
+
+- **`_pid_alive` was wrong on Windows** (see lessons.md): every other process looked dead, so the old global lock never excluded a second process either. Fixed with `OpenProcess` and `GetExitCodeProcess`; regression test uses a grandchild process.
+- **A removed function was still called** (`refresh_toc_page` on the 404 path). Ruff `F821` caught it, no test did. Added `test_a_page_that_moved_is_found_again_through_the_run_client`.
+- **MOC pages have been stale since the manifest writer replaced the folder swap.** The writer skips every file starting with `_`, so the per-API MOC (`_<slug>.md`) was rendered and thrown away on every sync. The 26 MOC files in the vault date from 2026-10-07 and still link to old paths. A3 stops rendering them; nothing in the vault changes. Decide in A4 whether to regenerate them as a derived output or drop them.
+- **Digests changed.** One `_Changes/<date> Run <id> Digest.md` is now written per source run, and only when something changed (before: one per sync, always).
+- **First real sync after A3 will move notes.** 1,202 of 7,474 pages have a stored path that differs from what the current document produces (upstream renamed pages and sections since the notes were written). That is existing drift, not caused by A3; the plan emits MOVE items for them as before.
+- **Fresh installs write under the config title.** The importer records the folder existing notes live in, so existing installs are unchanged. A fresh install of the four sources whose TOC title differs from `sources.yaml` (`acc_v1`, `buildingconnected_v2`, `forma_v1`, `oauth_v2`) now uses the config title, not the TOC title. Change `vault_subfolder` before the first run if the TOC title is wanted.
+- **Legacy `/api/sources` writes through to the registry** (title, enabled, scope; create imports; delete archives) so the current UI keeps working until A4 replaces it. Hand-editing `sources.yaml` after the first import no longer changes what runs (D-6).
+- **Docker now needs `APIRIPPLE_API_TOKEN`** in `docker/.env`: the single service listens on 0.0.0.0, which the app refuses without a token. The fresh-volume global schedule is seeded to the old crontab (Sundays 03:00 UTC).
+- **`staging_dir` is still a setting** but nothing reads it. Remove it with the next settings clean-up.
+
+**Not done, by decision:**
+
+- `Document` is not the stored model yet (the plan lists it under A3). `aps_toc.parse` returns `PageDocument`; `document_from_page` gives the neutral view. The rewrite has nothing to prove until `openapi` lands in A5, and doing it now puts the byte-identical exit at risk.
+- `max_concurrent_sources` defaults to 1, not 2. Each source has its own rate limiter, so 2 doubles the request rate to the same CDN. A shared per-host limiter (A5) lifts that.
+- Not exercised: a full real sync against the live APS CDN. The golden corpus and the copy-of-real-data path check stand in for it.

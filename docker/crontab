@@ -1,2 +1,0 @@
-# Weekly Sunday 03:00 UTC
-0 3 * * 0 apiripple run >> /data/cron.log 2>&1

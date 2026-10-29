@@ -28,11 +28,6 @@ ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
     PIP_CERT=/etc/ssl/certs/ca-certificates.crt
 
-ARG SUPERCRONIC_VERSION=v0.2.33
-RUN curl -fsSL -o /usr/local/bin/supercronic \
-    "https://github.com/aptible/supercronic/releases/download/${SUPERCRONIC_VERSION}/supercronic-linux-amd64" \
-    && chmod +x /usr/local/bin/supercronic
-
 COPY pyproject.toml README.md /app/
 COPY config /app/config
 COPY source /app/source
@@ -60,19 +55,16 @@ RUN if [ -f /wheelhouse/.offline-ready ]; then \
 ENV APIRIPPLE_CONFIG_DIR=/app/config \
     APIRIPPLE_DATA_DIR=/data \
     APIRIPPLE_VAULT_DIR=/vault \
-    # legacy-brand: the staging folder name is kept so existing volumes keep working
-    APIRIPPLE_STAGING_DIR=/vault/.tas-sync-staging
+    APIRIPPLE_UI_BIND_HOST=0.0.0.0
 
 RUN useradd --create-home --uid 10001 apiripple \
     && mkdir -p /data /vault \
     && chown -R apiripple:apiripple /app /data /vault
-
-COPY docker/crontab /etc/crontab
-RUN chown apiripple:apiripple /etc/crontab
 
 USER apiripple
 
 HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \
     CMD curl -fsS http://127.0.0.1:8765/healthz || exit 1
 
-CMD ["supercronic", "/etc/crontab"]
+# One process: the API, the UI and the only scheduler.
+CMD ["apiripple", "serve", "--host", "0.0.0.0", "--port", "8765", "--headless"]

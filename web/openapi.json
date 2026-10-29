@@ -1152,6 +1152,158 @@
         }
       }
     },
+    "/api/registry/sources/{source_id}/sync": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Sync Source",
+        "operationId": "sync_source_api_registry_sources__source_id__sync_post",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncQueued"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/domains/{domain_id}/sync": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Sync Domain",
+        "description": "One run per eligible source. Sources that cannot run are listed with the reason.",
+        "operationId": "sync_domain_api_registry_domains__domain_id__sync_post",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncQueued"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/schedules": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "List Schedules",
+        "description": "Each eligible source's effective schedule, where it comes from and its next run.",
+        "operationId": "list_schedules_api_registry_schedules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EffectiveScheduleRecord"
+                  },
+                  "type": "array",
+                  "title": "Response List Schedules Api Registry Schedules Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/schedules/preview": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Preview Schedule",
+        "operationId": "preview_schedule_api_registry_schedules_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchedulePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registry/config/export": {
       "get": {
         "tags": [
@@ -4862,6 +5014,158 @@
         }
       }
     },
+    "/api/v1/registry/sources/{source_id}/sync": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Sync Source",
+        "operationId": "sync_source_api_registry_sources__source_id__sync_post_v1",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncQueued"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/domains/{domain_id}/sync": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Sync Domain",
+        "description": "One run per eligible source. Sources that cannot run are listed with the reason.",
+        "operationId": "sync_domain_api_registry_domains__domain_id__sync_post_v1",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncQueued"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/schedules": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "List Schedules",
+        "description": "Each eligible source's effective schedule, where it comes from and its next run.",
+        "operationId": "list_schedules_api_registry_schedules_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EffectiveScheduleRecord"
+                  },
+                  "type": "array",
+                  "title": "Response List Schedules Api Registry Schedules Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/schedules/preview": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Preview Schedule",
+        "operationId": "preview_schedule_api_registry_schedules_preview_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchedulePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/registry/config/export": {
       "get": {
         "tags": [
@@ -8157,6 +8461,72 @@
         ],
         "title": "DomainRecord"
       },
+      "EffectiveScheduleRecord": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "next_run_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "schedule",
+          "origin",
+          "next_run_time"
+        ],
+        "title": "EffectiveScheduleRecord"
+      },
+      "FireTime": {
+        "properties": {
+          "at_utc": {
+            "type": "string",
+            "title": "At Utc"
+          },
+          "at_local": {
+            "type": "string",
+            "title": "At Local"
+          },
+          "utc_offset": {
+            "type": "string",
+            "title": "Utc Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at_utc",
+          "at_local",
+          "utc_offset"
+        ],
+        "title": "FireTime"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -9113,6 +9483,47 @@
         "type": "object",
         "title": "SchedulePayload"
       },
+      "SchedulePreview": {
+        "properties": {
+          "schedule": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Schedule"
+          },
+          "fire_times": {
+            "items": {
+              "$ref": "#/components/schemas/FireTime"
+            },
+            "type": "array",
+            "title": "Fire Times"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schedule",
+          "fire_times"
+        ],
+        "title": "SchedulePreview"
+      },
+      "SchedulePreviewRequest": {
+        "properties": {
+          "schedule": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Schedule"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "default": 3
+          }
+        },
+        "type": "object",
+        "required": [
+          "schedule"
+        ],
+        "title": "SchedulePreviewRequest"
+      },
       "SourceCreate": {
         "properties": {
           "id": {
@@ -9222,6 +9633,49 @@
           "enabled"
         ],
         "title": "SourceRecord"
+      },
+      "SyncQueued": {
+        "properties": {
+          "queued": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Queued"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SyncSkip"
+            },
+            "type": "array",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queued",
+          "skipped"
+        ],
+        "title": "SyncQueued",
+        "description": "Result of \"Sync all\": one run per eligible source, never a mixed-source result."
+      },
+      "SyncSkip": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "reason"
+        ],
+        "title": "SyncSkip"
       },
       "TargetCreate": {
         "properties": {

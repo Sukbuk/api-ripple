@@ -1294,6 +1294,20 @@ class Store:
             ).fetchone()
             return self._hydrate_job_row(row) if row else None
 
+    def active_sync_job_for(self, source_id: str) -> dict[str, Any] | None:
+        """A queued or running sync job that covers ``source_id`` (named, or a run of everything)."""
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM jobs WHERE kind = 'sync' AND status IN ('queued', 'running') "
+                "ORDER BY id"
+            ).fetchall()
+        for row in rows:
+            job = self._hydrate_job_row(row)
+            named = job["params"].get("sources") or []
+            if not named or source_id in named:
+                return job
+        return None
+
     def queued_job_count(self) -> int:
         with self.connect() as conn:
             row = conn.execute(

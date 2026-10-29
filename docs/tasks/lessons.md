@@ -52,3 +52,9 @@
 - **Rule:** never type a dependency as `any` (`declare module`) or return untyped `dict`s across the API seam — contract drift (`completed` vs `success`) hides there.
 - **Rule:** a "fix" that re-renders from a lossy snapshot is not a fix; check what the snapshot omits.
 - **Rule:** destructive filesystem operations (`rmtree`) must be scoped to what the current run owns and covers.
+
+## 2026-10-29: a liveness check that fails closed on one platform turned every lock off
+- **Pattern:** `sync_lock._pid_alive` used `os.kill(pid, 0)`. On Windows that raises `WinError 87` for any process that is not our child, so every other process looked dead. A second sync, a second scheduler and the new per-source locks would all have "succeeded" across processes, and the unit tests passed because they only used fake pids or a child process.
+- **Rule:** a cross-process guard needs a test against a process that is not a child (spawn a grandchild with its own null streams) and a smoke with two real processes, on the platform the user runs.
+- **Rule:** when a helper maps "error" to "not alive", the error branch is the one to test first.
+- **Rule:** after deleting a function in a refactor, run ruff for `F821` (undefined name) as well as the tests. `refresh_toc_page` was removed but still called on the 404 path, which no test reached.

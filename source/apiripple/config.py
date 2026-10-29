@@ -97,6 +97,10 @@ class Settings(BaseSettings):
     max_concurrent_sources: int = Field(default=1, ge=1, le=8)
     # Opt-in APS hook: GitHub release, npm and OpenAPI-file digests added to the run digest.
     aps_sdk_tracking: bool = False
+    # Seeds the global schedule on a fresh install (5-field cron); empty leaves it disabled.
+    schedule_cron: str = ""
+    # Time zone the global cron is read in. Empty means this machine's zone.
+    schedule_tz: str = ""
     user_agent: str = Field(default_factory=user_agent)
 
     graph_rebuild_after_run: bool = False

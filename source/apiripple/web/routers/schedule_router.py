@@ -5,12 +5,12 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from apiripple.brand import SCHEDULER_JOB_ID
 from apiripple.web.scheduler import (
     ScheduleState,
     apply_schedule,
     get_schedule_state,
     init_scheduler,
+    next_run_time,
     preview_schedule,
 )
 
@@ -27,11 +27,8 @@ class SchedulePayload(BaseModel):
 @router.get("")
 def api_get_schedule() -> dict[str, Any]:
     state = get_schedule_state()
-    next_run = None
-    sched = init_scheduler()
-    job = sched.get_job(SCHEDULER_JOB_ID)
-    if job and job.next_run_time:
-        next_run = job.next_run_time.isoformat()
+    init_scheduler()
+    next_run = next_run_time()
     return {
         "mode": state.mode,
         "interval_minutes": state.interval_minutes,

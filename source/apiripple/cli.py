@@ -125,13 +125,23 @@ def discover(
 
 
 @schedule_app.command("install")
-def schedule_install_cmd(
-    interval_hours: int = typer.Option(168, help="Hours between runs (non-Windows)"),
-) -> None:
-    """Install an OS-level scheduled `apiripple run` (M5)."""
-    from apiripple.schedule_install import install_os_schedule
+def schedule_install_cmd() -> None:
+    """Start `apiripple serve --headless` at login or boot; it owns every schedule."""
+    from apiripple.schedule_install import install_service
 
-    raise typer.Exit(install_os_schedule(interval_hours=interval_hours))
+    raise typer.Exit(install_service())
+
+
+@schedule_app.command("uninstall")
+def schedule_uninstall_cmd(
+    legacy: bool = typer.Option(
+        False, "--legacy", help="Remove the units the old `tas-sync run` installer wrote"
+    ),
+) -> None:
+    """Remove the login or boot unit."""
+    from apiripple.schedule_install import uninstall_service
+
+    raise typer.Exit(uninstall_service(legacy=legacy))
 
 
 @probe_app.command("toc")
@@ -351,8 +361,11 @@ def serve_cmd(
     host: str | None = typer.Option(None, help="Bind host (default: ui_bind_host from settings)"),
     port: int = typer.Option(8765),
     open_browser: bool = typer.Option(False, "--open", help="Open dashboard in the default browser"),
+    headless: bool = typer.Option(
+        False, "--headless", help="Run the scheduler and API with no browser and no UI warnings"
+    ),
 ) -> None:
-    """Start the local dashboard and API."""
+    """Start the local dashboard, API and scheduler."""
     from pathlib import Path
 
     settings = get_settings()
@@ -371,12 +384,12 @@ def serve_cmd(
         )
         raise typer.Exit(1)
     static_index = Path(__file__).resolve().parent / "web" / "static" / "index.html"
-    if not static_index.is_file():
+    if not static_index.is_file() and not headless:
         console.print(
             "[yellow]Web UI bundle missing[/yellow] — run: [bold]cd web && npm install && npm run build[/bold]"
         )
     url = f"http://{bind}:{port}/"
-    if open_browser:
+    if open_browser and not headless:
         webbrowser.open(url)
     uvicorn.run("apiripple.web.app:app", host=bind, port=port, reload=False)
 

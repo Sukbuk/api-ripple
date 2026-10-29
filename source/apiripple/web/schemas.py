@@ -262,3 +262,38 @@ class ImportReportModel(BaseModel):
     skipped_existing: list[str]
     needs_host_consent: list[str]
     errors: list[str]
+
+
+class SyncSkip(BaseModel):
+    source_id: str
+    reason: str
+
+
+class SyncQueued(BaseModel):
+    """Result of "Sync all": one run per eligible source, never a mixed-source result."""
+
+    queued: list[str]
+    skipped: list[SyncSkip]
+
+
+class FireTime(BaseModel):
+    at_utc: str
+    at_local: str
+    utc_offset: str
+
+
+class SchedulePreviewRequest(BaseModel):
+    schedule: dict[str, Any]
+    count: int = 3
+
+
+class SchedulePreview(BaseModel):
+    schedule: dict[str, Any]
+    fire_times: list[FireTime]
+
+
+class EffectiveScheduleRecord(BaseModel):
+    source_id: str
+    schedule: dict[str, Any] | None
+    origin: str
+    next_run_time: str | None

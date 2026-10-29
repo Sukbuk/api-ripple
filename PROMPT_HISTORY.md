@@ -100,3 +100,5 @@ analyze the current state of the project and the plans - pick up where plan v4 l
 continue with plans v4 & prerequisites as needed
 
 continue with implementation
+
+complete up to a3

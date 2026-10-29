@@ -2,10 +2,15 @@ from __future__ import annotations
 
 import os
 import socket
+import sys
 from datetime import UTC, datetime
 from typing import Any
 
 from apiripple.store.db import Store, utc_now_iso
+
+_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+_ERROR_ACCESS_DENIED = 5
+_STILL_ACTIVE = 259
 
 LOCK_KEY = "sync_lock"
 STALE_HOURS = 6
@@ -38,11 +43,34 @@ def _lock_stale(existing: dict[str, Any]) -> bool:
 def _pid_alive(pid: int) -> bool:
     if pid <= 0:
         return False
+    if sys.platform == "win32":
+        return _pid_alive_windows(pid)
     try:
         os.kill(pid, 0)
+    except PermissionError:
+        return True  # it exists; it just belongs to someone else
     except OSError:
         return False
     return True
+
+
+def _pid_alive_windows(pid: int) -> bool:
+    """``os.kill(pid, 0)`` raises WinError 87 for any process that is not our child, so ask
+    Windows directly whether the process has exited."""
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    handle = kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return ctypes.get_last_error() == _ERROR_ACCESS_DENIED  # exists, but not ours to open
+    try:
+        code = ctypes.c_ulong()
+        if kernel32.GetExitCodeProcess(ctypes.c_void_p(handle), ctypes.byref(code)):
+            return code.value == _STILL_ACTIVE
+        return True
+    finally:
+        kernel32.CloseHandle(ctypes.c_void_p(handle))
 
 
 def try_acquire_sync_lock(store: Store, pid: int) -> tuple[bool, str | None]:

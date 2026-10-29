@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
@@ -13,14 +14,21 @@ from apiripple.adapters.registry import TARGET_ROLES, list_adapter_kinds
 from apiripple.config import get_settings
 from apiripple.registry.config_io import export_registry, import_registry
 from apiripple.registry.repo import RegistryError, RegistryRepo
-from apiripple.registry.schedule import validate_schedule
+from apiripple.registry.schedule import preview_fire_times, validate_schedule
+from apiripple.registry.spec import eligible_source_ids, ineligible_reason
 from apiripple.registry.urls import HostNotAllowedError, canonicalize_url, host_allowed, host_of
 from apiripple.store.db import Store
+from apiripple.web.jobs import enqueue_job
 from apiripple.web.schemas import (
     AdapterInfo,
     DomainRecord,
+    EffectiveScheduleRecord,
     ImportReportModel,
     RegistrySourceRecord,
+    SchedulePreview,
+    SchedulePreviewRequest,
+    SyncQueued,
+    SyncSkip,
     TargetRecord,
 )
 
@@ -32,6 +40,19 @@ _FOLDER_BAD = re.compile(r'[<>:"/\\|?*\x00-\x1f]|^\.+$')
 
 def _repo() -> RegistryRepo:
     return RegistryRepo(Store(get_settings().db_path()))
+
+
+def _reschedule(source_id: str | None = None) -> None:
+    """Bring the timers in line with a registry change. Never fails the request."""
+    from apiripple.web import scheduler
+
+    try:
+        if source_id is None:
+            scheduler.rebuild_jobs()
+        else:
+            scheduler.reschedule_source(source_id)
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("Rescheduling failed")
 
 
 def _slug(value: str, what: str) -> str:
@@ -134,17 +155,23 @@ def get_domain(domain_id: str) -> dict[str, Any]:
 
 @router.patch("/domains/{domain_id}", response_model=DomainRecord)
 def patch_domain(domain_id: str, body: DomainPatch) -> dict[str, Any]:
-    return _repo().update_domain(domain_id, body.revision, _changes(body))
+    updated = _repo().update_domain(domain_id, body.revision, _changes(body))
+    _reschedule()
+    return updated
 
 
 @router.post("/domains/{domain_id}/archive", response_model=DomainRecord)
 def archive_domain(domain_id: str) -> dict[str, Any]:
-    return _repo().set_domain_archived(domain_id, True)
+    archived = _repo().set_domain_archived(domain_id, True)
+    _reschedule()
+    return archived
 
 
 @router.post("/domains/{domain_id}/restore", response_model=DomainRecord)
 def restore_domain(domain_id: str) -> dict[str, Any]:
-    return _repo().set_domain_archived(domain_id, False)
+    restored = _repo().set_domain_archived(domain_id, False)
+    _reschedule()
+    return restored
 
 
 @router.get("/domains/{domain_id}/sources", response_model=list[RegistrySourceRecord])
@@ -183,17 +210,23 @@ def get_source(source_id: str) -> dict[str, Any]:
 
 @router.patch("/sources/{source_id}", response_model=RegistrySourceRecord)
 def patch_source(source_id: str, body: RegistrySourcePatch) -> dict[str, Any]:
-    return _repo().update_source(source_id, body.revision, _changes(body))
+    updated = _repo().update_source(source_id, body.revision, _changes(body))
+    _reschedule(source_id)
+    return updated
 
 
 @router.post("/sources/{source_id}/archive", response_model=RegistrySourceRecord)
 def archive_source(source_id: str) -> dict[str, Any]:
-    return _repo().set_source_archived(source_id, True)
+    archived = _repo().set_source_archived(source_id, True)
+    _reschedule(source_id)
+    return archived
 
 
 @router.post("/sources/{source_id}/restore", response_model=RegistrySourceRecord)
 def restore_source(source_id: str) -> dict[str, Any]:
-    return _repo().set_source_archived(source_id, False)
+    restored = _repo().set_source_archived(source_id, False)
+    _reschedule(source_id)
+    return restored
 
 
 @router.get("/sources/{source_id}/targets", response_model=list[TargetRecord])
@@ -222,6 +255,64 @@ def add_target(source_id: str, body: TargetCreate) -> dict[str, Any]:
 @router.delete("/sources/{source_id}/targets/{target_id}", status_code=204)
 def delete_target(source_id: str, target_id: int) -> None:
     _repo().delete_target(source_id, target_id)
+
+
+async def _queue_source(source_id: str) -> SyncSkip | None:
+    """Queue one run; return why it was skipped, or ``None`` when it is queued."""
+    from apiripple.sync_lock import SourceBusyError
+
+    reason = ineligible_reason(_repo(), source_id)
+    if reason:
+        return SyncSkip(source_id=source_id, reason=reason)
+    try:
+        await enqueue_job("sync", {"sources": [source_id], "trigger": "manual"})
+    except SourceBusyError as exc:
+        return SyncSkip(source_id=source_id, reason=f"SOURCE_BUSY (run {exc.active_run_id})")
+    return None
+
+
+@router.post("/sources/{source_id}/sync", response_model=SyncQueued, status_code=202)
+async def sync_source(source_id: str) -> SyncQueued:
+    _repo().require_source(source_id)
+    skipped = await _queue_source(source_id)
+    return SyncQueued(queued=[] if skipped else [source_id], skipped=[skipped] if skipped else [])
+
+
+@router.post("/domains/{domain_id}/sync", response_model=SyncQueued, status_code=202)
+async def sync_domain(domain_id: str) -> SyncQueued:
+    """One run per eligible source. Sources that cannot run are listed with the reason."""
+    repo = _repo()
+    repo.require_domain(domain_id)
+    eligible = set(eligible_source_ids(repo))
+    queued: list[str] = []
+    skipped: list[SyncSkip] = []
+    for src in repo.list_sources(domain_id=domain_id):
+        if src["id"] not in eligible:
+            reason = ineligible_reason(repo, src["id"]) or "ineligible"
+            skipped.append(SyncSkip(source_id=src["id"], reason=reason))
+            continue
+        problem = await _queue_source(src["id"])
+        if problem:
+            skipped.append(problem)
+        else:
+            queued.append(src["id"])
+    return SyncQueued(queued=queued, skipped=skipped)
+
+
+@router.get("/schedules", response_model=list[EffectiveScheduleRecord])
+def list_schedules() -> list[dict[str, Any]]:
+    """Each eligible source's effective schedule, where it comes from and its next run."""
+    from apiripple.web.scheduler import scheduled_jobs
+
+    return scheduled_jobs()
+
+
+@router.post("/schedules/preview", response_model=SchedulePreview)
+def preview_schedule(body: SchedulePreviewRequest) -> dict[str, Any]:
+    schedule = validate_schedule(body.schedule)
+    if schedule is None or schedule["mode"] == "disabled":
+        raise RegistryError("A disabled schedule has no fire times")
+    return {"schedule": schedule, "fire_times": preview_fire_times(schedule, body.count)}
 
 
 @router.get("/config/export", response_class=PlainTextResponse)

@@ -7,12 +7,16 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from apiripple import workspace_migrate
-from apiripple.brand import SCHEDULER_JOB_ID
 from apiripple.config import enabled_sources, get_settings
 from apiripple.features import graph_enabled, neo4j_enabled
 from apiripple.ontology.schema import ONTOLOGY_VERSION
 from apiripple.store.db import Store
-from apiripple.web.scheduler import get_schedule_state, init_scheduler
+from apiripple.web.scheduler import (
+    get_schedule_state,
+    init_scheduler,
+    next_run_time,
+    owns_scheduler,
+)
 
 router = APIRouter(prefix="/api", tags=["system"])
 
@@ -113,7 +117,6 @@ def system_health() -> dict[str, Any]:
     settings = get_settings()
     store = Store(settings.db_path())
     sched = init_scheduler()
-    job = sched.get_job(SCHEDULER_JOB_ID)
     schedule = get_schedule_state()
     active = store.active_job()
     from apiripple.health.sync_health import compute_sync_health
@@ -127,7 +130,8 @@ def system_health() -> dict[str, Any]:
         "scheduler": {
             "running": sched.running,
             "enabled": schedule.enabled,
-            "next_run": job.next_run_time.isoformat() if job and job.next_run_time else None,
+            "next_run": next_run_time(),
+            "owner": owns_scheduler(),
             "last_fired_at": schedule.last_fired_at,
         },
         "neo4j": _neo4j_health_payload(),
