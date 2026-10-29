@@ -253,3 +253,12 @@ class TargetRecord(BaseModel):
 class AdapterInfo(BaseModel):
     kind: str
     target_roles: list[str]
+
+
+class ImportReportModel(BaseModel):
+    domains_created: list[str]
+    sources_created: list[str]
+    targets_created: int
+    skipped_existing: list[str]
+    needs_host_consent: list[str]
+    errors: list[str]

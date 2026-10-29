@@ -503,3 +503,35 @@ State: **implemented locally, not yet proven in CI.** Box stays unticked until a
 - The first version of the guard was wrong on real data. 522 of 8,383 `pages` rows are stale rows from older CDN builds (518 in `acc_v1`) that share a `page_id` with the live page, so they have no registry row of their own. Counting them as missing would have blocked every sync, and `migrate v2` cannot fix them. The guard now treats a row as covered when its key or its `page_id` has a current document. Tested on a copy of the real database: 0 truly missing before migration.
 - `apiripple migrate v2` on that copy added 6,720 `page_versions` (13,129 to 19,849) and 387 registry rows even though most pages already had a current version. It also takes over two minutes and fails on a Windows console that cannot encode `→` (use `PYTHONUTF8=1`). Not changed here; it is the only backfill path, so it needs its own fix before anyone runs it on real data.
 - `ruff check source tests` is already red at the start of this work (156 errors, none from A0.1 files). CI lint cannot be a gate until that is cleaned up.
+
+### A2 progress (2026-10-29)
+
+State: **implemented locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Not pushed; waiting for owner approval to push.
+
+- [ ] Migration `007_registry.sql` (domains, sources, source_targets, source_state, `runs.source_id` and friends, `page_registry.missing_since_run`). The migration runner now scans the folder and records a checksum; an edited applied migration raises `MigrationChecksumError`; legacy rows are backfilled. *Local:* `tests/test_a2_registry.py`.
+- [ ] `registry/` package: `RegistryRepo` (revision checks, immutable id/adapter/vault folder, archive and restore), URL canonicalisation, host rules (private, loopback, link-local, `.local` always denied), schedule validation (interval 15 min minimum, cron plus IANA tz).
+- [ ] Idempotent APS import at startup and in `migrate v4`; existing sources are never overwritten. 26 enabled sources import with 0 collisions.
+- [ ] `/api/registry/*` typed routes (domains, sources, targets, adapters, config export and import), RFC 9457 errors with a stable `code` (409 `CONFLICT`/`STALE_REVISION`, 422 `VALIDATION_ERROR`/`UNSAFE_URL`/`HOST_NOT_ALLOWED`, 404 `NOT_FOUND`). `tests/test_a2_registry_api.py`.
+- [ ] `apiripple config export` and `config import` (dry run by default, create-only, sources start disabled, never grants a host, never prunes). `tests/test_a2_config_and_migrate.py`.
+- [ ] `apiripple migrate v4`: dry run works on a scratch copy; blocks on folder clashes, pages of unknown sources, note paths outside their source folder, or a changed `page_id`/`note_path` fingerprint.
+
+**Rehearsal on a copy of the real database (2026-10-29, 7,474 pages, schema version 6):**
+
+| Check | Before | After apply | Second apply |
+|-------|-------:|------------:|-------------:|
+| domains / sources created | 0 / 0 | 1 / 26 | 0 / 0 |
+| folder collisions | | 0 | |
+| pages for unknown sources | | 0 | |
+| note paths outside source folder | | 0 | |
+| `page_id`/`note_path` fingerprint | `bbec5e8af3419bdf` | `bbec5e8af3419bdf` | |
+
+The real `data/state.db` hash was the same before and after the rehearsal (`50e8b26010ab437d`).
+
+**Found while doing A2:**
+
+- The first rehearsal blocked with 841 pages outside `APS/<title>/`. Notes are written under the TOC's `api_title`, which differs from the `sources.yaml` title for four sources: `acc_v1` (`Forma APIs`, 532 pages), `buildingconnected_v2` (`BuildingConnected & TradeTapp APIs`, 193), `forma_v1` (`Forma Site Design API (Beta)`, 53) and `oauth_v2` (`Authentication (OAuth)`, 63). The importer now records the folder the notes already live in. **Latent bug, not fixed here:** `vault/scope.py` derives the scoped-sync folder from the config title, so a scoped sync of those four sources targets the wrong folder. A3's per-source sink plan removes that derivation.
+- The config import first dropped every remaining target after one unsafe one; each target is now handled on its own (test pins it).
+- `/api/registry` is used instead of the spec's `/sources`, `/domains` because `/api/sources` is still the YAML-backed route the UI uses. A4 does the alias cut-over. Registry and `sources.yaml` are not synced after the first import; the legacy `/api/sources` CRUD still edits YAML only.
+- Import of config uses a JSON body (`{"text": ...}`) because the M0 write guard rejects non-JSON bodies.
+
+**Still open in A2:** per-source `allowed_hosts` are stored and enforced on target creation only; the fetch policy does not read them yet (A3 builds the per-source `FetchPolicy`). `POST /schedules/preview` and domain and source overview payloads move to A3 and A4 with the scheduler and UI.

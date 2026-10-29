@@ -6,10 +6,12 @@ import re
 from typing import Any
 
 from fastapi import APIRouter
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from apiripple.adapters.registry import TARGET_ROLES, list_adapter_kinds
 from apiripple.config import get_settings
+from apiripple.registry.config_io import export_registry, import_registry
 from apiripple.registry.repo import RegistryError, RegistryRepo
 from apiripple.registry.schedule import validate_schedule
 from apiripple.registry.urls import HostNotAllowedError, canonicalize_url, host_allowed, host_of
@@ -17,6 +19,7 @@ from apiripple.store.db import Store
 from apiripple.web.schemas import (
     AdapterInfo,
     DomainRecord,
+    ImportReportModel,
     RegistrySourceRecord,
     TargetRecord,
 )
@@ -80,6 +83,10 @@ class RegistrySourcePatch(BaseModel):
     allowed_hosts: list[str] | None = None
     schedule: dict[str, Any] | None = None
     enabled: bool | None = None
+
+
+class ConfigImport(BaseModel):
+    text: str = Field(max_length=2_000_000)
 
 
 class TargetCreate(BaseModel):
@@ -215,3 +222,14 @@ def add_target(source_id: str, body: TargetCreate) -> dict[str, Any]:
 @router.delete("/sources/{source_id}/targets/{target_id}", status_code=204)
 def delete_target(source_id: str, target_id: int) -> None:
     _repo().delete_target(source_id, target_id)
+
+
+@router.get("/config/export", response_class=PlainTextResponse)
+def config_export() -> str:
+    return export_registry(_repo())
+
+
+@router.post("/config/import", response_model=ImportReportModel)
+def config_import(body: ConfigImport, dry_run: bool = True) -> Any:
+    """Create-only import. Dry run by default; never grants hosts and never prunes."""
+    return import_registry(_repo(), body.text, dry_run=dry_run)

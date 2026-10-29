@@ -98,3 +98,5 @@ Continue with A1 (brand module and shims, workspace migrate, web brand and stora
 analyze the current state of the project and the plans - pick up where plan v4 left off and continue implementation. If there are any gaps, propose a plan and close them. Think critically and ask clarifying questions if needed.
 
 continue with plans v4 & prerequisites as needed
+
+continue with implementation

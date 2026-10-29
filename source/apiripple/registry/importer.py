@@ -1,12 +1,15 @@
 """Bootstrap import of ``config/sources.yaml`` into the registry as domain ``aps`` (A2).
 
-Idempotent: a source that already exists is left exactly as it is, so edits made in the registry
-are never overwritten by a re-import. No ``page_id`` or note path changes, because the
-``vault_subfolder`` is the same sanitized title the note writer already uses.
+The ``vault_subfolder`` is the folder the source's notes already live in (the TOC's ``api_title``
+can differ from the configured ``title``); only a source with no notes yet falls back to the
+sanitized title. Idempotent: a source that already exists is left exactly as it is, so edits
+made in the registry are never overwritten by a re-import. Nothing here changes a ``page_id`` or
+a note path; ``migrate v4`` verifies that.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 
 from apiripple.config import SourcesFile
@@ -18,6 +21,22 @@ from apiripple.vault.emit import _sanitize_segment
 APS_DOMAIN_ID = "aps"
 APS_VAULT_FOLDER = "APS"
 APS_ADAPTER = "aps_toc"
+
+
+def observed_folders(store: Store) -> dict[str, str]:
+    """The most common ``APS/<folder>`` in each source's ``page_registry`` note paths."""
+    prefix = f"{APS_VAULT_FOLDER}/"
+    counts: dict[str, Counter[str]] = {}
+    with store.connect() as conn:
+        rows = conn.execute(
+            "SELECT source_id, note_path FROM page_registry WHERE substr(note_path, 1, ?) = ?",
+            (len(prefix), prefix),
+        )
+        for source_id, note_path in rows:
+            parts = note_path.split("/")
+            if len(parts) > 2:
+                counts.setdefault(source_id, Counter())[parts[1]] += 1
+    return {sid: c.most_common(1)[0][0] for sid, c in counts.items()}
 
 
 @dataclass
@@ -56,6 +75,7 @@ def import_aps_sources(
         "page_base_url": sources.page_base_url,
         "portal_base_url": sources.portal_base_url,
     }
+    folders = observed_folders(store)
     for src in sources.sources:
         if repo.get_source(src.id):
             result.existing.append(src.id)
@@ -69,7 +89,7 @@ def import_aps_sources(
                 APS_DOMAIN_ID,
                 src.title,
                 APS_ADAPTER,
-                _sanitize_segment(src.title),
+                folders.get(src.id) or _sanitize_segment(src.title),
                 adapter_config=config,
                 allowed_hosts=hosts,
                 scope=src.scope,

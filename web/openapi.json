@@ -1152,6 +1152,81 @@
         }
       }
     },
+    "/api/registry/config/export": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Config Export",
+        "operationId": "config_export_api_registry_config_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/config/import": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Config Import",
+        "description": "Create-only import. Dry run by default; never grants hosts and never prunes.",
+        "operationId": "config_import_api_registry_config_import_post",
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Dry Run"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigImport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReportModel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/schedule": {
       "get": {
         "tags": [
@@ -4787,6 +4862,81 @@
         }
       }
     },
+    "/api/v1/registry/config/export": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Config Export",
+        "operationId": "config_export_api_registry_config_export_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/config/import": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Config Import",
+        "description": "Create-only import. Dry run by default; never grants hosts and never prunes.",
+        "operationId": "config_import_api_registry_config_import_post_v1",
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Dry Run"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigImport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReportModel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/schedule": {
       "get": {
         "tags": [
@@ -7557,6 +7707,20 @@
         ],
         "title": "ChangesSummary"
       },
+      "ConfigImport": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000000,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ConfigImport"
+      },
       "ConfigUpdatePayload": {
         "properties": {
           "max_concurrency": {
@@ -8005,6 +8169,59 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImportReportModel": {
+        "properties": {
+          "domains_created": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Domains Created"
+          },
+          "sources_created": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources Created"
+          },
+          "targets_created": {
+            "type": "integer",
+            "title": "Targets Created"
+          },
+          "skipped_existing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Existing"
+          },
+          "needs_host_consent": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Needs Host Consent"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domains_created",
+          "sources_created",
+          "targets_created",
+          "skipped_existing",
+          "needs_host_consent",
+          "errors"
+        ],
+        "title": "ImportReportModel"
       },
       "JobCreate": {
         "properties": {

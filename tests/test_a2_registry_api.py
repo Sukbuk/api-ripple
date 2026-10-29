@@ -180,3 +180,18 @@ def test_archive_hides_source(client: TestClient) -> None:
     ids = [s["id"] for s in client.get("/api/registry/sources").json()]
     assert ids == ["a_v1"]
     assert client.post("/api/registry/sources/b_v1/restore").json()["archived_at"] is None
+
+
+def test_config_export_and_dry_run_import(client: TestClient) -> None:
+    text = client.get("/api/registry/config/export").text
+    assert text.startswith("schema_version: 1")
+    other = text.replace("id: aps", "id: copy").replace("vault_folder: APS", "vault_folder: Copy")
+    other = other.replace("id: a_v1", "id: c_a").replace("id: b_v1", "id: c_b")
+    dry = client.post("/api/registry/config/import", json={"text": other})
+    assert dry.status_code == 200 and dry.json()["domains_created"] == ["copy"]
+    assert client.get("/api/registry/domains/copy").status_code == 404
+    bad = client.post("/api/registry/config/import", json={"text": "schema_version: 9"})
+    assert bad.status_code == 422
+    applied = client.post("/api/registry/config/import?dry_run=false", json={"text": other})
+    assert applied.json()["sources_created"] == ["c_a", "c_b"]
+    assert client.get("/api/registry/sources/c_a").json()["enabled"] is False

@@ -229,6 +229,62 @@ def migrate_v3_cmd(
     )
 
 
+@migrate_app.command("v4")
+def migrate_v4_cmd(
+    apply: bool = typer.Option(False, "--apply", help="Apply to the real database (backs up first)"),
+) -> None:
+    """Registry migration: dry run on a copy, verify page ids and note paths are unchanged."""
+    from apiripple.migrate.v4 import run_migration_v4
+
+    raise typer.Exit(run_migration_v4(dry_run=not apply))
+
+
+config_app = typer.Typer(no_args_is_help=True, add_completion=False)
+app.add_typer(config_app, name="config")
+
+
+@config_app.command("export")
+def config_export_cmd(
+    out: Optional[Path] = typer.Option(None, "--out", help="Write to a file instead of stdout"),
+) -> None:
+    """Export domains, sources and targets as YAML (no secrets)."""
+    from apiripple.registry.config_io import export_registry
+    from apiripple.registry.repo import RegistryRepo
+    from apiripple.store.db import Store
+
+    store = Store(get_settings().db_path())
+    store.init_schema()
+    text = export_registry(RegistryRepo(store))
+    if out:
+        out.write_text(text, encoding="utf-8")
+        console.print(f"Wrote {out}")
+    else:
+        typer.echo(text)
+
+
+@config_app.command("import")
+def config_import_cmd(
+    file: Path = typer.Argument(..., exists=True, dir_okay=False),
+    apply: bool = typer.Option(False, "--apply", help="Write; the default is a dry run"),
+) -> None:
+    """Import YAML. Create-only: nothing is changed or pruned, sources start disabled, no host is granted."""
+    from apiripple.registry.config_io import import_registry
+    from apiripple.registry.repo import RegistryError, RegistryRepo
+    from apiripple.store.db import Store
+
+    store = Store(get_settings().db_path())
+    store.init_schema()
+    try:
+        report = import_registry(
+            RegistryRepo(store), file.read_text(encoding="utf-8"), dry_run=not apply
+        )
+    except RegistryError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
+    console.print(f"{'Applied' if apply else 'Dry run'}: {report}")
+    raise typer.Exit(1 if report.errors else 0)
+
+
 @db_app.command("compact")
 def db_compact_cmd() -> None:
     """Drop legacy snapshot rows (when documents exist) and VACUUM the state DB."""
