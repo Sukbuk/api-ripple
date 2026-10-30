@@ -27,17 +27,22 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install package
-        run: pip install -e ".[dev]"
+        # The runner image ships an old setuptools (65.5 on Windows 3.11) with known advisories.
+        run: |
+          python -m pip install --upgrade pip "setuptools>=84.1"
+          pip install -e ".[dev]"
       - name: Ruff
         run: ruff check source tests
       - name: Brand lint
         run: python scripts/brand_lint.py
-      - name: pip-audit
-        run: pip-audit
       - name: Pytest
         run: pytest tests/ -q
       - name: Schemathesis smoke
         run: pytest tests/test_schemathesis_smoke.py -q
+      # After the tests, so an advisory can never hide a test result. The project itself is not on
+      # PyPI; pip-audit lists it as skipped, which is not a failure.
+      - name: pip-audit
+        run: pip-audit --skip-editable
 
   web:
     runs-on: ubuntu-latest
