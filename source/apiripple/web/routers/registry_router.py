@@ -24,6 +24,7 @@ from apiripple.web.schemas import (
     DocumentsPage,
     DomainOverview,
     DomainRecord,
+    DriftReport,
     EffectiveScheduleRecord,
     GlobalOverview,
     ImportReportModel,
@@ -385,6 +386,14 @@ def registry_search(q: str, domain_id: str | None = None, limit: int = 8) -> dic
     from apiripple.registry.overview_more import search_registry
 
     return search_registry(Store(get_settings().db_path()), q, domain_id=domain_id, limit=limit)
+
+
+@router.get("/domains/{domain_id}/drift", response_model=DriftReport)
+def domain_drift(domain_id: str) -> dict[str, Any]:
+    """Docs against spec for one domain: operations on one side only, and parameter mismatches."""
+    from apiripple.registry.drift import build_drift
+
+    return build_drift(Store(get_settings().db_path()), domain_id)
 
 
 @router.get("/overview", response_model=GlobalOverview)

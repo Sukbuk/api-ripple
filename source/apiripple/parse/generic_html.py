@@ -47,7 +47,7 @@ def parse_generic(
         try:
             for node in soup.select(selector):
                 node.decompose()
-        except ValueError:  # an invalid selector must not stop the run
+        except Exception:  # noqa: BLE001 - an invalid selector must not stop the run
             continue
     main = soup.find("main") or soup.find("article") or soup.body or soup
     h1 = main.find("h1")

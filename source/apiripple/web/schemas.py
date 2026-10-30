@@ -480,3 +480,39 @@ class SearchDocument(BaseModel):
 class RegistrySearch(BaseModel):
     sources: list[SearchSource]
     documents: list[SearchDocument]
+
+
+class DriftCounts(BaseModel):
+    spec_operations: int = 0
+    docs_operations: int = 0
+    matched: int = 0
+    spec_only: int = 0
+    docs_only: int = 0
+    mismatched: int = 0
+
+
+class DriftOnlyItem(BaseModel):
+    operation: str
+    source_id: str
+    page: str | None = None
+
+
+class DriftMismatch(BaseModel):
+    operation: str
+    spec_source_id: str
+    docs_source_id: str
+    docs_page: str
+    notes: list[str]
+
+
+class DriftReport(BaseModel):
+    """Facts only: which side is right is not something the report claims to know."""
+
+    applicable: bool
+    reason: str = ""
+    spec_sources: list[str] = []
+    docs_sources: list[str] = []
+    counts: DriftCounts = DriftCounts()
+    spec_only: list[DriftOnlyItem] = []
+    docs_only: list[DriftOnlyItem] = []
+    mismatches: list[DriftMismatch] = []

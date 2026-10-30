@@ -85,8 +85,7 @@ def _validate_source_id(source_id: str) -> None:
 def list_sources() -> list[dict[str, Any]]:
     sf = load_sources()
     return [
-        {"id": s.id, "title": s.title, "enabled": s.enabled, "scope": s.scope}
-        for s in sf.sources
+        {"id": s.id, "title": s.title, "enabled": s.enabled, "scope": s.scope} for s in sf.sources
     ]
 
 
