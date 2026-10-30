@@ -7,6 +7,12 @@ export function LibraryRedirect() {
   return <Navigate to={target} replace />;
 }
 
+/** `/graph` and friends moved under `/explore`; the query string and hash are kept. */
+export function ExploreRedirect({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+
 export function ActivityRedirect() {
   const { search, hash } = useLocation();
   return <Navigate to={`/jobs${search}${hash}`} replace />;

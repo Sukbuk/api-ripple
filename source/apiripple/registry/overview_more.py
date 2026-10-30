@@ -149,3 +149,33 @@ def global_overview(store: Store, schedules: list[dict[str, Any]]) -> dict[str, 
         "activity": activity,
         "first_run": totals["enabled"] == 0 and not activity,
     }
+
+
+def search_registry(
+    store: Store, q: str, *, domain_id: str | None = None, limit: int = 8
+) -> dict[str, Any]:
+    """Command-palette search over sources and documents, optionally inside one domain."""
+    term = q.strip()
+    if not term:
+        return {"sources": [], "documents": []}
+    escaped = term.replace("\\", "\\\\").replace("%", "\%").replace("_", "\_")
+    like = f"%{escaped}%"
+    cap = max(1, min(limit, 25))
+    scope = " AND s.domain_id = ?" if domain_id else ""
+    extra: list[Any] = [domain_id] if domain_id else []
+    with store.connect() as conn:
+        sources = conn.execute(
+            "SELECT s.id, s.domain_id, s.display_name FROM sources s "
+            "WHERE s.archived_at IS NULL AND (s.display_name LIKE ? ESCAPE '\\' "
+            f"OR s.id LIKE ? ESCAPE '\\'){scope} ORDER BY s.display_name LIMIT ?",
+            [like, like, *extra, cap],
+        ).fetchall()
+        documents = conn.execute(
+            "SELECT r.page_id, r.source_id, s.domain_id, pg.display_name FROM page_registry r "
+            "JOIN sources s ON s.id = r.source_id "
+            "LEFT JOIN pages pg ON pg.page_key = r.page_key "
+            "WHERE r.status != 'removed' AND pg.display_name LIKE ? ESCAPE '\\'"
+            f"{scope} ORDER BY pg.display_name LIMIT ?",
+            [like, *extra, cap],
+        ).fetchall()
+    return {"sources": [dict(r) for r in sources], "documents": [dict(r) for r in documents]}

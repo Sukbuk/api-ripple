@@ -610,10 +610,10 @@ A4 is about 12 days. It is built in slices so each can be reviewed alone. Boxes 
 | Slice | Content | State |
 |-------|---------|-------|
 | A4.1 | Overview payloads (`/api/registry/domains/{id}/overview`, `/sources/{id}/overview`, `/sources/{id}/runs`); routes `/domains`, `/d/:domain`, `/d/:domain/s/:source[/:tab]`; Domain page (KPIs, source table with a health word and schedule origin, Sync all); Source page (Overview, Runs, Settings with the schedule editor: inherit, off, every N, cron, time zone, next 3 runs, limits with origin); route-aware shell breadcrumbs | built locally |
-| A4.2 | Add domain and Add source wizard (adapter cards, targets, validate and preview, explicit host consent, created disabled), first-run screen | open |
-| A4.3 | Global Overview (KPI strip, needs attention, activity), Documents tab, Runs page with config snapshot | open |
-| A4.4 | Shell rework: rail groups with badges, context panel (`MasterList`), scoped Ctrl K, legacy route redirects | open |
-| A4.5 | weave 1.2.0 W4 to W8 (separate repo), remove app-side duplicates | open |
+| A4.2 | Add domain and Add source wizard (adapter cards, targets, validate and preview, explicit host consent, created disabled), first-run screen | built locally |
+| A4.3 | Global Overview (KPI strip, needs attention, activity), Documents tab, Runs page with config snapshot | built locally |
+| A4.4 | Shell rework: rail groups with badges, context panel (`MasterList`), scoped Ctrl K, legacy route redirects | built locally, partly (see below) |
+| A4.5 | weave 1.2.0 W4 to W8 (separate repo), remove app-side duplicates | started (security fix and 4 components) |
 
 - [ ] A4.1 Domain and source screens. *Local:* `tests/test_a4_overview_api.py` (4), `scheduleModel.test.ts` (5), `e2e/registry.journey.spec.ts` (7: open a source from a domain, deep links survive refresh on Runs and Settings, schedule set and saved with the keyboard only, axe on `/domains`, `/d/aps`, a source and its settings). 240 pytest, 47 vitest, typecheck and build green.
 
@@ -623,3 +623,27 @@ A4 is about 12 days. It is built in slices so each can be reviewed alone. Boxes 
 - Two shell buttons failed axe `label-content-name-mismatch` (the command palette and the job tray had an `aria-label` that left out their visible text). Fixed.
 - **The existing axe smoke is red on the base commit too:** `/` and `/vault` fail on a clean checkout before any A4 change (and `/settings`, `/ontology` and the graph-explorer specs fail in the full run). The CI gate has not been enforcing "0 serious issues". Needs its own fix before the A4 exit can be claimed; not done here.
 - The hermetic e2e server has no sources, so the journey seeds its own source through the API.
+
+### A4 progress, remaining slices (2026-10-29)
+
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Local evidence: 252 pytest, 53 vitest, typecheck, ruff, brand-lint and bundle budget green; the whole browser suite is **58 passed** with axe clean on every new route and on the existing smoke routes.
+
+- [ ] A4.2 Add domain (name, locked ID, vault folder, description, tags, default schedule, YAML import with dry run); add-source wizard (connector, targets, check, schedule, review) with explicit host consent: a host that is not ticked is never fetched, any edit after the check invalidates it, the source is created disabled and can be enabled in the same step; first-run choices on Overview when nothing is enabled and nothing has run. Server rule: a source can be enabled only when its adapter accepts its config and it has a target. *Local:* `tests/test_a4_wizard_api.py` (8), `wizardModel.test.ts` (6), `e2e/wizard.journey.spec.ts` (8: add a domain, add a source, check, enable, sync against the fixture CDN, read documents and the run snapshot).
+- [ ] A4.3 Overview payloads and screens: registry home (KPIs, needs attention, domain cards, first-run) inside Overview, Documents tab (search, kind filter, paging, links to note and source), Runs list and run detail with the redacted config snapshot, source tabs Overview, Changes, Documents, Graph (when the graph feature is on), Runs, Settings. *Local:* `tests/test_a4_overview_api.py` (8).
+- [ ] A4.4 Shell: Explore group folds (state remembered); Domains entry carries a text badge for sources needing attention; domain panel (domain select, filterable source list with a status word, add domain and source, resizable with the keyboard or pointer, hide and show with `[`); Ctrl K searches sources and documents inside the current domain with an explicit "All domains" toggle (`GET /api/registry/search`); Explore routes moved to `/explore/*` with redirects that keep the query string. *Local:* `e2e/shell.journey.spec.ts` (8).
+- [ ] A4.5 weave 1.2.0-alpha.4 (own repo, branch `feat/apiripple-brand`, commit `b5cb631`): `RichText` read-only no longer renders raw HTML (stored script, `onerror` and `javascript:` links ran before; now an allowlist sanitiser, 5 tests), `SidebarGroup collapsible`, `StatCard`, `KpiStrip`, `Sparkline`. The app uses them: three hand-made KPI blocks and the Explore fold are gone.
+
+**Found while doing A4:**
+
+- **The accessibility gate was red on a clean checkout** (`/`, `/vault`, `/settings`, graph specs). Fixed: separator handles carry `aria-valuenow`, settings inputs are named, the section header is no longer a nested banner, the e2e workspace has the graph feature on, the graph smoke tolerates Neo4j being offline, and the command palette and job tray names include their visible text.
+- **`RichText` was an XSS hole** (see A4.5).
+- **A layout landmark nested in another failed axe:** the domain panel's resize handle sits inside the panel's own landmark, not between two.
+- **The e2e server now answers all outbound fetches from the golden corpus** so journeys can run a real sync with no network; it replaces the client's transport and policy, in the test server only.
+
+**Not done, and why (A4 is not complete):**
+
+- **weave W4 to W8 mostly open.** Done: sanitiser, collapsible group, StatCard, KpiStrip, Sparkline. Open: `HoverCard`, `Tabs closable/dirty`, `Prose`, `CodeBlock`, `SortableList`, `MasterList`, `EntityHeader`, `ActivityFeed`, `RiskBadge`, `OperationBadge`, `FilterBar`, `DiffView`, `GraphLegend`, the charts entry, fonts in `dist`, `TreeView` keyboard navigation, Storybook with axe. That is about 8 of the 10 library days.
+- **App-side duplicates stay** (`DiffView`, filter rows, `Resizable`, the domain panel): weave does not have `DiffView`, `FilterBar` or `MasterList` yet, so there is nothing to switch to. The domain panel caps its list at 200 rows with a "narrow the list" note instead of virtualising.
+- **Routes:** `/inbox` waits for A6. `/library/*` still redirects to `/vault/*` (the vault screens link to `/vault` in many places); `/settings/*` sub-routes and a mobile sheet for the domain panel are not built. The rail is not yet reordered to the spec's Overview, Inbox, Domains, Library, Runs, Explore, Settings.
+- **Add source supports one connector** (`aps_toc`), the only one that exists; `openapi` is A5. Source settings edit the schedule and enabled state, not targets or hosts yet.
+- **Manual hallway test** (5 tasks) not run.

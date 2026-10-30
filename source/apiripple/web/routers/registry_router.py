@@ -27,6 +27,7 @@ from apiripple.web.schemas import (
     EffectiveScheduleRecord,
     GlobalOverview,
     ImportReportModel,
+    RegistrySearch,
     RegistrySourceRecord,
     RunDetail,
     RunRow,
@@ -377,6 +378,13 @@ def source_runs(source_id: str, limit: int = 30) -> list[dict[str, Any]]:
 
     _repo().require_source(source_id)
     return list_runs(Store(get_settings().db_path()), source_id, limit)
+
+
+@router.get("/search", response_model=RegistrySearch)
+def registry_search(q: str, domain_id: str | None = None, limit: int = 8) -> dict[str, Any]:
+    from apiripple.registry.overview_more import search_registry
+
+    return search_registry(Store(get_settings().db_path()), q, domain_id=domain_id, limit=limit)
 
 
 @router.get("/overview", response_model=GlobalOverview)

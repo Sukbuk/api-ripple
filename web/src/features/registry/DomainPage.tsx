@@ -1,5 +1,7 @@
 import {
   Button,
+  KpiStrip,
+  StatCard,
   Stack,
   Table,
   TableBody,
@@ -24,19 +26,6 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { appNotify } from "@/lib/notifyApp";
 
 type SyncResult = { queued: string[]; skipped: { source_id: string; reason: string }[] };
-
-function Kpi({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="rounded-md border border-[var(--border)] p-3">
-      <Typography variant="caption" className="block text-[var(--foreground-muted)]">
-        {label}
-      </Typography>
-      <Typography variant="title" as="p">
-        {value}
-      </Typography>
-    </div>
-  );
-}
 
 export default function DomainPage() {
   const { domainId = "" } = useParams();
@@ -89,13 +78,16 @@ export default function DomainPage() {
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
         {data ? (
           <>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-              <Kpi label="Sources" value={`${k?.enabled} of ${k?.sources} enabled`} />
-              <Kpi label="Healthy" value={`${k?.healthy} of ${k?.enabled}`} />
-              <Kpi label="Documents" value={k?.documents} />
-              <Kpi label="Changes, 7 days" value={k?.changes_7d} />
-              <Kpi label="Next run" value={<When iso={k?.next_run_time} empty="Not scheduled" />} />
-            </div>
+            <KpiStrip aria-label="Domain totals">
+              <StatCard label="Sources" value={`${k?.enabled} of ${k?.sources} enabled`} />
+              <StatCard label="Healthy" value={`${k?.healthy} of ${k?.enabled}`} />
+              <StatCard label="Documents" value={k?.documents} />
+              <StatCard label="Changes, 7 days" value={k?.changes_7d} />
+              <StatCard
+                label="Next run"
+                value={<When iso={k?.next_run_time} empty="Not scheduled" />}
+              />
+            </KpiStrip>
             {data.needs_attention.length > 0 ? (
               <PageBlock title="Needs attention">
                 <Typography variant="body">

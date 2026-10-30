@@ -10,6 +10,7 @@ import NotFoundPage from "@/pages/NotFoundPage";
 import {
   ActivityRedirect,
   ActivityScheduleRedirect,
+  ExploreRedirect,
   LibraryRedirect,
 } from "@/routes/legacyRedirects";
 import {
@@ -72,12 +73,17 @@ export default function App() {
                     <Route path="activity" element={<ActivityRedirect />} />
                     <Route path="activity/schedule" element={<ActivityScheduleRedirect />} />
                     <Route path="vault/*" element={<VaultWorkspacePage />} />
-                    <Route path="links" element={<LinksPage />} />
-                    <Route path="graph" element={<GraphExplorerPage />} />
-                    <Route path="cypher" element={<CypherPage />} />
-                    <Route path="ontology" element={<OntologyPage />} />
+                    <Route path="explore/links" element={<LinksPage />} />
+                    <Route path="explore/graph" element={<GraphExplorerPage />} />
+                    <Route path="explore/cypher" element={<CypherPage />} />
+                    <Route path="explore/ontology" element={<OntologyPage />} />
+                    <Route path="explore/search" element={<SearchPage />} />
+                    <Route path="links" element={<ExploreRedirect to="/explore/links" />} />
+                    <Route path="graph" element={<ExploreRedirect to="/explore/graph" />} />
+                    <Route path="cypher" element={<ExploreRedirect to="/explore/cypher" />} />
+                    <Route path="ontology" element={<ExploreRedirect to="/explore/ontology" />} />
+                    <Route path="search" element={<ExploreRedirect to="/explore/search" />} />
                     <Route path="changes" element={<ChangesPage />} />
-                    <Route path="search" element={<SearchPage />} />
                     <Route path="jobs" element={<JobsPage />} />
                     <Route path="schedule" element={<SchedulePage />} />
                     <Route path="sources" element={<SourcesPage />} />

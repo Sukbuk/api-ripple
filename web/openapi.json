@@ -1419,6 +1419,74 @@
         }
       }
     },
+    "/api/registry/search": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Registry Search",
+        "operationId": "registry_search_api_registry_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "domain_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 8,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrySearch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registry/overview": {
       "get": {
         "tags": [
@@ -5666,6 +5734,74 @@
                     "$ref": "#/components/schemas/RunSummary"
                   },
                   "title": "Response Source Runs Api Registry Sources  Source Id  Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/search": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Registry Search",
+        "operationId": "registry_search_api_registry_search_get_v1",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "domain_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 8,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrySearch"
                 }
               }
             }
@@ -10287,6 +10423,30 @@
         ],
         "title": "RecentChange"
       },
+      "RegistrySearch": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SearchSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/SearchDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sources",
+          "documents"
+        ],
+        "title": "RegistrySearch"
+      },
       "RegistrySourceCreate": {
         "properties": {
           "id": {
@@ -11229,6 +11389,64 @@
           "schedule"
         ],
         "title": "SchedulePreviewRequest"
+      },
+      "SearchDocument": {
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "title": "Page Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "domain_id": {
+            "type": "string",
+            "title": "Domain Id"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_id",
+          "source_id",
+          "domain_id",
+          "display_name"
+        ],
+        "title": "SearchDocument"
+      },
+      "SearchSource": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "domain_id": {
+            "type": "string",
+            "title": "Domain Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain_id",
+          "display_name"
+        ],
+        "title": "SearchSource"
       },
       "SourceCreate": {
         "properties": {

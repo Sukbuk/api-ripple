@@ -123,7 +123,7 @@ export default function SetupChecklist({
             Rebuild the knowledge graph after sync. Neo4j is optional for Cypher — skip if you only need the vault.
           </Typography>
           <Button variant="outline" size="sm" asChild>
-            <Link to="/graph">Open graph explorer</Link>
+            <Link to="/explore/graph">Open graph explorer</Link>
           </Button>
         </Stack>
       ),

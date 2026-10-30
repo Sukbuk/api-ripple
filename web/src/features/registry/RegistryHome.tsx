@@ -1,4 +1,4 @@
-import { Button, Stack, Typography } from "@adsk/weave-shadcn";
+import { Button, KpiStrip, StatCard, Stack, Typography } from "@adsk/weave-shadcn";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
@@ -6,19 +6,6 @@ import type { GlobalOverview } from "@/api/generated/models";
 import { PageBlock } from "@/components/PageFrame";
 import HealthBadge from "@/features/registry/HealthBadge";
 import { When } from "@/features/registry/time";
-
-function Kpi({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-md border border-[var(--border)] p-3">
-      <Typography variant="caption" className="block text-[var(--foreground-muted)]">
-        {label}
-      </Typography>
-      <Typography variant="title" as="p">
-        {children}
-      </Typography>
-    </div>
-  );
-}
 
 /** UX4-10: nothing is enabled and nothing has run. Explain the three ideas, then let the user pick. */
 function FirstRun() {
@@ -55,17 +42,13 @@ export default function RegistryHome() {
   const t = data.totals;
   return (
     <Stack gap="md">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Kpi label="Domains">{t.domains}</Kpi>
-        <Kpi label="Sources healthy">
-          {t.healthy} of {t.enabled}
-        </Kpi>
-        <Kpi label="Documents">{t.documents}</Kpi>
-        <Kpi label="Changes, 7 days">{t.changes_7d}</Kpi>
-        <Kpi label="Next run">
-          <When iso={t.next_run_time} empty="Not scheduled" />
-        </Kpi>
-      </div>
+      <KpiStrip aria-label="Totals">
+        <StatCard label="Domains" value={t.domains} />
+        <StatCard label="Sources healthy" value={`${t.healthy} of ${t.enabled}`} />
+        <StatCard label="Documents" value={t.documents} />
+        <StatCard label="Changes, 7 days" value={t.changes_7d} />
+        <StatCard label="Next run" value={<When iso={t.next_run_time} empty="Not scheduled" />} />
+      </KpiStrip>
       {data.needs_attention.length > 0 ? (
         <PageBlock title="Needs attention">
           <ul className="space-y-1">

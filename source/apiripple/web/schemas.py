@@ -460,3 +460,21 @@ class GlobalOverview(BaseModel):
     needs_attention: list[AttentionItem]
     activity: list[RunRow]
     first_run: bool
+
+
+class SearchSource(BaseModel):
+    id: str
+    domain_id: str
+    display_name: str
+
+
+class SearchDocument(BaseModel):
+    page_id: str
+    source_id: str
+    domain_id: str
+    display_name: str | None
+
+
+class RegistrySearch(BaseModel):
+    sources: list[SearchSource]
+    documents: list[SearchDocument]

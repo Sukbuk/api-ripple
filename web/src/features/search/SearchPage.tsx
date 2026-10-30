@@ -86,7 +86,7 @@ export default function SearchPage() {
                               <Badge variant="outline">{hit.subtitle ?? "entity"}</Badge>
                             </TableCell>
                             <TableCell>
-                              <Link className="text-sm underline" to={`/graph?focus=${encodeURIComponent(hit.id)}`}>
+                              <Link className="text-sm underline" to={`/explore/graph?focus=${encodeURIComponent(hit.id)}`}>
                                 Open in graph
                               </Link>
                             </TableCell>
@@ -116,7 +116,7 @@ export default function SearchPage() {
                               {hit.portal_url ? (
                                 <TextLink href={hit.portal_url} external>Portal</TextLink>
                               ) : (
-                                <Link className="text-sm underline" to={`/graph?focus=${encodeURIComponent(hit.id)}`}>
+                                <Link className="text-sm underline" to={`/explore/graph?focus=${encodeURIComponent(hit.id)}`}>
                                   Graph
                                 </Link>
                               )}

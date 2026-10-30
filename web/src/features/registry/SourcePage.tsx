@@ -1,6 +1,8 @@
 import {
   Badge,
   Button,
+  KpiStrip,
+  StatCard,
   Stack,
   Switch,
   Table,
@@ -51,19 +53,6 @@ const TAB_LABEL: Record<Tab, string> = {
   runs: "Runs",
   settings: "Settings",
 };
-
-function Kpi({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-md border border-[var(--border)] p-3">
-      <Typography variant="caption" className="block text-[var(--foreground-muted)]">
-        {label}
-      </Typography>
-      <Typography variant="title" as="p">
-        {children}
-      </Typography>
-    </div>
-  );
-}
 
 function SettingsTab({ data, onSaved }: { data: SourceOverview; onSaved: () => void }) {
   const src = data.source;
@@ -229,19 +218,16 @@ export default function SourcePage() {
 
             <TabsContent value="overview">
               <Stack gap="md">
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-                  <Kpi label="Status">
-                    <HealthBadge health={s.health} />
-                  </Kpi>
-                  <Kpi label="Last sync">
-                    <When iso={s.last_run_at} empty="Not synced yet" />
-                  </Kpi>
-                  <Kpi label="Next sync">
-                    <When iso={s.next_run_time} empty="Not scheduled" />
-                  </Kpi>
-                  <Kpi label="Documents">{s.documents}</Kpi>
-                  <Kpi label="Changes, 7 days">{s.changes_7d}</Kpi>
-                </div>
+                <KpiStrip aria-label="Source totals">
+                  <StatCard label="Status" value={<HealthBadge health={s.health} />} />
+                  <StatCard label="Last sync" value={<When iso={s.last_run_at} empty="Not synced yet" />} />
+                  <StatCard
+                    label="Next sync"
+                    value={<When iso={s.next_run_time} empty="Not scheduled" />}
+                  />
+                  <StatCard label="Documents" value={s.documents} />
+                  <StatCard label="Changes, 7 days" value={s.changes_7d} />
+                </KpiStrip>
                 <PageBlock title="Recent changes">
                   {data.recent_changes.length === 0 ? (
                     <Typography variant="body" className="text-[var(--foreground-muted)]">
@@ -319,7 +305,7 @@ export default function SourcePage() {
               <PageBlock title="Knowledge graph">
                 <Typography variant="body">
                   The graph is explored across all documents.{" "}
-                  <Link className="underline" to="/graph">
+                  <Link className="underline" to="/explore/graph">
                     Open the graph explorer
                   </Link>
                   .

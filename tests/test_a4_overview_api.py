@@ -111,7 +111,9 @@ def test_source_runs_endpoint_is_newest_first_and_scoped(client: TestClient) -> 
     assert client.get("/api/registry/sources/nope/runs").status_code == 404
 
 
-def _document(store: Store, source_id: str, slug: str, name: str, kind: str, status: str = "active") -> None:
+def _document(
+    store: Store, source_id: str, slug: str, name: str, kind: str, status: str = "active"
+) -> None:
     now = "2026-10-29T00:00:00+00:00"
     with store.connect() as conn:
         conn.execute(
@@ -122,7 +124,15 @@ def _document(store: Store, source_id: str, slug: str, name: str, kind: str, sta
         conn.execute(
             "INSERT INTO page_registry (page_id, page_key, source_id, note_path, kind, status, "
             "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (f"{source_id}:{slug}", f"k-{slug}", source_id, f"APS/Alpha/{name}.md", kind, status, now),
+            (
+                f"{source_id}:{slug}",
+                f"k-{slug}",
+                source_id,
+                f"APS/Alpha/{name}.md",
+                kind,
+                status,
+                now,
+            ),
         )
 
 
@@ -177,3 +187,32 @@ def test_run_detail_has_the_config_snapshot_and_a_404(client: TestClient) -> Non
     assert client.get("/api/registry/runs/9999").status_code == 404
     listed = client.get("/api/registry/runs?source_id=a_v1").json()
     assert [r["id"] for r in listed] == [run_id]
+
+
+def test_palette_search_is_scoped_to_a_domain_and_treats_percent_literally(
+    client: TestClient,
+) -> None:
+    store = Store(get_settings().db_path())
+    client.post(
+        "/api/registry/domains",
+        json={"id": "other", "display_name": "Other", "vault_folder": "Other"},
+    )
+    client.post(
+        "/api/registry/domains/other/sources",
+        json={
+            "id": "alpha_other",
+            "display_name": "Alpha elsewhere",
+            "adapter": "aps_toc",
+            "vault_subfolder": "Alpha elsewhere",
+        },
+    )
+    _document(store, "a_v1", "one", "Alpha guide", "guide")
+    _document(store, "alpha_other", "two", "Alpha elsewhere guide", "guide")
+    everywhere = client.get("/api/registry/search?q=alpha").json()
+    assert {s["id"] for s in everywhere["sources"]} == {"a_v1", "alpha_other"}
+    assert len(everywhere["documents"]) == 2
+    scoped = client.get("/api/registry/search?q=alpha&domain_id=aps").json()
+    assert [s["id"] for s in scoped["sources"]] == ["a_v1"]
+    assert [d["source_id"] for d in scoped["documents"]] == ["a_v1"]
+    assert client.get("/api/registry/search?q=%25").json() == {"sources": [], "documents": []}
+    assert client.get("/api/registry/search?q=").json() == {"sources": [], "documents": []}

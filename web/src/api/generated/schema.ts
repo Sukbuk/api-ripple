@@ -461,6 +461,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/registry/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registry Search */
+        get: operations["registry_search_api_registry_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/registry/overview": {
         parameters: {
             query?: never;
@@ -1805,6 +1822,23 @@ export interface paths {
         };
         /** Source Runs */
         get: operations["source_runs_api_registry_sources__source_id__runs_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registry/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registry Search */
+        get: operations["registry_search_api_registry_search_get_v1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3205,6 +3239,13 @@ export interface components {
             /** At */
             at: string;
         };
+        /** RegistrySearch */
+        RegistrySearch: {
+            /** Sources */
+            sources: components["schemas"]["SearchSource"][];
+            /** Documents */
+            documents: components["schemas"]["SearchDocument"][];
+        };
         /** RegistrySourceCreate */
         RegistrySourceCreate: {
             /** Id */
@@ -3545,6 +3586,26 @@ export interface components {
              * @default 3
              */
             count: number;
+        };
+        /** SearchDocument */
+        SearchDocument: {
+            /** Page Id */
+            page_id: string;
+            /** Source Id */
+            source_id: string;
+            /** Domain Id */
+            domain_id: string;
+            /** Display Name */
+            display_name: string | null;
+        };
+        /** SearchSource */
+        SearchSource: {
+            /** Id */
+            id: string;
+            /** Domain Id */
+            domain_id: string;
+            /** Display Name */
+            display_name: string;
         };
         /** SourceCreate */
         SourceCreate: {
@@ -4949,6 +5010,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registry_search_api_registry_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                domain_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrySearch"];
                 };
             };
             /** @description Validation Error */
@@ -7936,6 +8030,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registry_search_api_registry_search_get_v1: {
+        parameters: {
+            query: {
+                q: string;
+                domain_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrySearch"];
                 };
             };
             /** @description Validation Error */

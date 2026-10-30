@@ -37,3 +37,4 @@ export type DocumentRow = S["DocumentRow"];
 export type RunRow = S["RunRow"];
 export type RunDetail = S["RunDetail"];
 export type GlobalOverview = S["GlobalOverview"];
+export type RegistrySearch = S["RegistrySearch"];

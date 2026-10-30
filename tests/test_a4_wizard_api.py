@@ -31,7 +31,9 @@ TARGETS = [{"role": "toc", "url": "https://cdn.example.com/toc/x_v1.json"}]
 HOSTS = ["cdn.example.com", "aps.example.com"]
 
 
-def transport(toc: dict[str, Any] | None = TOC, seen: list[str] | None = None) -> httpx.MockTransport:
+def transport(
+    toc: dict[str, Any] | None = TOC, seen: list[str] | None = None
+) -> httpx.MockTransport:
     async def handler(request: httpx.Request) -> httpx.Response:
         if seen is not None:
             seen.append(str(request.url))
