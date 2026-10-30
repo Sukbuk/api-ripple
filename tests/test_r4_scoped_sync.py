@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import pytest
 
-from apiripple.config import Settings, clear_settings_cache
 from apiripple.fetch.client import FetchClient
 from apiripple.fetch.policy import FetchPolicy
 from apiripple.path_safety import PATH_MARKER
@@ -18,7 +17,9 @@ def _mark_owned(path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_subtree_scope_sync_only_touches_in_scope(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_subtree_scope_sync_only_touches_in_scope(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     settings = corpus_settings(tmp_path, monkeypatch)
     _mark_owned(settings.resolved_data_dir())
     _mark_owned(settings.resolved_vault_dir())

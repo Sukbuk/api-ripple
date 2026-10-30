@@ -146,7 +146,9 @@ def test_stale_cdn_build_row_sharing_a_page_id_is_not_missing(store: Store) -> N
             (old_build, "sha256:0", json.dumps(doc.model_snapshot()), "2026-01-01T00:00:00Z"),
         )
     assert store.pages_missing_document() == []
-    assert store.current_document(page_key=old_build) is None  # falls back to page_id in the pipeline
+    assert (
+        store.current_document(page_key=old_build) is None
+    )  # falls back to page_id in the pipeline
 
 
 def test_fresh_database_passes_preflight(store: Store) -> None:

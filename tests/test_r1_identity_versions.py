@@ -203,5 +203,7 @@ def test_record_page_version_handles_insert_race_on_page_key(tmp_path: Path) -> 
         **{**common, "normalized_hash": "norm2", "content_hash": "sha256:2", "markdown": "# v2"},
     )
     with store.connect() as conn:
-        n = conn.execute("SELECT COUNT(*) AS n FROM page_registry WHERE page_key = ?", ("pk-race",)).fetchone()["n"]
+        n = conn.execute(
+            "SELECT COUNT(*) AS n FROM page_registry WHERE page_key = ?", ("pk-race",)
+        ).fetchone()["n"]
     assert n == 1

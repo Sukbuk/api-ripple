@@ -23,7 +23,9 @@ def _driver(settings: Settings):
         raise RuntimeError("Neo4j password not set (APIRIPPLE_NEO4J_PASSWORD)")
     key = (settings.neo4j_uri, settings.neo4j_user, password)
     if _cached_driver is None or _cached_driver_key != key:
-        _cached_driver = GraphDatabase.driver(settings.neo4j_uri, auth=(settings.neo4j_user, password))
+        _cached_driver = GraphDatabase.driver(
+            settings.neo4j_uri, auth=(settings.neo4j_user, password)
+        )
         _cached_driver_key = key
     return _cached_driver
 
@@ -31,9 +33,7 @@ def _driver(settings: Settings):
 def _ensure_constraints(session: Any) -> None:
     for label in NODE_TYPES:
         safe = label.replace("`", "")
-        session.run(
-            f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:`{safe}`) REQUIRE n.id IS UNIQUE"
-        )
+        session.run(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:`{safe}`) REQUIRE n.id IS UNIQUE")
     session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (n:Entity) REQUIRE n.id IS UNIQUE")
     session.run(
         """
@@ -69,7 +69,14 @@ def push_to_neo4j(
         _ensure_constraints(session)
         if reporter:
             reporter.advance(1)
-            reporter.phase("nodes", index=2, count=5, label="Writing nodes", total=entity_total, unit="entities")
+            reporter.phase(
+                "nodes",
+                index=2,
+                count=5,
+                label="Writing nodes",
+                total=entity_total,
+                unit="entities",
+            )
         with store.connect() as conn:
             last_id = ""
             while True:
@@ -125,7 +132,9 @@ def push_to_neo4j(
                 last_id = rows[-1]["id"]
 
         if reporter:
-            reporter.phase("edges", index=3, count=5, label="Writing edges", total=edge_total, unit="edges")
+            reporter.phase(
+                "edges", index=3, count=5, label="Writing edges", total=edge_total, unit="edges"
+            )
         with store.connect() as conn:
             last_id = ""
             while True:
@@ -306,7 +315,7 @@ def graph_overview(
             if node is None:
                 continue
             labels = list(node.labels)
-            etype = next((l for l in labels if l in NODE_TYPES), labels[0] if labels else "Entity")
+            etype = next((l for l in labels if l in NODE_TYPES), labels[0] if labels else "Entity")  # noqa: E741
             nodes_out.append(
                 {
                     "id": node.get("id"),
@@ -320,7 +329,8 @@ def graph_overview(
                 continue
             edges_out.append(
                 {
-                    "id": rel.get("id") or f"{rel.start_node.get('id')}-{rel.type}-{rel.end_node.get('id')}",
+                    "id": rel.get("id")
+                    or f"{rel.start_node.get('id')}-{rel.type}-{rel.end_node.get('id')}",
                     "type": rel.type,
                     "source": rel.start_node.get("id"),
                     "target": rel.end_node.get("id"),
@@ -356,7 +366,9 @@ def expand_neighborhood(
     return _pack_graph_record(rec)
 
 
-def neighborhood(entity_id: str, depth: int = 1, settings: Settings | None = None) -> dict[str, Any]:
+def neighborhood(
+    entity_id: str, depth: int = 1, settings: Settings | None = None
+) -> dict[str, Any]:
     settings = settings or get_settings()
     depth = max(1, min(depth, 6))
     q = f"""
@@ -379,7 +391,7 @@ def neighborhood(entity_id: str, depth: int = 1, settings: Settings | None = Non
                 nid = node.get("id")
                 if nid and nid not in nodes:
                     labels = list(node.labels)
-                    etype = next((l for l in labels if l in NODE_TYPES), "Entity")
+                    etype = next((l for l in labels if l in NODE_TYPES), "Entity")  # noqa: E741
                     nodes[nid] = {
                         "id": nid,
                         "type": etype,
@@ -420,7 +432,7 @@ def shortest_path(
     nodes = [
         {
             "id": n.get("id"),
-            "type": next((l for l in n.labels if l in NODE_TYPES), "Entity"),
+            "type": next((l for l in n.labels if l in NODE_TYPES), "Entity"),  # noqa: E741
             "label": n.get("caption") or n.get("id"),
         }
         for n in path.nodes
@@ -448,7 +460,10 @@ def meta_graph(settings: Settings | None = None) -> dict[str, Any]:
     driver = _driver(settings)
     with driver.session(database=settings.neo4j_database) as session:
         rows = list(session.run(q))
-    nodes = [{"id": f"type:{r['type']}", "type": "OntologyType", "label": r["type"], "count": r["count"]} for r in rows]
+    nodes = [
+        {"id": f"type:{r['type']}", "type": "OntologyType", "label": r["type"], "count": r["count"]}
+        for r in rows
+    ]
     edges = []
     for et, spec in EDGE_TYPES.items():
         if spec.src != "*" and spec.dst != "*":
@@ -472,7 +487,7 @@ def _pack_graph_record(rec: Any) -> dict[str, Any]:
         if node is None:
             continue
         labels = list(node.labels)
-        etype = next((l for l in labels if l in NODE_TYPES), "Entity")
+        etype = next((l for l in labels if l in NODE_TYPES), "Entity")  # noqa: E741
         nodes_out.append(
             {
                 "id": node.get("id"),

@@ -4,10 +4,11 @@ import hashlib
 import json
 import re
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS pages (
@@ -138,7 +139,7 @@ CREATE INDEX IF NOT EXISTS idx_job_logs_job ON job_logs(job_id, id);
 
 
 def utc_now_iso() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def page_key(source_id: str, cdn_source: str) -> str:

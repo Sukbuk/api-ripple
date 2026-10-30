@@ -4,8 +4,9 @@ import asyncio
 import json
 import secrets
 from collections import deque
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from typing import Any, AsyncIterator
+from typing import Any
 
 RING_SIZE = 500
 SUBSCRIBER_QUEUE_MAX = 64

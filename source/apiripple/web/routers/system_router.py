@@ -250,6 +250,7 @@ def mount_spa(app: Any) -> None:
     app.state.spa_mounted = True
 
     if not _static.exists() or not (_static / "index.html").is_file():
+
         @app.get("/")
         def spa_missing() -> HTMLResponse:
             return HTMLResponse(
@@ -258,7 +259,7 @@ def mount_spa(app: Any) -> None:
                     "<h1>APIRipple dashboard</h1>"
                     "<p>The web UI bundle is not installed. Build it with:</p>"
                     "<pre>cd web &amp;&amp; npm install &amp;&amp; npm run build</pre>"
-                    "<p>Or use the Docker <code>dashboard</code> service (multi-stage image builds the UI).</p>"
+                    "<p>Or use the Docker <code>apiripple</code> service (multi-stage image builds the UI).</p>"  # noqa: E501
                     "</body></html>"
                 ),
                 status_code=503,

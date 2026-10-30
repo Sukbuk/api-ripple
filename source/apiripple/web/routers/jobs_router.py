@@ -50,7 +50,9 @@ async def api_cancel_job(job_id: int, response: Response) -> dict[str, Any]:
     if result.get("status") == "not_found":
         raise HTTPException(status_code=404, detail="Job not found")
     if result.get("status") == "already_finished":
-        raise HTTPException(status_code=409, detail={"error": "already_finished", "job": result.get("job")})
+        raise HTTPException(
+            status_code=409, detail={"error": "already_finished", "job": result.get("job")}
+        )
     return result
 
 
@@ -81,7 +83,9 @@ async def global_events(request: Request) -> StreamingResponse:
 
     async def _stream():
         yield event_bus.snapshot_sse(store.active_job())
-        async for line in event_bus.subscribe(replay_after=last_id or None, heartbeat_s=HEARTBEAT_S):
+        async for line in event_bus.subscribe(
+            replay_after=last_id or None, heartbeat_s=HEARTBEAT_S
+        ):
             yield line
 
     return StreamingResponse(

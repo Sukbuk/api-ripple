@@ -55,9 +55,13 @@ def write_golden(notes: dict[str, str]) -> None:
 
 def assert_matches_golden(notes: dict[str, str]) -> None:
     base = golden_vault_dir()
-    expected_paths = {p.relative_to(base).as_posix() for p in base.rglob("*.md") if not p.name.startswith("_")}
+    expected_paths = {
+        p.relative_to(base).as_posix() for p in base.rglob("*.md") if not p.name.startswith("_")
+    }
     actual_paths = set(notes.keys())
-    assert actual_paths == expected_paths, f"path set mismatch\nextra={actual_paths - expected_paths}\nmissing={expected_paths - actual_paths}"
+    assert actual_paths == expected_paths, (
+        f"path set mismatch\nextra={actual_paths - expected_paths}\nmissing={expected_paths - actual_paths}"  # noqa: E501
+    )
     for rel, body in notes.items():
         golden = (base / rel).read_text(encoding="utf-8")
         assert body == golden, f"content mismatch for {rel}"

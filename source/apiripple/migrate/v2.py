@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from datetime import UTC
 from pathlib import Path
 
 from rich.console import Console
@@ -40,9 +41,9 @@ def run_migration_v2(*, dry_run: bool = False) -> int:
     store = Store(settings.db_path())
     store.init_schema()
 
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     backups = settings.resolved_data_dir() / "backups" / stamp
 
     with store.connect() as conn:

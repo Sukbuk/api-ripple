@@ -61,7 +61,7 @@ def test_compact_drops_snapshots_when_documents_exist(tmp_path: Path) -> None:
     store.init_schema()
     with store.connect() as conn:
         conn.execute(
-            "INSERT INTO documents (content_hash, parser_version, model_json, normalized_hash, created_at) "
+            "INSERT INTO documents (content_hash, parser_version, model_json, normalized_hash, created_at) "  # noqa: E501
             "VALUES ('h1', '1', '{}', 'nh', '2026-01-01')"
         )
         conn.execute(

@@ -3,7 +3,7 @@ from __future__ import annotations
 from apiripple.parse.models import PageDocument
 from apiripple.pipeline.constants import PARSER_VERSION, RENDER_VERSION
 from apiripple.pipeline.normalize import normalized_document_hash
-from apiripple.store.db import Store, utc_now_iso
+from apiripple.store.db import Store
 
 
 def persist_page_version(

@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
 
+from apiripple.brand import user_agent
 from apiripple.fetch.policy import FetchPolicy
 
 # The APS SDK hook may only talk to these hosts (v4 A3: opt-in APS hook, same SSRF boundary).
@@ -31,7 +32,7 @@ class _GuardedClient:
         _POLICY.check(url)
         return self._client.get(url, **kwargs)
 
-from apiripple.brand import user_agent
+
 
 OPENAPI_REPO = "autodesk-platform-services/aps-sdk-openapi"
 SDK_REPOS = [
@@ -44,7 +45,9 @@ SDK_REPOS = [
 @dataclass
 class SdkTracker:
     github_token: str | None = None
-    openapi_dir: str = "https://api.github.com/repos/autodesk-platform-services/aps-sdk-openapi/contents"
+    openapi_dir: str = (
+        "https://api.github.com/repos/autodesk-platform-services/aps-sdk-openapi/contents"
+    )
 
     def _headers(self) -> dict[str, str]:
         headers = {"Accept": "application/vnd.github+json", "User-Agent": user_agent()}
@@ -69,7 +72,7 @@ class SdkTracker:
                             {
                                 "tag_name": t.get("name", ""),
                                 "published_at": "",
-                                "html_url": f"https://github.com/{repo}/releases/tag/{t.get('name', '')}",
+                                "html_url": f"https://github.com/{repo}/releases/tag/{t.get('name', '')}",  # noqa: E501
                             }
                             for t in tags_resp.json()
                         ]

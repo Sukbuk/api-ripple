@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 import pytest
 import yaml
@@ -26,7 +26,7 @@ def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestCli
     for p in (data, vault, cfg):
         p.mkdir(parents=True)
     (vault / PATH_MARKER).write_text("test", encoding="utf-8")
-    (cfg / "settings.yaml").write_text("vault_dir: {}\n".format(vault.as_posix()), encoding="utf-8")
+    (cfg / "settings.yaml").write_text(f"vault_dir: {vault.as_posix()}\n", encoding="utf-8")
     (cfg / "sources.yaml").write_text(
         yaml.safe_dump(
             {
@@ -65,7 +65,9 @@ def test_api_rejects_foreign_origin_on_put(tmp_path: Path, monkeypatch: pytest.M
         assert r.status_code == 403
 
 
-def test_config_rejects_restart_only_fields(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_config_rejects_restart_only_fields(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     with _client(tmp_path, monkeypatch) as client:
         r = client.put("/api/config", json={"ui_bind_host": "0.0.0.0"})
         assert r.status_code == 403
@@ -83,7 +85,9 @@ def test_vault_put_rejects_non_markdown(tmp_path: Path, monkeypatch: pytest.Monk
         assert r.status_code in (400, 415)
 
 
-def test_restore_trash_requires_dot_trash_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_restore_trash_requires_dot_trash_prefix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     with _client(tmp_path, monkeypatch) as client:
         r = client.post(
             "/api/vault/trash/restore",
@@ -137,15 +141,15 @@ def test_bad_yaml_frontmatter_does_not_raise(tmp_path: Path) -> None:
         scope_source_ids=None,
         aps_subdirs=None,
     )
-    assert any(
-        i.action in (VaultAction.WRITE, VaultAction.CONFLICT) for i in plan.items
-    )
+    assert any(i.action in (VaultAction.WRITE, VaultAction.CONFLICT) for i in plan.items)
     stats = apply_plan(plan, staging, vault, store)
     assert stats["writes"] >= 1
     assert "synced" in (vault / good_rel).read_text(encoding="utf-8")
 
 
-def test_get_file_returns_frontmatter_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_get_file_returns_frontmatter_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     with _client(tmp_path, monkeypatch) as client:
         vault = get_settings().resolved_vault_dir()
         rel = "Notes/broken.md"

@@ -8,7 +8,7 @@ import networkx as nx
 from apiripple.config import Settings
 from apiripple.ontology.export import export_graphml
 from apiripple.ontology.project import GraphBuilder
-from apiripple.parse.models import HttpEndpoint, PageDocument, PageKind, Parameter
+from apiripple.parse.models import PageDocument, PageKind, Parameter
 from apiripple.store.db import Store
 from apiripple.sync_lock import release_sync_lock, try_acquire_sync_lock
 from apiripple.vault.emit import MANAGED_VAULT_TOPLEVEL, vault_relative_path
@@ -53,7 +53,7 @@ def test_export_graphml_reads_back(tmp_path: Path) -> None:
     store.init_schema()
     with store.connect() as conn:
         conn.execute(
-            "INSERT INTO entities (id, entity_type, label, page_key, props_json, first_seen, last_changed) "
+            "INSERT INTO entities (id, entity_type, label, page_key, props_json, first_seen, last_changed) "  # noqa: E501
             "VALUES ('e1', 'Api', 'My API', NULL, '{\"extra\": \"x\"}', 't', 't')"
         )
     out = tmp_path / "g.graphml"

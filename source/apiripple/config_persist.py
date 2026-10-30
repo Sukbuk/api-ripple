@@ -176,7 +176,7 @@ def settings_json_schema() -> dict[str, Any]:
     schema = Settings.model_json_schema()
     props = schema.get("properties", {})
     for name, prop in props.items():
-        extra = prop.setdefault("x-apiripple-group", FIELD_GROUPS.get(name, "General"))
+        prop.setdefault("x-apiripple-group", FIELD_GROUPS.get(name, "General"))
         if name in SECRET_FIELDS:
             prop["x-apiripple-secret"] = True
         locked = _env_locked(name)

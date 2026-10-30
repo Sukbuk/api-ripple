@@ -64,7 +64,9 @@ def render_page_markdown(
 def render_moc_markdown(api_title: str, api_slug: str, child_links: list[str]) -> str:
     env = _template_env()
     template = env.get_template("moc.md.j2")
-    return template.render(api_title=api_title, api_slug=api_slug, child_links=sorted(set(child_links)))
+    return template.render(
+        api_title=api_title, api_slug=api_slug, child_links=sorted(set(child_links))
+    )
 
 
 def render_digest_markdown(

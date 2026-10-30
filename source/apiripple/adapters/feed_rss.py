@@ -5,8 +5,8 @@ from typing import Any
 
 import httpx
 
-from apiripple.fetch.policy import validate_fetch_url
 from apiripple.config import Settings
+from apiripple.fetch.policy import validate_fetch_url
 
 
 def fetch_rss_entries(url: str, settings: Settings, *, limit: int = 20) -> list[dict[str, Any]]:

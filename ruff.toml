@@ -8,3 +8,6 @@ ignore = ["B008"]
 
 [lint.per-file-ignores]
 "tests/**" = ["B011"]
+"source/apiripple/store/db.py" = ["E501"]  # SQL string literals
+"source/apiripple/parse/models.py" = ["UP042"]  # StrEnum would change str() and format()
+"source/apiripple/vault/writer.py" = ["UP042"]

@@ -41,7 +41,9 @@ async def test_golden_corpus_vault_output(
 
 
 @pytest.mark.asyncio
-async def test_golden_corpus_second_run_304_stable(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_golden_corpus_second_run_304_stable(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     settings = corpus_settings(tmp_path, monkeypatch)
     transport = build_corpus_transport()
     client = FetchClient(

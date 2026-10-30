@@ -119,7 +119,12 @@ def test_schedule_persisted(tmp_path: Path, monkeypatch) -> None:
     with TestClient(app) as client:
         r = client.put(
             "/api/schedule",
-            json={"mode": "interval", "interval_minutes": 120, "cron": "0 3 * * 1", "enabled": True},
+            json={
+                "mode": "interval",
+                "interval_minutes": 120,
+                "cron": "0 3 * * 1",
+                "enabled": True,
+            },
         )
         assert r.status_code == 200
         g = client.get("/api/schedule")

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import shutil
 import tarfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from apiripple.config import Settings
@@ -11,7 +11,7 @@ from apiripple.workspace import default_paths
 
 def backup_workspace(settings: Settings, dest: Path | None = None) -> Path:
     paths = default_paths(settings)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     archive = dest or (paths["data"] / "backups" / f"apiripple-backup-{stamp}.tar.gz")
     archive.parent.mkdir(parents=True, exist_ok=True)
     with tarfile.open(archive, "w:gz") as tar:

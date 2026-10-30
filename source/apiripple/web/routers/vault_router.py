@@ -9,8 +9,6 @@ from pydantic import BaseModel, Field
 
 from apiripple.config import get_settings
 from apiripple.store.db import Store
-from apiripple.web.schemas import VaultConflictList, VaultFile, VaultTreeResponse
-from apiripple.vault.indexer import extract_wikilinks
 from apiripple.vault.fs_ops import (
     VaultFsError,
     create_folder,
@@ -21,6 +19,7 @@ from apiripple.vault.fs_ops import (
     rewrite_wikilinks,
     trash_path,
 )
+from apiripple.vault.indexer import extract_wikilinks
 from apiripple.vault.policy import (
     VaultPolicyError,
     assert_user_owned_path,
@@ -30,6 +29,7 @@ from apiripple.vault.policy import (
 )
 from apiripple.vault.regions import generated_char_range, parse_note
 from apiripple.vault.wikilink_resolve import backlink_source_candidates, resolve_wikilink
+from apiripple.web.schemas import VaultConflictList, VaultFile, VaultTreeResponse
 from apiripple.web.vault_paths import resolve_vault_path, safe_vault_relative
 
 router = APIRouter(prefix="/api/vault", tags=["vault"])
@@ -266,7 +266,7 @@ def api_vault_put_file(
                 if old_parsed.generated.strip() != new_parsed.generated.strip():
                     raise HTTPException(
                         status_code=422,
-                        detail="Generated region is read-only — edit the Notes section below the marker",
+                        detail="Generated region is read-only — edit the Notes section below the marker",  # noqa: E501
                     )
     elif owner == "tool":
         raise HTTPException(status_code=403, detail="Cannot create tool-owned notes via API")

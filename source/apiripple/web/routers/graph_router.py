@@ -144,7 +144,12 @@ def api_meta_graph() -> dict[str, Any]:
                 "SELECT entity_type, COUNT(*) AS n FROM entities GROUP BY entity_type"
             ).fetchall()
         nodes = [
-            {"id": f"type:{r['entity_type']}", "type": "OntologyType", "label": r["entity_type"], "count": r["n"]}
+            {
+                "id": f"type:{r['entity_type']}",
+                "type": "OntologyType",
+                "label": r["entity_type"],
+                "count": r["n"],
+            }
             for r in rows
         ]
         return {"nodes": nodes, "edges": [], "source": "sqlite"}

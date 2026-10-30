@@ -189,9 +189,7 @@ def build_plan(
             prior = store.get_vault_manifest_by_page_id(page_id)
             if prior and prior["note_path"] != rel:
                 plan.items.append(
-                    VaultPlanItem(
-                        VaultAction.MOVE, rel, page_id, from_path=prior["note_path"]
-                    )
+                    VaultPlanItem(VaultAction.MOVE, rel, page_id, from_path=prior["note_path"])
                 )
 
         _, _, conflict = merge_with_existing(existing_text, tool_fm, generated)
@@ -220,7 +218,11 @@ def _archive_note_content(existing_text: str, today: str) -> str:
     parsed.frontmatter["removed_at"] = today
     fm = yaml.safe_dump(parsed.frontmatter, sort_keys=False, allow_unicode=True)
     if parsed.has_markers:
-        marker = LEGACY_REGION_MARKER if f"<!-- {LEGACY_REGION_MARKER}:begin" in existing_text.lower() else REGION_MARKER
+        marker = (
+            LEGACY_REGION_MARKER
+            if f"<!-- {LEGACY_REGION_MARKER}:begin" in existing_text.lower()
+            else REGION_MARKER
+        )
         wrapped, _ = wrap_generated(parsed.generated or "", marker)
         user = f"\n\n{parsed.user_region}" if parsed.user_region else ""
         return f"---\n{fm}---\n\n{wrapped}{user}\n"
@@ -371,6 +373,3 @@ def apply_shared_files(
         _atomic_write(vault_dir / rel, batch.get(rel) or "")
         written += 1
     return written
-
-
-

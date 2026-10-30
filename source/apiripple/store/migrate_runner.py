@@ -57,8 +57,7 @@ def apply_sql_migrations(conn: sqlite3.Connection) -> list[int]:
     if "checksum" not in columns:
         conn.execute("ALTER TABLE schema_migrations ADD COLUMN checksum TEXT")
     recorded = {
-        int(r[0]): r[1]
-        for r in conn.execute("SELECT version, checksum FROM schema_migrations")
+        int(r[0]): r[1] for r in conn.execute("SELECT version, checksum FROM schema_migrations")
     }
     files = discover_migrations()
     newly: list[int] = []
@@ -73,7 +72,7 @@ def apply_sql_migrations(conn: sqlite3.Connection) -> list[int]:
                 )
             elif recorded[version] != digest:
                 raise MigrationChecksumError(
-                    f"{files[version].name} changed after it was applied; add a new migration instead"
+                    f"{files[version].name} changed after it was applied; add a new migration instead"  # noqa: E501
                 )
             continue
         _backup_db(conn)

@@ -67,8 +67,8 @@ def export_cypher(path: Path, settings: Settings | None = None) -> None:
         for row in conn.execute("SELECT edge_type, src_id, dst_id, props_json FROM edges"):
             props = _scalar_props(json.loads(row["props_json"]))
             lines.append(
-                f"MATCH (a {{id: {json.dumps(row['src_id'])}}}), (b {{id: {json.dumps(row['dst_id'])}}}) "
-                f"MERGE (a)-[r:{row['edge_type']}]->(b) SET r += {json.dumps(props, ensure_ascii=False)};"
+                f"MATCH (a {{id: {json.dumps(row['src_id'])}}}), (b {{id: {json.dumps(row['dst_id'])}}}) "  # noqa: E501
+                f"MERGE (a)-[r:{row['edge_type']}]->(b) SET r += {json.dumps(props, ensure_ascii=False)};"  # noqa: E501
             )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")

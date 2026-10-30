@@ -45,7 +45,7 @@ def resolve_wikilink(
 
         title_key = _normalize_link(link)
         row = conn.execute(
-            "SELECT note_path FROM note_index WHERE lower(title) = lower(?) ORDER BY note_path LIMIT 1",
+            "SELECT note_path FROM note_index WHERE lower(title) = lower(?) ORDER BY note_path LIMIT 1",  # noqa: E501
             (title_key,),
         ).fetchone()
         if row:

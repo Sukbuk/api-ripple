@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from rich.console import Console
@@ -69,7 +69,7 @@ def run_migration_v3(
         console.print("[red]No database found[/red]")
         return 1
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     backups = settings.resolved_data_dir() / "backups" / f"migrate-v3-{stamp}"
     db_bak, vault_bak = _backup(settings, backups)
     console.print(f"Backed up DB → {db_bak}")

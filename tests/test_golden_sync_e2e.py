@@ -36,7 +36,6 @@ def _setup_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     _mark_owned(vault)
     _mark_owned(staging)
 
-    toc = json.loads(FIXTURE_TOC.read_text(encoding="utf-8"))
     (cfg / "sources.yaml").write_text(
         yaml.safe_dump(
             {
@@ -71,7 +70,9 @@ def _setup_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
 
 
 @pytest.mark.asyncio
-async def test_sync_twice_all_304_preserves_vault_note(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_sync_twice_all_304_preserves_vault_note(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     settings = _setup_env(tmp_path, monkeypatch)
     html = FIXTURE_HTML.read_bytes()
     toc = json.loads(FIXTURE_TOC.read_text(encoding="utf-8"))

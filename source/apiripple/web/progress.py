@@ -2,13 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import threading
 import time
-from typing import Any
 
-import os
-
-from apiripple.store.db import Store, utc_now_iso
+from apiripple.store.db import Store
 from apiripple.sync_lock import refresh_sync_lock_heartbeat
 from apiripple.web.event_bus import EventBus, JobEvent
 
@@ -116,7 +114,9 @@ class ProgressReporter:
         log_id = self.store.append_job_log(self.job_id, level, message)
         self.bus.publish_threadsafe(
             self.loop,
-            JobEvent("job_log", self.job_id, {"level": level, "message": message, "log_id": log_id}),
+            JobEvent(
+                "job_log", self.job_id, {"level": level, "message": message, "log_id": log_id}
+            ),
         )
 
     def _flush(self, *, force: bool = False, message: str | None = None) -> None:

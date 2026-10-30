@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 from fastapi.testclient import TestClient
 
-from apiripple.config import clear_settings_cache, get_settings
+from apiripple.config import clear_settings_cache
 from apiripple.graph import neo4j_store
 from apiripple.parse.models import PageDocument, PageKind
 from apiripple.web.app import app

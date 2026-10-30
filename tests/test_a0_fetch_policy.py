@@ -43,7 +43,9 @@ def settings(tmp_path: Path) -> Settings:
         "portal_base_url: https://portal.example.com\nsources: []\n",
         encoding="utf-8",
     )
-    return Settings(config_dir=tmp_path / "config", data_dir=tmp_path / "data", vault_dir=tmp_path / "v")
+    return Settings(
+        config_dir=tmp_path / "config", data_dir=tmp_path / "data", vault_dir=tmp_path / "v"
+    )
 
 
 @pytest.mark.asyncio
@@ -51,7 +53,9 @@ def settings(tmp_path: Path) -> Settings:
     "url",
     ["http://127.0.0.1/x", "http://10.0.0.5/x", "https://evil.test/x", "file:///etc/passwd"],
 )
-async def test_policy_blocks_private_unknown_and_non_http_urls(settings: Settings, url: str) -> None:
+async def test_policy_blocks_private_unknown_and_non_http_urls(
+    settings: Settings, url: str
+) -> None:
     hits: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:

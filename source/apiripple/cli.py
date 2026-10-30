@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import webbrowser
 from pathlib import Path
-from typing import Optional
 
 import typer
 import uvicorn
@@ -100,7 +99,7 @@ def doctor() -> None:
 
 @app.command()
 def discover(
-    source: Optional[list[str]] = typer.Option(None, "--source", "-s", help="Limit to source id(s)"),
+    source: list[str] | None = typer.Option(None, "--source", "-s", help="Limit to source id(s)"),
 ) -> None:
     """List discovered pages (count only)."""
 
@@ -135,7 +134,7 @@ def schedule_install_cmd() -> None:
 @schedule_app.command("uninstall")
 def schedule_uninstall_cmd(
     legacy: bool = typer.Option(
-        False, "--legacy", help="Remove the units the old `tas-sync run` installer wrote"
+        False, "--legacy", help="Remove the units the old `tas-sync run` installer wrote"  # legacy-brand
     ),
 ) -> None:
     """Remove the login or boot unit."""
@@ -156,8 +155,10 @@ def probe_toc_cmd() -> None:
 
 @app.command("run")
 def run_cmd(
-    source: Optional[list[str]] = typer.Option(None, "--source", "-s"),
-    skip_vault_swap: bool = typer.Option(False, help="Fetch and version pages without writing notes"),
+    source: list[str] | None = typer.Option(None, "--source", "-s"),
+    skip_vault_swap: bool = typer.Option(
+        False, help="Fetch and version pages without writing notes"
+    ),
     plan: bool = typer.Option(
         False,
         "--plan",
@@ -208,7 +209,7 @@ def migrate_v2_cmd(
 
 @app.command("reparse")
 def reparse_cmd(
-    limit: Optional[int] = typer.Option(None, help="Limit pages for testing"),
+    limit: int | None = typer.Option(None, help="Limit pages for testing"),
     dry_run: bool = typer.Option(False, help="Count pages only; no writes"),
 ) -> None:
     """Re-parse raw HTML for current pages (offline, preserves page_id)."""
@@ -220,7 +221,7 @@ def migrate_v3_cmd(
     apply: bool = typer.Option(False, "--apply", help="Backup DB/vault and run reparse"),
     sync: bool = typer.Option(False, "--sync", help="After reparse, run full sync (vault adopt)"),
     reindex: bool = typer.Option(False, "--reindex", help="After sync, rebuild note index + FTS"),
-    reparse_limit: Optional[int] = typer.Option(None, help="Limit reparse pages when applying"),
+    reparse_limit: int | None = typer.Option(None, help="Limit reparse pages when applying"),
 ) -> None:
     """M2 repair: scan → backup → reparse → optional sync → reindex → verify."""
     from apiripple.migrate.v3 import run_migration_v3
@@ -237,7 +238,9 @@ def migrate_v3_cmd(
 
 @migrate_app.command("v4")
 def migrate_v4_cmd(
-    apply: bool = typer.Option(False, "--apply", help="Apply to the real database (backs up first)"),
+    apply: bool = typer.Option(
+        False, "--apply", help="Apply to the real database (backs up first)"
+    ),
 ) -> None:
     """Registry migration: dry run on a copy, verify page ids and note paths are unchanged."""
     from apiripple.migrate.v4 import run_migration_v4
@@ -251,7 +254,7 @@ app.add_typer(config_app, name="config")
 
 @config_app.command("export")
 def config_export_cmd(
-    out: Optional[Path] = typer.Option(None, "--out", help="Write to a file instead of stdout"),
+    out: Path | None = typer.Option(None, "--out", help="Write to a file instead of stdout"),
 ) -> None:
     """Export domains, sources and targets as YAML (no secrets)."""
     from apiripple.registry.config_io import export_registry
@@ -273,7 +276,7 @@ def config_import_cmd(
     file: Path = typer.Argument(..., exists=True, dir_okay=False),
     apply: bool = typer.Option(False, "--apply", help="Write; the default is a dry run"),
 ) -> None:
-    """Import YAML. Create-only: nothing is changed or pruned, sources start disabled, no host is granted."""
+    """Import YAML. Create-only: nothing is changed or pruned, sources start disabled, no host is granted."""  # noqa: E501
     from apiripple.registry.config_io import import_registry
     from apiripple.registry.repo import RegistryError, RegistryRepo
     from apiripple.store.db import Store
@@ -360,7 +363,9 @@ def graph_export(
 def serve_cmd(
     host: str | None = typer.Option(None, help="Bind host (default: ui_bind_host from settings)"),
     port: int = typer.Option(8765),
-    open_browser: bool = typer.Option(False, "--open", help="Open dashboard in the default browser"),
+    open_browser: bool = typer.Option(
+        False, "--open", help="Open dashboard in the default browser"
+    ),
     headless: bool = typer.Option(
         False, "--headless", help="Run the scheduler and API with no browser and no UI warnings"
     ),
@@ -386,7 +391,7 @@ def serve_cmd(
     static_index = Path(__file__).resolve().parent / "web" / "static" / "index.html"
     if not static_index.is_file() and not headless:
         console.print(
-            "[yellow]Web UI bundle missing[/yellow] — run: [bold]cd web && npm install && npm run build[/bold]"
+            "[yellow]Web UI bundle missing[/yellow] — run: [bold]cd web && npm install && npm run build[/bold]"  # noqa: E501
         )
     url = f"http://{bind}:{port}/"
     if open_browser and not headless:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from apiripple.discovery.toc import DiscoveredPage
 from apiripple.health.sync_health import compute_sync_health
 from apiripple.identity.page_id import assign_page_ids
-from apiripple.store.db import Store, utc_now_iso
+from apiripple.store.db import Store
 from apiripple.sync_lock import LEASE_SECONDS, release_sync_lock, try_acquire_sync_lock
 from apiripple.web.app import app
 
@@ -41,7 +41,7 @@ def test_sync_lock_lease_expires_without_heartbeat(tmp_path: Path) -> None:
     assert try_acquire_sync_lock(store, 1000)[0]
     stale = store.get_app_state("sync_lock")
     assert isinstance(stale, dict)
-    old = (datetime.now(timezone.utc) - timedelta(seconds=LEASE_SECONDS + 5)).isoformat()
+    old = (datetime.now(UTC) - timedelta(seconds=LEASE_SECONDS + 5)).isoformat()
     stale["heartbeat_at"] = old
     stale["acquired_at"] = old
     store.set_app_state("sync_lock", stale)

@@ -28,6 +28,7 @@ def _find_end(text: str, start: int) -> tuple[int, int]:
             best = (idx, len(marker))
     return best
 
+
 TOOL_FRONTMATTER_KEYS = frozenset(
     {
         "aps_api",
@@ -147,7 +148,7 @@ def compose_note(tool_fm: dict, generated: str, user_region: str) -> tuple[str, 
 
 
 def generated_char_range(full_text: str) -> dict[str, int] | None:
-    """Character offsets in full note text for the generated region (inclusive start, exclusive end)."""
+    """Character offsets in full note text for the generated region (inclusive start, exclusive end)."""  # noqa: E501
     match = BEGIN_RE.search(full_text)
     if not match:
         return None

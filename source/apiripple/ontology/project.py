@@ -240,7 +240,9 @@ class GraphBuilder:
             fqn = doc.sdk_namespace or doc.api_name or doc.source_id
             ns_eid = entity_id("SdkNamespace", {"fqn": fqn})
             self.add_entity(ns_eid, "SdkNamespace", fqn, None, {"fqn": fqn})
-            self.add_edge(edge_id("CONTAINS", pkg_eid, ns_eid, {}), "CONTAINS", pkg_eid, ns_eid, page_key, {})
+            self.add_edge(
+                edge_id("CONTAINS", pkg_eid, ns_eid, {}), "CONTAINS", pkg_eid, ns_eid, page_key, {}
+            )
             self.add_edge(
                 edge_id("DECLARES", ns_eid, page_eid, {}),
                 "DECLARES",

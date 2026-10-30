@@ -14,7 +14,7 @@ def watch_vault(vault_dir: Path, *, debounce_seconds: float = 1.0) -> None:
         from watchfiles import Change, watch
     except ImportError as exc:
         raise SystemExit(
-            "watchfiles is required. Install with: pip install 'apiripple[watch]' or pip install watchfiles"
+            "watchfiles is required. Install with: pip install 'apiripple[watch]' or pip install watchfiles"  # noqa: E501
         ) from exc
 
     if not vault_dir.is_dir():

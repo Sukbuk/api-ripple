@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 
 from apiripple.notify.webhook import deliver_webhook
-from apiripple.store.db import Store, utc_now_iso
+from apiripple.store.db import Store
 
 
 def emit_notification_event(

@@ -133,7 +133,9 @@ async def http_problem_handler(_request: Request, exc: StarletteHTTPException) -
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_problem_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+async def validation_problem_handler(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
     return _problem_response(422, title="Validation error", detail=str(exc.errors()))
 
 
@@ -200,4 +202,3 @@ app.include_router(changes_router)
 app.include_router(vault_router)
 app.include_router(notifications_router)
 app.include_router(system_router)
-

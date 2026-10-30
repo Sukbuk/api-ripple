@@ -15,8 +15,10 @@ from apiripple.store.db import Store, utc_now_iso
 from apiripple.web.event_bus import JobEvent, event_bus
 from apiripple.web.progress import JobCancelled, ProgressReporter
 
+
 def JOB_KINDS() -> frozenset[str]:
     return allowed_job_kinds()
+
 
 _cancel_tokens: dict[int, threading.Event] = {}
 _job_lock = asyncio.Lock()
@@ -91,7 +93,9 @@ def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
         cancel_event=token,
     )
     store.update_job(job_id, status="running", started_at=utc_now_iso(), message=f"Running {kind}")
-    event_bus.publish_threadsafe(loop, JobEvent("job_started", job_id, {"kind": kind, "status": "running"}))
+    event_bus.publish_threadsafe(
+        loop, JobEvent("job_started", job_id, {"kind": kind, "status": "running"})
+    )
     exit_code = 0
     result: dict[str, Any] = {}
     try:

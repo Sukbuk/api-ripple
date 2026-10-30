@@ -107,7 +107,9 @@ def reparse_all(
 
     total = len(page_rows)
     if reporter:
-        reporter.phase("reparse", index=0, count=1, label="Reparsing pages", total=total, unit="pages")
+        reporter.phase(
+            "reparse", index=0, count=1, label="Reparsing pages", total=total, unit="pages"
+        )
 
     updated = 0
     skipped = 0
@@ -115,6 +117,7 @@ def reparse_all(
     status = "success"
 
     try:
+
         def _one_row(row) -> None:
             nonlocal updated, skipped, failed
             if reporter:
@@ -213,8 +216,15 @@ def reparse_all(
                 pages_ok=updated,
                 pages_not_modified=skipped,
                 pages_failed=failed,
-                summary={"dry_run": dry_run, "updated": updated, "skipped": skipped, "failed": failed},
+                summary={
+                    "dry_run": dry_run,
+                    "updated": updated,
+                    "skipped": skipped,
+                    "failed": failed,
+                },
             )
 
-    console.print(f"Reparse done: updated={updated} skipped={skipped} failed={failed} dry_run={dry_run}")
+    console.print(
+        f"Reparse done: updated={updated} skipped={skipped} failed={failed} dry_run={dry_run}"
+    )
     return 1 if failed else 0

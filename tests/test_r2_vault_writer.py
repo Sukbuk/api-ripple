@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 from apiripple.store.db import Store
-from apiripple.vault.regions import END_MARKER, merge_with_existing, parse_note
+from apiripple.vault.regions import merge_with_existing, parse_note
 from apiripple.vault.writer import (
     VaultAction,
     apply_plan,

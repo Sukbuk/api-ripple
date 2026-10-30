@@ -78,7 +78,6 @@ def try_acquire_sync_lock(store: Store, pid: int) -> tuple[bool, str | None]:
     existing = store.get_app_state(LOCK_KEY)
     if isinstance(existing, dict):
         holder = int(existing.get("pid") or 0)
-        acquired = existing.get("acquired_at")
         if holder and holder != pid and _pid_alive(holder) and not _lock_stale(existing):
             host = existing.get("host", "?")
             return False, f"Sync already running (pid {holder} on {host})"

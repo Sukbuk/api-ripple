@@ -58,7 +58,9 @@ async def resolve_target(body: ResolveRequest) -> dict[str, Any]:
         try:
             status, toc, err = await fetch_json(client, url)
             if err or not toc:
-                raise HTTPException(status_code=404, detail=f"TOC not found for {source_id}: {err or status}")
+                raise HTTPException(
+                    status_code=404, detail=f"TOC not found for {source_id}: {err or status}"
+                )
             toc_json = toc
         finally:
             await client.aclose()

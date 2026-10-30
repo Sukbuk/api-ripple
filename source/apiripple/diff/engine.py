@@ -87,7 +87,7 @@ def _diff_params(
             items,
             category=label,
             path=f"{label}.{name}",
-            message=f"+ {label} field `{name}` ({p.param_type or 'unknown'}, {'required' if p.required else 'optional'})",
+            message=f"+ {label} field `{name}` ({p.param_type or 'unknown'}, {'required' if p.required else 'optional'})",  # noqa: E501
             severity=sev,
             after=p.param_type,
             event="modified",
@@ -359,7 +359,9 @@ def _diff_sdk_members(
             )
 
 
-def _diff_endpoint(old: HttpEndpoint | None, new: HttpEndpoint | None, items: list[ChangeItem]) -> None:
+def _diff_endpoint(
+    old: HttpEndpoint | None, new: HttpEndpoint | None, items: list[ChangeItem]
+) -> None:
     if old is None and new is None:
         return
     if old is None and new is not None:
@@ -388,7 +390,7 @@ def _diff_endpoint(old: HttpEndpoint | None, new: HttpEndpoint | None, items: li
             items,
             category="endpoint",
             path="endpoint.url",
-            message=f"! endpoint {old.method} {old.resource_url} -> {new.method} {new.resource_url}",
+            message=f"! endpoint {old.method} {old.resource_url} -> {new.method} {new.resource_url}",  # noqa: E501
             severity="breaking",
             before=f"{old.method} {old.resource_url}",
             after=f"{new.method} {new.resource_url}",
@@ -483,7 +485,9 @@ def diff_prose_sections(old_md: str, new_md: str) -> list[ChangeItem]:
     return items
 
 
-def _diff_page_metadata(previous: dict[str, Any], current: PageDocument, items: list[ChangeItem]) -> None:
+def _diff_page_metadata(
+    previous: dict[str, Any], current: PageDocument, items: list[ChangeItem]
+) -> None:
     if previous.get("display_name") != current.display_name:
         _append(
             items,
@@ -495,7 +499,10 @@ def _diff_page_metadata(previous: dict[str, Any], current: PageDocument, items: 
             after=current.display_name,
             event="renamed",
         )
-    if previous.get("url_path") != current.url_path or previous.get("breadcrumb") != current.breadcrumb:
+    if (
+        previous.get("url_path") != current.url_path
+        or previous.get("breadcrumb") != current.breadcrumb
+    ):
         _append(
             items,
             category="page",

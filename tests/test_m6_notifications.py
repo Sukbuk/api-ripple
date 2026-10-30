@@ -46,8 +46,12 @@ def test_webhook_signature_and_delivery(tmp_path) -> None:
     assert event_id
 
     msg_id = _Handler.last_headers.get("Webhook-Id") or _Handler.last_headers.get("webhook-id")
-    ts = _Handler.last_headers.get("Webhook-Timestamp") or _Handler.last_headers.get("webhook-timestamp")
-    sig_header = _Handler.last_headers.get("Webhook-Signature") or _Handler.last_headers.get("webhook-signature")
+    ts = _Handler.last_headers.get("Webhook-Timestamp") or _Handler.last_headers.get(
+        "webhook-timestamp"
+    )
+    sig_header = _Handler.last_headers.get("Webhook-Signature") or _Handler.last_headers.get(
+        "webhook-signature"
+    )
     assert msg_id and ts and sig_header
     expected = standard_webhooks_signature(secret, msg_id, ts, _Handler.last_body)
     assert sig_header.endswith(expected)

@@ -1,6 +1,6 @@
 """In-memory set of rendered files for one source run.
 
-Replaces the shared ``.tas-sync-staging`` folder (v4 A3): nothing is written to disk until the
+Replaces the old shared staging folder (v4 A3): nothing is written to disk until the
 sink applies a plan, and a batch only ever holds one source's files plus shared run outputs.
 """
 
