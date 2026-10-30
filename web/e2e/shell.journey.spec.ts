@@ -52,15 +52,16 @@ test.describe("shell", () => {
     await page.goto("/d/shell_dom");
     const panel = page.getByRole("complementary", { name: "Domains and sources" });
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("link", { name: /Shell fixture source/ })).toBeVisible();
+    await expect(panel.getByRole("option", { name: /Shell fixture source/ })).toBeVisible();
     await panel.getByLabel("Filter sources").fill("nothing like this");
     await expect(panel.getByText("No sources match.")).toBeVisible();
     await panel.getByLabel("Filter sources").fill("");
-    await panel.getByRole("link", { name: /Shell fixture source/ }).click();
+    await panel.getByRole("option", { name: /Shell fixture source/ }).click();
     await expect(page).toHaveURL(/\/d\/shell_dom\/s\/shell_src$/);
-    await expect(
-      panel.getByRole("link", { name: /Shell fixture source/ }),
-    ).toHaveAttribute("aria-current", "page");
+    await expect(panel.getByRole("option", { name: /Shell fixture source/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
 
     await page.locator("#main").click();
     await page.keyboard.press("[");

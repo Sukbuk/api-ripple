@@ -1,6 +1,6 @@
 import {
   Button,
-  SearchInput,
+  MasterList,
   Select,
   SelectContent,
   SelectItem,
@@ -14,8 +14,6 @@ import { Link, useMatch, useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
 import type { DomainOverview, DomainRecord } from "@/api/generated/models";
 import HealthBadge from "@/features/registry/HealthBadge";
-
-const VISIBLE_CAP = 200;
 
 /** The domain and source browser (UX4 §3). Shown only inside the Domains section. */
 type ContextPanelProps = { width: number; onResize: (px: number) => void; onCollapse: () => void };
@@ -72,10 +70,18 @@ export default function ContextPanel({ width, onResize, onCollapse }: ContextPan
     queryFn: () => api<DomainOverview>(`/api/registry/domains/${selected}/overview`),
   });
 
-  const sources = useMemo(() => {
+  const items = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const all = overview.data?.sources ?? [];
-    return q ? all.filter((s) => s.display_name.toLowerCase().includes(q) || s.id.includes(q)) : all;
+    const shown = q
+      ? all.filter((s) => s.display_name.toLowerCase().includes(q) || s.id.includes(q))
+      : all;
+    return shown.map((s) => ({
+      id: s.id,
+      title: s.display_name,
+      label: s.display_name,
+      trailing: <HealthBadge health={s.health} />,
+    }));
   }, [overview.data, filter]);
 
   return (
@@ -107,43 +113,19 @@ export default function ContextPanel({ width, onResize, onCollapse }: ContextPan
         <Link to="/domains/new">Add domain</Link>
       </Button>
 
-      <Typography variant="label">
-        Sources ({overview.data?.sources.length ?? 0})
-      </Typography>
-      <SearchInput
-        aria-label="Filter sources"
-        placeholder="Filter sources"
-        value={filter}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFilter(e.target.value)}
+      <MasterList
+        title={`Sources (${overview.data?.sources.length ?? 0})`}
+        className="min-h-0 flex-1"
+        items={items}
+        selectedId={activeSource}
+        onSelect={(id) => navigate(`/d/${selected}/s/${id}`)}
+        query={filter}
+        onQueryChange={setFilter}
+        searchLabel="Filter sources"
+        emptyMessage={filter ? "No sources match." : "No sources yet."}
+        listHeight={480}
+        rowHeight={52}
       />
-      <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto" aria-label="Sources">
-        {sources.slice(0, VISIBLE_CAP).map((s) => (
-          <li key={s.id}>
-            <Link
-              to={`/d/${selected}/s/${s.id}`}
-              aria-current={s.id === activeSource ? "page" : undefined}
-              className={`block rounded px-2 py-1 text-sm hover:bg-[var(--surface-200)] ${
-                s.id === activeSource ? "bg-[var(--surface-200)] font-medium" : ""
-              }`}
-            >
-              <span className="block truncate">{s.display_name}</span>
-              <span className="text-xs text-[var(--foreground-muted)]">
-                <HealthBadge health={s.health} />
-              </span>
-            </Link>
-          </li>
-        ))}
-        {sources.length === 0 ? (
-          <li className="px-2 text-sm text-[var(--foreground-muted)]">
-            {filter ? "No sources match." : "No sources yet."}
-          </li>
-        ) : null}
-        {sources.length > VISIBLE_CAP ? (
-          <li className="px-2 text-sm text-[var(--foreground-muted)]">
-            Showing {VISIBLE_CAP} of {sources.length}. Type to narrow the list.
-          </li>
-        ) : null}
-      </ul>
       {selected ? (
         <Button size="sm" variant="outline" asChild>
           <Link to={`/d/${selected}/sources/new`}>Add source</Link>

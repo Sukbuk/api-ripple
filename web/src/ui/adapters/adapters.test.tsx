@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import DiffView from "@/ui/adapters/DiffView";
+import { DiffView } from "@adsk/weave-shadcn";
 import FileTree from "@/ui/adapters/FileTree";
 import MarkdownEditor from "@/ui/adapters/MarkdownEditor";
 import MarkdownPreview from "@/ui/adapters/MarkdownPreview";

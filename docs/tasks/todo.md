@@ -613,7 +613,7 @@ A4 is about 12 days. It is built in slices so each can be reviewed alone. Boxes 
 | A4.2 | Add domain and Add source wizard (adapter cards, targets, validate and preview, explicit host consent, created disabled), first-run screen | built locally |
 | A4.3 | Global Overview (KPI strip, needs attention, activity), Documents tab, Runs page with config snapshot | built locally |
 | A4.4 | Shell rework: rail groups with badges, context panel (`MasterList`), scoped Ctrl K, legacy route redirects | built locally, partly (see below) |
-| A4.5 | weave 1.2.0 W4 to W8 (separate repo), remove app-side duplicates | started (security fix and 4 components) |
+| A4.5 | weave 1.2.0 W4 to W8 (separate repo), remove app-side duplicates | built locally (W4 to W8 done; `Resizable` stays) |
 
 - [ ] A4.1 Domain and source screens. *Local:* `tests/test_a4_overview_api.py` (4), `scheduleModel.test.ts` (5), `e2e/registry.journey.spec.ts` (7: open a source from a domain, deep links survive refresh on Runs and Settings, schedule set and saved with the keyboard only, axe on `/domains`, `/d/aps`, a source and its settings). 240 pytest, 47 vitest, typecheck and build green.
 
@@ -647,3 +647,28 @@ State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI r
 - **Routes:** `/inbox` waits for A6. `/library/*` still redirects to `/vault/*` (the vault screens link to `/vault` in many places); `/settings/*` sub-routes and a mobile sheet for the domain panel are not built. The rail is not yet reordered to the spec's Overview, Inbox, Domains, Library, Runs, Explore, Settings.
 - **Add source supports one connector** (`aps_toc`), the only one that exists; `openapi` is A5. Source settings edit the schedule and enabled state, not targets or hosts yet.
 - **Manual hallway test** (5 tasks) not run.
+
+### weave 1.2.0-alpha.5: W4 to W8 complete (2026-10-30)
+
+weave repo (`weave-shadcn`, branch `feat/apiripple-brand`, commit `20c0b63`), vendored as `web/vendor/adsk-weave-shadcn-1.2.0-alpha.5.tgz`. Local evidence: weave 124 tests pass (it had one stale failing `Button` test, fixed), typecheck and build clean, Storybook builds, the six new stories are **axe clean in a real browser**; APIRipple web: 53 vitest, typecheck, bundle budget, whole browser suite 58 passed.
+
+- [ ] W4: `Collapsible`, `HoverCard`, `Tabs closable/dirty`, `Prose`, `CodeBlock`, `SortableList` (pointer plus keyboard with live announcements).
+- [ ] W5: `SidebarNavItem` count and dot badges with a spoken name, nesting, brand indicator bar; `SidebarGroup collapsible` (A4.5).
+- [ ] W6: `MasterList` (windowed: 2,000 rows draw about 30), `EntityHeader`, `StatCard`, `KpiStrip`, `Sparkline`, `ActivityFeed`, `RiskBadge`, `OperationBadge`, `FilterBar`, `DiffView`, `GraphLegend`.
+- [ ] W7: `@adsk/weave-shadcn/charts` (`AreaChart`, `BarChart`, `DonutChart`); a separate entry, the core bundle contains no `recharts` (checked).
+- [ ] W8: `RichText` sanitised; `TreeView` Home/End/arrows and `renderActions`; 10.8 MB zip and nine unused dependencies removed; README corrected; fonts documented as not shipped.
+
+**The app now uses them:** the Changes filters are a weave `FilterBar` (with removable chips, Clear all and a result count), `DiffView` comes from weave and the app copy is deleted, and the domain panel's source list is a weave `MasterList`, so the 200-row cap is gone.
+
+**Found while doing this:**
+
+- Storybook's axe run caught real defects before release: a close button inside a tablist (not allowed), a heading that skipped a level, and recharts sectors with no text alternative. All fixed; the donut's drawing is now `inert` and its legend carries the values.
+- A downloaded-package check (`npx depcheck`) was refused by the sandbox; unused dependencies were found by comparing imports with `package.json` instead.
+
+**Not done, honestly:**
+
+- **Lockfiles:** `package-lock.json` has its root dependency list updated by hand; `pnpm-lock.yaml` is not updated. No registry access. Run an install in `weave-shadcn` to refresh both.
+- **App `Resizable` stays.** It was written to survive duplicate module instances across chunks and is used by the vault and graph pages; swapping it for weave's primitive needs its own check on those pages.
+- **Fonts are not in `dist`**: the Artifakt licence was not checked, so this is the documented fallback, not the shipped fonts.
+- **The new components' colour contrast** is covered by the token tests only (the story axe run turns the contrast rule off).
+- Chart components are not used by the app yet.
