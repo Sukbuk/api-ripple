@@ -478,6 +478,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/registry/domains/{domain_id}/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Domain Drift
+         * @description Docs against spec for one domain: operations on one side only, and parameter mismatches.
+         */
+        get: operations["domain_drift_api_registry_domains__domain_id__drift_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/registry/overview": {
         parameters: {
             query?: never;
@@ -1847,6 +1867,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/registry/domains/{domain_id}/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Domain Drift
+         * @description Docs against spec for one domain: operations on one side only, and parameter mismatches.
+         */
+        get: operations["domain_drift_api_registry_domains__domain_id__drift_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/registry/overview": {
         parameters: {
             query?: never;
@@ -2752,6 +2792,26 @@ export interface components {
             kind: string;
             /** Target Roles */
             target_roles: string[];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Max Targets
+             * @default 1
+             */
+            max_targets: number;
+            /**
+             * Bundle
+             * @default false
+             */
+            bundle: boolean;
         };
         /** AttentionItem */
         AttentionItem: {
@@ -2782,6 +2842,10 @@ export interface components {
             event?: string | null;
             /** Origin */
             origin?: string | null;
+            /** Rule */
+            rule?: string | null;
+            /** Detector */
+            detector?: string | null;
         };
         /** ChangeRecord */
         ChangeRecord: {
@@ -3016,6 +3080,110 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
+        };
+        /** DriftCounts */
+        DriftCounts: {
+            /**
+             * Spec Operations
+             * @default 0
+             */
+            spec_operations: number;
+            /**
+             * Docs Operations
+             * @default 0
+             */
+            docs_operations: number;
+            /**
+             * Matched
+             * @default 0
+             */
+            matched: number;
+            /**
+             * Spec Only
+             * @default 0
+             */
+            spec_only: number;
+            /**
+             * Docs Only
+             * @default 0
+             */
+            docs_only: number;
+            /**
+             * Mismatched
+             * @default 0
+             */
+            mismatched: number;
+        };
+        /** DriftMismatch */
+        DriftMismatch: {
+            /** Operation */
+            operation: string;
+            /** Spec Source Id */
+            spec_source_id: string;
+            /** Docs Source Id */
+            docs_source_id: string;
+            /** Docs Page */
+            docs_page: string;
+            /** Notes */
+            notes: string[];
+        };
+        /** DriftOnlyItem */
+        DriftOnlyItem: {
+            /** Operation */
+            operation: string;
+            /** Source Id */
+            source_id: string;
+            /** Page */
+            page?: string | null;
+        };
+        /**
+         * DriftReport
+         * @description Facts only: which side is right is not something the report claims to know.
+         */
+        DriftReport: {
+            /** Applicable */
+            applicable: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Spec Sources
+             * @default []
+             */
+            spec_sources: string[];
+            /**
+             * Docs Sources
+             * @default []
+             */
+            docs_sources: string[];
+            /**
+             * @default {
+             *       "spec_operations": 0,
+             *       "docs_operations": 0,
+             *       "matched": 0,
+             *       "spec_only": 0,
+             *       "docs_only": 0,
+             *       "mismatched": 0
+             *     }
+             */
+            counts: components["schemas"]["DriftCounts"];
+            /**
+             * Spec Only
+             * @default []
+             */
+            spec_only: components["schemas"]["DriftOnlyItem"][];
+            /**
+             * Docs Only
+             * @default []
+             */
+            docs_only: components["schemas"]["DriftOnlyItem"][];
+            /**
+             * Mismatches
+             * @default []
+             */
+            mismatches: components["schemas"]["DriftMismatch"][];
         };
         /** EffectiveScheduleRecord */
         EffectiveScheduleRecord: {
@@ -3415,6 +3583,11 @@ export interface components {
              * @default []
              */
             errors: string[];
+            /**
+             * Notices
+             * @default []
+             */
+            notices: string[];
             /** Source Name */
             source_name?: string | null;
             /** Config */
@@ -3485,6 +3658,11 @@ export interface components {
              * @default []
              */
             errors: string[];
+            /**
+             * Notices
+             * @default []
+             */
+            notices: string[];
             /** Source Name */
             source_name?: string | null;
         };
@@ -3527,6 +3705,11 @@ export interface components {
              * @default []
              */
             errors: string[];
+            /**
+             * Notices
+             * @default []
+             */
+            notices: string[];
         };
         /** Schedule */
         Schedule: {
@@ -5043,6 +5226,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegistrySearch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    domain_drift_api_registry_domains__domain_id__drift_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriftReport"];
                 };
             };
             /** @description Validation Error */
@@ -8063,6 +8277,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegistrySearch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    domain_drift_api_registry_domains__domain_id__drift_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriftReport"];
                 };
             };
             /** @description Validation Error */

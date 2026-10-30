@@ -37,6 +37,7 @@ def _run_row(row: Any) -> dict[str, Any]:
     item["published"] = bool(summary.get("published"))
     item["gate"] = summary.get("gate") or ""
     item["errors"] = list(summary.get("errors") or [])[:10]
+    item["notices"] = list(summary.get("notices") or [])[:20]
     return item
 
 

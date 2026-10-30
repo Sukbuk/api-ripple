@@ -160,10 +160,22 @@ def _changes(body: BaseModel) -> dict[str, Any]:
 
 @router.get("/adapters", response_model=list[AdapterInfo])
 def list_adapters() -> list[AdapterInfo]:
-    return [
-        AdapterInfo(kind=k, target_roles=list(TARGET_ROLES.get(k, ())))
-        for k in list_adapter_kinds()
-    ]
+    from apiripple.adapters.registry import get_adapter
+
+    out = []
+    for kind in list_adapter_kinds():
+        adapter = get_adapter(kind)
+        out.append(
+            AdapterInfo(
+                kind=kind,
+                target_roles=list(TARGET_ROLES.get(kind, ())),
+                title=getattr(adapter, "title", kind),
+                summary=getattr(adapter, "summary", ""),
+                max_targets=adapter.capabilities.max_targets,
+                bundle=adapter.capabilities.bundle,
+            )
+        )
+    return out
 
 
 @router.get("/domains", response_model=list[DomainRecord])

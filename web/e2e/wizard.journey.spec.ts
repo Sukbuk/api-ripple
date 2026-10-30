@@ -78,6 +78,16 @@ test.describe("add a domain, add a source, check it, enable it and sync", () => 
         { timeout: 60_000 },
       )
       .toBe(3);
+    // Documents are stored before the run is closed; wait for the run itself to finish.
+    await expect
+      .poll(
+        async () => {
+          const r = await request.get("/api/registry/runs?source_id=partner_auth_v1");
+          return (await r.json())[0]?.status;
+        },
+        { timeout: 60_000 },
+      )
+      .toBe("success");
     await page.goto("/d/partner_apis/s/partner_auth_v1/documents");
     await expect(page.getByRole("cell", { name: "Getting Started" })).toBeVisible();
     await page.getByLabel("Search documents").fill("zzz-no-match");
@@ -98,8 +108,55 @@ test.describe("add a domain, add a source, check it, enable it and sync", () => 
     test(`axe clean on ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("main")).toBeVisible({ timeout: 15_000 });
+      await page.waitForLoadState("networkidle");
       const results = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
       expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
     });
   }
+});
+
+test.describe("add an OpenAPI source", () => {
+  test("check, create enabled, sync, and read one note per operation", async ({ page, request }) => {
+    await request.post("/api/registry/domains", {
+      data: { id: "spec_dom", display_name: "Spec domain", vault_folder: "Spec domain" },
+    });
+    await page.goto("/d/spec_dom/sources/new");
+    await page.getByRole("radio", { name: /OpenAPI spec/ }).check();
+    await page.getByRole("button", { name: "Next" }).click();
+
+    await page.getByLabel("Name", { exact: true }).fill("Items API");
+    await page.getByLabel("Spec URL").fill("https://api.example.com/openapi.yaml");
+    await page.getByRole("button", { name: "Next" }).click();
+
+    await expect(page.getByRole("button", { name: "Check targets" })).toBeDisabled();
+    await page.getByRole("checkbox", { name: "Allow api.example.com" }).check();
+    await page.getByRole("button", { name: "Check targets" }).click();
+    await expect(page.getByText(/Found 3 document/)).toBeVisible();
+    await expect(page.getByText("GET /items", { exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("switch", { name: "Enable now" }).click();
+    await page.getByRole("button", { name: "Create source" }).click();
+    await expect(page).toHaveURL(/\/d\/spec_dom\/s\/items_api$/);
+
+    await page.locator("#main").getByRole("button", { name: "Run sync" }).click();
+    await expect
+      .poll(
+        async () => {
+          const r = await request.get("/api/registry/sources/items_api/documents");
+          return (await r.json()).total;
+        },
+        { timeout: 60_000 },
+      )
+      .toBe(3);
+    await page.goto("/d/spec_dom/s/items_api/documents");
+    await expect(page.getByRole("cell", { name: "GET /items", exact: true })).toBeVisible();
+  });
+
+  test("the domain page offers the drift card only when both kinds of source exist", async ({
+    page,
+  }) => {
+    await page.goto("/d/spec_dom");
+    await expect(page.getByText("Docs and spec")).toHaveCount(0);
+  });
 });

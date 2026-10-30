@@ -110,6 +110,15 @@ function RunDetailView({ id }: { id: string }) {
                 </dl>
               </Stack>
             </PageBlock>
+            {data.notices.length > 0 ? (
+              <PageBlock title="Worth knowing">
+                <ul className="list-disc pl-5">
+                  {data.notices.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              </PageBlock>
+            ) : null}
             {data.errors.length > 0 ? (
               <PageBlock title="Errors">
                 <ul className="list-disc pl-5">

@@ -1,5 +1,8 @@
 import {
   Badge,
+  Banner,
+  BannerDescription,
+  BannerTitle,
   Button,
   KpiStrip,
   StatCard,
@@ -202,6 +205,19 @@ export default function SourcePage() {
     >
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
         {data && s ? (
+          <>
+          {(data.runs[0]?.notices ?? []).length > 0 ? (
+            <Banner variant="warning" className="mb-3">
+              <BannerTitle>Worth knowing about the last run</BannerTitle>
+              <BannerDescription>
+                <ul className="list-disc pl-5">
+                  {data.runs[0].notices.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              </BannerDescription>
+            </Banner>
+          ) : null}
           <Tabs
             value={active}
             onValueChange={(v: string) =>
@@ -329,6 +345,7 @@ export default function SourcePage() {
               <SettingsTab data={data} onSaved={reload} />
             </TabsContent>
           </Tabs>
+          </>
         ) : null}
       </StateBoundary>
     </PageFrame>

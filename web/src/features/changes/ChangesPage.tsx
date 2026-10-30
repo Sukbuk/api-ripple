@@ -77,6 +77,8 @@ const CHANGE_FACETS = [
     label: "Severity",
     options: [
       { value: "breaking", label: "Breaking" },
+      { value: "potential_breaking", label: "May break" },
+      { value: "non_breaking", label: "Compatible" },
       { value: "additive", label: "Additive" },
       { value: "docs", label: "Docs" },
     ],

@@ -39,6 +39,8 @@ def _slug(text: str) -> str:
 class UrlListAdapter:
     kind = "url_list"
     version = "1"
+    title = "Web pages"
+    summary = "Reads exactly the pages you list and tracks their text. Text changes are never labelled breaking."  # noqa: E501
     target_roles = ("page",)
     capabilities = AdapterCaps(multi_target=True, max_targets=MAX_PAGES)
     # The artifact is fetched from its own address, not from a base URL plus a path.

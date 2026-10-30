@@ -19,6 +19,7 @@ import type { DomainOverview } from "@/api/generated/models";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useBreadcrumbs } from "@/layout/breadcrumbs";
+import DriftCard from "@/features/registry/DriftCard";
 import HealthBadge from "@/features/registry/HealthBadge";
 import { describeSchedule, type ScheduleJson } from "@/features/registry/scheduleModel";
 import { When } from "@/features/registry/time";
@@ -96,6 +97,7 @@ export default function DomainPage() {
                 </Typography>
               </PageBlock>
             ) : null}
+            <DriftCard domainId={domainId} />
             <PageBlock title="Sources">
               {data.sources.length === 0 ? (
                 <Typography variant="body" className="text-[var(--foreground-muted)]">

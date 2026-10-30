@@ -37,6 +37,8 @@ def _slug(text: str) -> str:
 class FeedAdapter:
     kind = "feed"
     version = "1"
+    title = "Release feed"
+    summary = "Reads an RSS, Atom or GitHub releases feed. Each entry becomes a changelog note, and entries are never removed."  # noqa: E501
     target_roles = ("feed",)
     # A feed shows only its latest entries, so an entry that scrolls out is not a removal.
     capabilities = AdapterCaps(bundle=True, append_only=True, empty_ok=True, max_targets=1)

@@ -72,8 +72,12 @@ def _serve_fixture_cdn() -> None:
     }
     toc = json.loads((tests_root / manifest["sources"][0]["toc"]).read_text(encoding="utf-8"))
 
+    spec = (tests_root / "fixtures" / "openapi" / "items.yaml").read_bytes()
+
     async def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
+        if path.endswith("/openapi.yaml"):
+            return httpx.Response(200, content=spec, headers={"etag": 'W/"spec"'})
         if path.endswith(".json"):
             return httpx.Response(200, content=json.dumps(toc).encode("utf-8"))
         for suffix, body in pages.items():

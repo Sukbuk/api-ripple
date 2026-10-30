@@ -38,3 +38,5 @@ export type RunRow = S["RunRow"];
 export type RunDetail = S["RunDetail"];
 export type GlobalOverview = S["GlobalOverview"];
 export type RegistrySearch = S["RegistrySearch"];
+export type DriftReport = S["DriftReport"];
+export type AdapterInfo = S["AdapterInfo"];

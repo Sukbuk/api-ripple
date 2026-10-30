@@ -5,13 +5,14 @@ import {
   Input,
   Stack,
   Switch,
+  Textarea,
   Typography,
 } from "@adsk/weave-shadcn";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, api, patchJson, postJson } from "@/api/client";
-import type { DomainRecord } from "@/api/generated/models";
+import type { AdapterInfo, DomainRecord } from "@/api/generated/models";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import ScheduleEditor from "@/features/registry/ScheduleEditor";
 import {
@@ -35,15 +36,6 @@ import {
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useBreadcrumbs } from "@/layout/breadcrumbs";
 import { appNotify } from "@/lib/notifyApp";
-
-type AdapterInfo = { kind: string; target_roles: string[] };
-
-const ADAPTER_NOTES: Record<string, { title: string; text: string }> = {
-  aps_toc: {
-    title: "Autodesk documentation (APS)",
-    text: "Reads a documentation contents file and every page it lists. Best for APS portal documentation.",
-  },
-};
 
 export default function AddSourcePage() {
   const { domainId = "" } = useParams();
@@ -173,28 +165,28 @@ export default function AddSourcePage() {
 
           {stepName === "Connector" ? (
             <Stack gap="sm">
-              {(adapters.data ?? []).map((a) => {
-                const note = ADAPTER_NOTES[a.kind];
-                return (
-                  <label key={a.kind} className="flex cursor-pointer items-start gap-3 rounded-md border border-[var(--border)] p-3">
-                    <input
-                      type="radio"
-                      name="adapter"
-                      value={a.kind}
-                      checked={draft.adapter === a.kind}
-                      onChange={() => patch({ adapter: a.kind })}
-                    />
-                    <span>
-                      <Typography variant="label" className="block">
-                        {note?.title ?? a.kind}
-                      </Typography>
-                      <Typography variant="body" className="text-[var(--foreground-muted)]">
-                        {note?.text ?? `Targets: ${a.target_roles.join(", ")}`}
-                      </Typography>
-                    </span>
-                  </label>
-                );
-              })}
+              {(adapters.data ?? []).map((a) => (
+                <label
+                  key={a.kind}
+                  className="flex cursor-pointer items-start gap-3 rounded-md border border-[var(--border)] p-3"
+                >
+                  <input
+                    type="radio"
+                    name="adapter"
+                    value={a.kind}
+                    checked={draft.adapter === a.kind}
+                    onChange={() => patch({ adapter: a.kind })}
+                  />
+                  <span>
+                    <Typography variant="label" className="block">
+                      {a.title || a.kind}
+                    </Typography>
+                    <Typography variant="body" className="text-[var(--foreground-muted)]">
+                      {a.summary || `Targets: ${a.target_roles.join(", ")}`}
+                    </Typography>
+                  </span>
+                </label>
+              ))}
               <Typography variant="caption" className="text-[var(--foreground-muted)]">
                 The connector cannot be changed later; add a new source to use a different one.
               </Typography>
@@ -225,30 +217,86 @@ export default function AddSourcePage() {
                   }}
                 />
               </FormControl>
-              <FormControl label="Contents URL">
-                <Input
-                  aria-label="Contents URL"
-                  placeholder="https://…/toc/my_api_v1.json"
-                  value={draft.tocUrl}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => patch({ tocUrl: e.target.value })}
-                />
-              </FormControl>
-              <FormControl label="Page base URL">
-                <Input
-                  aria-label="Page base URL"
-                  placeholder="https://…/pages"
-                  value={draft.pageBase}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => patch({ pageBase: e.target.value })}
-                />
-              </FormControl>
-              <FormControl label="Portal base URL">
-                <Input
-                  aria-label="Portal base URL"
-                  placeholder="https://…/en/docs"
-                  value={draft.portalBase}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => patch({ portalBase: e.target.value })}
-                />
-              </FormControl>
+              {draft.adapter === "openapi" ? (
+                <>
+                  <FormControl label="Spec URL (OpenAPI 3.0 or 3.1, JSON or YAML)">
+                    <Input
+                      aria-label="Spec URL"
+                      placeholder="https://…/openapi.yaml"
+                      value={draft.specUrl}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => patch({ specUrl: e.target.value })}
+                    />
+                  </FormControl>
+                  <label className="flex items-center gap-2">
+                    <Switch
+                      checked={draft.useOasdiff}
+                      onCheckedChange={(v: boolean) => patch({ useOasdiff: v })}
+                      aria-label="Use oasdiff when it is installed"
+                    />
+                    <span>Use oasdiff when it is installed (optional; the built-in comparison is the fallback)</span>
+                  </label>
+                </>
+              ) : null}
+              {draft.adapter === "feed" ? (
+                <FormControl label="Feed URL (RSS, Atom or GitHub releases)">
+                  <Input
+                    aria-label="Feed URL"
+                    placeholder="https://…/releases.atom"
+                    value={draft.feedUrl}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => patch({ feedUrl: e.target.value })}
+                  />
+                </FormControl>
+              ) : null}
+              {draft.adapter === "url_list" ? (
+                <>
+                  <FormControl label="Page addresses, one per line (at most 100)">
+                    <Textarea
+                      aria-label="Page addresses"
+                      rows={6}
+                      value={draft.pageUrls}
+                      onChange={(e: ChangeEvent<HTMLTextAreaElement>) => patch({ pageUrls: e.target.value })}
+                    />
+                  </FormControl>
+                  <FormControl label="Parts of the page to ignore, one CSS selector per line (optional)">
+                    <Textarea
+                      aria-label="Ignore selectors"
+                      rows={3}
+                      value={draft.ignoreSelectors}
+                      onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+                        patch({ ignoreSelectors: e.target.value })
+                      }
+                    />
+                  </FormControl>
+                </>
+              ) : null}
+              {draft.adapter === "aps_toc" ? (
+                <>
+                  <FormControl label="Contents URL">
+                    <Input
+                      aria-label="Contents URL"
+                      placeholder="https://…/toc/my_api_v1.json"
+                      value={draft.tocUrl}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => patch({ tocUrl: e.target.value })}
+                    />
+                  </FormControl>
+                  <FormControl label="Page base URL">
+                    <Input
+                      aria-label="Page base URL"
+                      placeholder="https://…/pages"
+                      value={draft.pageBase}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => patch({ pageBase: e.target.value })}
+                    />
+                  </FormControl>
+                  <FormControl label="Portal base URL">
+                    <Input
+                      aria-label="Portal base URL"
+                      placeholder="https://…/en/docs"
+                      value={draft.portalBase}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => patch({ portalBase: e.target.value })}
+                    />
+                  </FormControl>
+                </>
+              ) : null}
             </Stack>
           ) : null}
 
@@ -328,8 +376,8 @@ export default function AddSourcePage() {
                 </dd>
                 <dt>Connector</dt>
                 <dd>{draft.adapter}</dd>
-                <dt>Contents URL</dt>
-                <dd>{draft.tocUrl}</dd>
+                <dt>{targetsFor(draft).length === 1 ? "Address" : "Addresses"}</dt>
+                <dd>{targetsFor(draft).map((t) => t.url).join(", ")}</dd>
                 <dt>Allowed hosts</dt>
                 <dd>{draft.consented.join(", ")}</dd>
                 <dt>Documents found</dt>

@@ -57,6 +57,8 @@ def artifact_for(doc: PageDocument) -> DiscoveredPage:
 class OpenApiAdapter:
     kind = "openapi"
     version = "1"
+    title = "OpenAPI spec"
+    summary = "Reads one OpenAPI 3.0 or 3.1 file (JSON or YAML) and tracks every operation. It can prove which changes may break a client."  # noqa: E501
     target_roles = ("spec",)
     capabilities = AdapterCaps(preview=True, operations=True, max_targets=1, bundle=True)
 

@@ -412,7 +412,7 @@ Plan docs: `docs/plan/v4/` (README, 30–36). Status: **proposed, awaiting owner
 - [x] weave-shadcn 1.2.0 plan (brand layer, `dark-black`, tokens, components): [35](../plan/v4/35-weave-shadcn-plan.md)
 - [x] Roadmap A0–A8 with exit criteria and traceability: [36](../plan/v4/36-roadmap.md)
 - [x] Owner decisions 2026-10-26: rename everything now (D-4, Q6); insight notes, packs deferred (D-5); follow OS with ADSK Black and ADSK Light schemes (D-9, Q7); docs approved, no implementation yet. D-6…D-8, D-10 and Q8–Q11 stay on defaults.
-- [ ] A0 Finish foundations · [ ] A1 Brand and theme · [ ] A2 Registry (built, CI pending) · [ ] A3 Connector core (built, CI pending) · [ ] A4 UX · [ ] A5 New sources · [ ] A6 Change intelligence · [ ] A7 Agent surface · [ ] A8 Pilot
+- [ ] A0 Finish foundations · [ ] A1 Brand and theme · [ ] A2 Registry (built, CI pending) · [ ] A3 Connector core (built, CI pending) · [ ] A4 UX (built, CI pending) · [ ] A5 New sources (built, CI pending) · [ ] A6 Change intelligence · [ ] A7 Agent surface · [ ] A8 Pilot
 
 ### Review
 
@@ -672,3 +672,41 @@ weave repo (`weave-shadcn`, branch `feat/apiripple-brand`, commit `20c0b63`), ve
 - **Fonts are not in `dist`**: the Artifakt licence was not checked, so this is the documented fallback, not the shipped fonts.
 - **The new components' colour contrast** is covered by the token tests only (the story axe run turns the contrast rule off).
 - Chart components are not used by the app yet.
+
+### A5 progress (2026-10-30)
+
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Local evidence: 301 pytest (the A5 files add 49), 57 vitest, typecheck, ruff, brand-lint, bundle budget, and the whole browser suite **61 passed three times in a row**.
+
+- [ ] A5.1 `openapi` connector: OpenAPI 3.0 and 3.1, JSON or YAML, one document per operation keyed `METHOD /path`, local `$ref` only with depth 10 and cycle caps, external refs reported and never fetched, Swagger 2.0 refused with a reason, 10 MB and 400k-node caps. One request reads a spec; an unchanged spec is answered 304 and the stored documents are written again. Native rules (`diff/openapi_rules.py`) label what they can prove with a rule id: `breaking`, `potential_breaking`, `non_breaking`, `docs`. *Local:* `tests/test_a5_openapi.py` (32).
+- [ ] A5.2 `url_list` connector: exactly the listed pages (at most 100, no crawling), readable text only, boilerplate removal is a visible `ignore_selectors` setting (a bad selector does not stop the run), pages that look built by JavaScript are flagged in the run. *Local:* `tests/test_a5_text_sources.py`.
+- [ ] A5.3 `feed` connector (the old `feed_rss.py` scaffold is now a registered adapter): RSS, Atom and GitHub releases, DOCTYPE and entity declarations refused, an entry that slides out of the window is never archived (`append_only`).
+- [ ] A5.4 Optional `oasdiff`: found in settings or on PATH, major version checked, started with an argument list, a timeout, an output cap and a small environment, never given a spec with an external `$ref`. When it is missing, too old, failing or unreadable, the run records "Contract analysis unavailable: <reason>" and keeps the built-in result; the source page shows it as a banner and the run page lists it.
+- [ ] A5.5 Docs-vs-spec drift: `GET /api/registry/domains/{id}/drift` and a card on the domain page when a domain has both a spec and a documentation source. Facts only (operations on one side, parameter differences); it says plainly when the domain lacks one of the two kinds. *Local:* `tests/test_a5_drift.py`.
+- [ ] A5 UI: the add-source wizard offers all four connectors with their own fields (spec URL and the oasdiff switch, feed URL, one page per line plus ignore selectors); adapter cards come from the API; the Changes filter has "May break" and "Compatible". *Local:* `wizardModel.test.ts` (15), `e2e/wizard.journey.spec.ts` (an OpenAPI source is added, checked, enabled and synced in a real browser).
+
+**Exit criteria:**
+
+| Exit | Proof |
+|------|-------|
+| A YAML key reorder produces 0 changes | `test_a_reordered_spec_produces_zero_changes_and_no_new_versions` (YAML sorted, then JSON unsorted: same hashes, no new version, no change rows, notes byte-identical) |
+| An added required parameter is exactly one `potential_breaking` (native) or a mapped oasdiff rule | `test_an_added_required_parameter_is_exactly_one_potential_breaking`; mapped: `test_oasdiff_classification_replaces_the_native_one_for_that_operation` |
+| Without oasdiff the UI says "Contract analysis unavailable", never "no changes" | `test_without_oasdiff_the_run_says_analysis_is_unavailable_never_no_changes`, plus wrong version, failing and garbled output |
+| The `url_list` fixture produces no `breaking` | `test_a_text_change_is_never_labelled_breaking_even_when_it_sounds_like_one`; structurally, `diff/text_rules.py` caps every item at `docs` |
+| Syncing a non-APS domain makes 0 requests to Autodesk or GitHub hosts | `test_syncing_a_non_aps_domain_makes_no_request_to_autodesk_or_github` (the SDK hook is on, and still does not run without an APS source) |
+
+**Found while doing A5:**
+
+- The SDK hook ran once per sync whatever the sources were. It would have called GitHub and npm for a spec-only install. It now runs only when an `aps_toc` source is in the run.
+- `reparse` would have fed a stored spec to the HTML parser. It now skips sources that are not `aps_toc`.
+- A failing `NotificationFlyout` label ("Notifications (1 unread)" against a visible "1") made the accessibility run fail now and then in the full suite. Reproduced with a test that creates an unread notification, fixed in weave 1.2.0-alpha.6.
+- The wizard check message for an unreadable target now says why ("Swagger 2.0 is not supported") instead of "1 target could not be read".
+- The wizard journey asserted on documents before the run had closed; it now waits for the run to be `success`.
+
+**Not done, honestly:**
+
+- **oasdiff has not been run against the real tool.** It is not installed here. The runner, version check, limits and the JSON mapping are tested against a stand-in program that prints oasdiff-shaped output, and the field names (`id`, `text`, `level`, `operation`, `path`) come from its documentation, not from a run. The proof of concept in the plan (10 to 20 fixture pairs, a licence note, one colleague on another OS) is still to do and should gate turning `use_oasdiff` on by default.
+- **A removed operation is not a change record.** It is archived after two healthy reads (the A3 rule), but "operation removed" is not yet listed in Changes as `breaking`. That needs the A6 change columns.
+- **The risk words live in the change detail** (`severity`, `rule`, `detector`), not yet in the `technical_risk` columns from migration 008 (A6). The UI shows them as filter words; `RiskBadge` is not used on rows yet.
+- **`Document` is still not the stored model**: openapi operations are stored as `PageDocument` with an endpoint, which is what the existing diff, render and graph code reads. Revisit with A7.
+- **GitHub releases** are covered as an Atom feed; there is no GitHub API client.
+- **No robots.txt handling or per-host rate limit for `url_list`** beyond the client-wide limit. The page limit is 100.

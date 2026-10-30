@@ -17,7 +17,7 @@ test.describe("graph explorer UX", () => {
     // The hermetic workspace has no stored pages, so the graph is empty and no canvas is drawn.
     // The canvas size is only checked when there is data to draw.
     const canvas = page.getByRole("img", { name: "Graph canvas" });
-    if (!(await canvas.isVisible({ timeout: 5_000 }).catch(() => false))) {
+    if (!(await canvas.waitFor({ timeout: 15_000 }).then(() => true).catch(() => false))) {
       await expect(page.getByRole("treeitem", { name: /^Api \(0\)/ })).toBeVisible();
       return;
     }

@@ -10,6 +10,13 @@ export type SourceDraft = {
   tocUrl: string;
   pageBase: string;
   portalBase: string;
+  specUrl: string;
+  /** One page address per line (url_list). */
+  pageUrls: string;
+  feedUrl: string;
+  useOasdiff: boolean;
+  /** One CSS selector per line (url_list). */
+  ignoreSelectors: string;
   consented: string[];
 };
 
@@ -29,6 +36,11 @@ export const EMPTY_DRAFT: SourceDraft = {
   tocUrl: "",
   pageBase: "",
   portalBase: "",
+  specUrl: "",
+  pageUrls: "",
+  feedUrl: "",
+  useOasdiff: false,
+  ignoreSelectors: "",
   consented: [],
 };
 
@@ -53,25 +65,52 @@ export function hostOf(url: string): string | null {
   }
 }
 
-/** Every host the draft would read from, in a stable order. */
-export function hostsFor(draft: SourceDraft): string[] {
-  const hosts = [draft.tocUrl, draft.pageBase, draft.portalBase]
-    .map((u) => (u ? hostOf(u) : null))
-    .filter((h): h is string => h !== null);
-  return [...new Set(hosts)].sort();
-}
+const lines = (text: string): string[] =>
+  text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 export function targetsFor(draft: SourceDraft): { role: string; url: string }[] {
-  return draft.tocUrl ? [{ role: "toc", url: draft.tocUrl.trim() }] : [];
+  switch (draft.adapter) {
+    case "openapi":
+      return draft.specUrl.trim() ? [{ role: "spec", url: draft.specUrl.trim() }] : [];
+    case "url_list":
+      return [...new Set(lines(draft.pageUrls))].map((url) => ({ role: "page", url }));
+    case "feed":
+      return draft.feedUrl.trim() ? [{ role: "feed", url: draft.feedUrl.trim() }] : [];
+    default:
+      return draft.tocUrl.trim() ? [{ role: "toc", url: draft.tocUrl.trim() }] : [];
+  }
 }
 
-export function adapterConfigFor(draft: SourceDraft): Record<string, string> {
-  const toc = draft.tocUrl.trim();
-  return {
-    toc_base_url: toc.includes("/") ? toc.slice(0, toc.lastIndexOf("/")) : toc,
-    page_base_url: draft.pageBase.trim().replace(/\/+$/, ""),
-    portal_base_url: draft.portalBase.trim().replace(/\/+$/, ""),
-  };
+export function adapterConfigFor(draft: SourceDraft): Record<string, unknown> {
+  switch (draft.adapter) {
+    case "openapi":
+      return { use_oasdiff: draft.useOasdiff };
+    case "url_list":
+      return { ignore_selectors: lines(draft.ignoreSelectors) };
+    case "feed":
+      return {};
+    default: {
+      const toc = draft.tocUrl.trim();
+      return {
+        toc_base_url: toc.includes("/") ? toc.slice(0, toc.lastIndexOf("/")) : toc,
+        page_base_url: draft.pageBase.trim().replace(/\/+$/, ""),
+        portal_base_url: draft.portalBase.trim().replace(/\/+$/, ""),
+      };
+    }
+  }
+}
+
+/** Every host the draft would read from, in a stable order. */
+export function hostsFor(draft: SourceDraft): string[] {
+  const urls =
+    draft.adapter === "aps_toc"
+      ? [draft.tocUrl, draft.pageBase, draft.portalBase]
+      : targetsFor(draft).map((t) => t.url);
+  const hosts = urls.map((u) => (u ? hostOf(u) : null)).filter((h): h is string => h !== null);
+  return [...new Set(hosts)].sort();
 }
 
 /** Why the draft cannot leave this step, or `null` when it can. */
@@ -82,11 +121,21 @@ export function stepProblem(step: Step, draft: SourceDraft, preview: Preview | n
     case "Targets": {
       if (!draft.name.trim()) return "Give the source a name.";
       if (!isSlug(draft.id)) return "The ID may use lowercase letters, digits, dot, dash and underscore.";
-      for (const [label, url] of [
-        ["Contents URL", draft.tocUrl],
-        ["Page base URL", draft.pageBase],
-        ["Portal base URL", draft.portalBase],
-      ] as const) {
+      const required: (readonly [string, string])[] =
+        draft.adapter === "openapi"
+          ? [["Spec URL", draft.specUrl]]
+          : draft.adapter === "feed"
+            ? [["Feed URL", draft.feedUrl]]
+            : draft.adapter === "url_list"
+              ? lines(draft.pageUrls).map((u, i) => [`Page ${i + 1}`, u] as const)
+              : [
+                  ["Contents URL", draft.tocUrl],
+                  ["Page base URL", draft.pageBase],
+                  ["Portal base URL", draft.portalBase],
+                ];
+      if (required.length === 0) return "Add at least one address.";
+      if (draft.adapter === "url_list" && required.length > 100) return "Add at most 100 pages.";
+      for (const [label, url] of required) {
         if (!hostOf(url)) return `${label} must be a full http or https address.`;
       }
       return null;
@@ -104,5 +153,16 @@ export function stepProblem(step: Step, draft: SourceDraft, preview: Preview | n
 
 /** The check only counts for the draft it was run against; any edit invalidates it. */
 export function previewKey(draft: SourceDraft): string {
-  return JSON.stringify([draft.adapter, draft.tocUrl, draft.pageBase, draft.portalBase, [...draft.consented].sort()]);
+  return JSON.stringify([
+    draft.adapter,
+    draft.tocUrl,
+    draft.pageBase,
+    draft.portalBase,
+    draft.specUrl,
+    draft.pageUrls,
+    draft.feedUrl,
+    draft.useOasdiff,
+    draft.ignoreSelectors,
+    [...draft.consented].sort(),
+  ]);
 }

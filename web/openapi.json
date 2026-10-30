@@ -1487,6 +1487,49 @@
         }
       }
     },
+    "/api/registry/domains/{domain_id}/drift": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Domain Drift",
+        "description": "Docs against spec for one domain: operations on one side only, and parameter mismatches.",
+        "operationId": "domain_drift_api_registry_domains__domain_id__drift_get",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriftReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registry/overview": {
       "get": {
         "tags": [
@@ -5819,6 +5862,49 @@
         }
       }
     },
+    "/api/v1/registry/domains/{domain_id}/drift": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Domain Drift",
+        "description": "Docs against spec for one domain: operations on one side only, and parameter mismatches.",
+        "operationId": "domain_drift_api_registry_domains__domain_id__drift_get_v1",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriftReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/registry/overview": {
       "get": {
         "tags": [
@@ -8684,6 +8770,26 @@
             },
             "type": "array",
             "title": "Target Roles"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
+          "max_targets": {
+            "type": "integer",
+            "title": "Max Targets",
+            "default": 1
+          },
+          "bundle": {
+            "type": "boolean",
+            "title": "Bundle",
+            "default": false
           }
         },
         "type": "object",
@@ -8795,6 +8901,28 @@
               }
             ],
             "title": "Origin"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
+          "detector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detector"
           }
         },
         "type": "object",
@@ -9674,6 +9802,177 @@
           "updated_at"
         ],
         "title": "DomainRecord"
+      },
+      "DriftCounts": {
+        "properties": {
+          "spec_operations": {
+            "type": "integer",
+            "title": "Spec Operations",
+            "default": 0
+          },
+          "docs_operations": {
+            "type": "integer",
+            "title": "Docs Operations",
+            "default": 0
+          },
+          "matched": {
+            "type": "integer",
+            "title": "Matched",
+            "default": 0
+          },
+          "spec_only": {
+            "type": "integer",
+            "title": "Spec Only",
+            "default": 0
+          },
+          "docs_only": {
+            "type": "integer",
+            "title": "Docs Only",
+            "default": 0
+          },
+          "mismatched": {
+            "type": "integer",
+            "title": "Mismatched",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "DriftCounts"
+      },
+      "DriftMismatch": {
+        "properties": {
+          "operation": {
+            "type": "string",
+            "title": "Operation"
+          },
+          "spec_source_id": {
+            "type": "string",
+            "title": "Spec Source Id"
+          },
+          "docs_source_id": {
+            "type": "string",
+            "title": "Docs Source Id"
+          },
+          "docs_page": {
+            "type": "string",
+            "title": "Docs Page"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation",
+          "spec_source_id",
+          "docs_source_id",
+          "docs_page",
+          "notes"
+        ],
+        "title": "DriftMismatch"
+      },
+      "DriftOnlyItem": {
+        "properties": {
+          "operation": {
+            "type": "string",
+            "title": "Operation"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation",
+          "source_id"
+        ],
+        "title": "DriftOnlyItem"
+      },
+      "DriftReport": {
+        "properties": {
+          "applicable": {
+            "type": "boolean",
+            "title": "Applicable"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "spec_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Spec Sources",
+            "default": []
+          },
+          "docs_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Docs Sources",
+            "default": []
+          },
+          "counts": {
+            "$ref": "#/components/schemas/DriftCounts",
+            "default": {
+              "spec_operations": 0,
+              "docs_operations": 0,
+              "matched": 0,
+              "spec_only": 0,
+              "docs_only": 0,
+              "mismatched": 0
+            }
+          },
+          "spec_only": {
+            "items": {
+              "$ref": "#/components/schemas/DriftOnlyItem"
+            },
+            "type": "array",
+            "title": "Spec Only",
+            "default": []
+          },
+          "docs_only": {
+            "items": {
+              "$ref": "#/components/schemas/DriftOnlyItem"
+            },
+            "type": "array",
+            "title": "Docs Only",
+            "default": []
+          },
+          "mismatches": {
+            "items": {
+              "$ref": "#/components/schemas/DriftMismatch"
+            },
+            "type": "array",
+            "title": "Mismatches",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "applicable"
+        ],
+        "title": "DriftReport",
+        "description": "Facts only: which side is right is not something the report claims to know."
       },
       "EffectiveScheduleRecord": {
         "properties": {
@@ -10928,6 +11227,14 @@
             "title": "Errors",
             "default": []
           },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notices",
+            "default": []
+          },
           "source_name": {
             "anyOf": [
               {
@@ -11105,6 +11412,14 @@
             "title": "Errors",
             "default": []
           },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notices",
+            "default": []
+          },
           "source_name": {
             "anyOf": [
               {
@@ -11243,6 +11558,14 @@
             },
             "type": "array",
             "title": "Errors",
+            "default": []
+          },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notices",
             "default": []
           }
         },

@@ -543,6 +543,12 @@ async def test_without_oasdiff_the_run_says_analysis_is_unavailable_never_no_cha
     await sync(settings, net)
     run = last_summary(store)
     assert any("Contract analysis unavailable" in n and "not found" in n for n in run["notices"])
+    # The screens read the same notices, so the page cannot say "no changes" in silence.
+    from apiripple.registry.overview import list_runs
+
+    assert any(
+        "Contract analysis unavailable" in n for n in list_runs(store, "items_api")[0]["notices"]
+    )
     # The built-in comparison still reported the change.
     assert ("potential_breaking", "openapi:param-required-added") in {
         (c["severity"], c["rule"]) for c in changes(store)

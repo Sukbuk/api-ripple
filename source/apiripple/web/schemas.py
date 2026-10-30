@@ -255,6 +255,10 @@ class TargetRecord(BaseModel):
 class AdapterInfo(BaseModel):
     kind: str
     target_roles: list[str]
+    title: str = ""
+    summary: str = ""
+    max_targets: int = 1
+    bundle: bool = False
 
 
 class ImportReportModel(BaseModel):
@@ -316,6 +320,8 @@ class RunSummary(BaseModel):
     published: bool = False
     gate: str = ""
     errors: list[str] = []
+    # Things worth knowing that did not stop the run, such as "Contract analysis unavailable".
+    notices: list[str] = []
 
 
 class SourceSummary(BaseModel):
