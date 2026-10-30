@@ -120,3 +120,11 @@ pr merge complete
 https://github.com/Sukbuk/tas-sync/pull/4/checks (and CI screenshots, then the passing run on the CI fix)
 
 complete a4.5
+
+weave branch is pushed
+
+I do not what to merge the weave branch just yet. continue with w4-w8
+
+complete the open weave items as much as you can
+
+What needs to happen nexts
