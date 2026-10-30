@@ -13,6 +13,8 @@ import {
   LibraryRedirect,
 } from "@/routes/legacyRedirects";
 import {
+  AddDomainPage,
+  AddSourcePage,
   ChangesPage,
   CypherPage,
   DomainPage,
@@ -22,6 +24,7 @@ import {
   JobsPage,
   OntologyPage,
   OverviewPage,
+  RunsPage,
   SchedulePage,
   SearchPage,
   SettingsPage,
@@ -58,6 +61,10 @@ export default function App() {
                   <Route element={<AppShell />}>
                     <Route index element={<OverviewPage />} />
                     <Route path="domains" element={<DomainsIndexPage />} />
+                    <Route path="domains/new" element={<AddDomainPage />} />
+                    <Route path="d/:domainId/sources/new" element={<AddSourcePage />} />
+                    <Route path="runs" element={<RunsPage />} />
+                    <Route path="runs/:runId" element={<RunsPage />} />
                     <Route path="d/:domainId" element={<DomainPage />} />
                     <Route path="d/:domainId/s/:sourceId" element={<SourcePage />} />
                     <Route path="d/:domainId/s/:sourceId/:tab" element={<SourcePage />} />

@@ -13,6 +13,9 @@ export const DomainPage = lazy(() => import("@/features/registry/DomainPage"));
 export const DomainsIndexPage = lazy(() =>
   import("@/features/registry/DomainPage").then((m) => ({ default: m.DomainsIndexPage })),
 );
+export const AddDomainPage = lazy(() => import("@/features/registry/AddDomainPage"));
+export const AddSourcePage = lazy(() => import("@/features/registry/AddSourcePage"));
+export const RunsPage = lazy(() => import("@/features/registry/RunsPage"));
 export const SourcePage = lazy(() => import("@/features/registry/SourcePage"));
 
 export const LinksPage = lazy(() => import("@/features/links/LinksPage"));

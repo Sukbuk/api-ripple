@@ -109,3 +109,71 @@ def test_source_runs_endpoint_is_newest_first_and_scoped(client: TestClient) -> 
     assert [r["id"] for r in runs] == [second, first]
     assert runs[0]["errors"] == ["boom", "boom"]
     assert client.get("/api/registry/sources/nope/runs").status_code == 404
+
+
+def _document(store: Store, source_id: str, slug: str, name: str, kind: str, status: str = "active") -> None:
+    now = "2026-10-29T00:00:00+00:00"
+    with store.connect() as conn:
+        conn.execute(
+            "INSERT INTO pages (page_key, source_id, cdn_source, portal_url, display_name, "
+            "first_seen, last_changed) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (f"k-{slug}", source_id, slug, f"https://x/{slug}", name, now, now),
+        )
+        conn.execute(
+            "INSERT INTO page_registry (page_id, page_key, source_id, note_path, kind, status, "
+            "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (f"{source_id}:{slug}", f"k-{slug}", source_id, f"APS/Alpha/{name}.md", kind, status, now),
+        )
+
+
+def test_documents_tab_filters_by_kind_and_text_and_hides_removed(client: TestClient) -> None:
+    store = Store(get_settings().db_path())
+    _document(store, "a_v1", "one", "Create asset", "http_reference")
+    _document(store, "a_v1", "two", "Getting started", "guide")
+    _document(store, "a_v1", "gone", "Old page", "guide", status="removed")
+    _document(store, "b_v1", "other", "Other source", "guide")
+    body = client.get("/api/registry/sources/a_v1/documents").json()
+    assert body["total"] == 2 and body["kinds"] == ["guide", "http_reference"]
+    assert [i["display_name"] for i in body["items"]] == ["Create asset", "Getting started"]
+    guides = client.get("/api/registry/sources/a_v1/documents?kind=guide").json()
+    assert [i["display_name"] for i in guides["items"]] == ["Getting started"]
+    found = client.get("/api/registry/sources/a_v1/documents?q=100%25").json()
+    assert found["total"] == 0  # a literal percent sign, not a wildcard
+    assert client.get("/api/registry/sources/a_v1/documents?q=asset").json()["total"] == 1
+    assert client.get("/api/registry/sources/nope/documents").status_code == 404
+
+
+def test_global_overview_first_run_then_needs_attention(client: TestClient) -> None:
+    first = client.get("/api/registry/overview").json()
+    assert first["first_run"] is False  # two sources are enabled, so the app is not empty
+    store = Store(get_settings().db_path())
+    _run(store, "a_v1", "failed")
+    _run(store, "b_v1", "success")
+    body = client.get("/api/registry/overview").json()
+    assert body["totals"]["domains"] == 1 and body["totals"]["sources"] == 3
+    assert [a["source_id"] for a in body["needs_attention"]] == ["a_v1"]
+    assert body["domains"][0]["healthy"] == 1
+    assert [r["source_id"] for r in body["activity"]] == ["b_v1", "a_v1"]
+    assert body["activity"][0]["source_name"] == "Beta"
+
+
+def test_run_detail_has_the_config_snapshot_and_a_404(client: TestClient) -> None:
+    store = Store(get_settings().db_path())
+    run_id = store.start_run(
+        source_id="a_v1", trigger="scheduled", config_json={"source": {"id": "a_v1"}}
+    )
+    store.finish_run(
+        run_id,
+        status="success",
+        pages_total=1,
+        pages_ok=1,
+        pages_not_modified=0,
+        pages_failed=0,
+        summary={"published": True, "missing": {"flagged": 2}, "publish": {"writes": 1}},
+    )
+    body = client.get(f"/api/registry/runs/{run_id}").json()
+    assert body["config"] == {"source": {"id": "a_v1"}}
+    assert body["trigger"] == "scheduled" and body["missing"] == {"flagged": 2}
+    assert client.get("/api/registry/runs/9999").status_code == 404
+    listed = client.get("/api/registry/runs?source_id=a_v1").json()
+    assert [r["id"] for r in listed] == [run_id]

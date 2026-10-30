@@ -19,11 +19,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, api, patchJson } from "@/api/client";
-import type { RunSummary, SourceOverview } from "@/api/generated/models";
+import type { RunRow, SourceOverview } from "@/api/generated/models";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useBreadcrumbs } from "@/layout/breadcrumbs";
+import DocumentsTab from "@/features/registry/DocumentsTab";
 import HealthBadge from "@/features/registry/HealthBadge";
+import { RunsTable } from "@/features/registry/RunsPage";
 import ScheduleEditor from "@/features/registry/ScheduleEditor";
 import {
   type ScheduleDraft,
@@ -35,12 +37,20 @@ import {
 } from "@/features/registry/scheduleModel";
 import { When } from "@/features/registry/time";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { useFeatures } from "@/hooks/useFeatures";
 import { useJobAction } from "@/jobs/useJobAction";
 import { appNotify } from "@/lib/notifyApp";
 
-const TABS = ["overview", "runs", "settings"] as const;
+const TABS = ["overview", "changes", "documents", "graph", "runs", "settings"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_LABEL: Record<Tab, string> = { overview: "Overview", runs: "Runs", settings: "Settings" };
+const TAB_LABEL: Record<Tab, string> = {
+  overview: "Overview",
+  changes: "Changes",
+  documents: "Documents",
+  graph: "Graph",
+  runs: "Runs",
+  settings: "Settings",
+};
 
 function Kpi({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -52,50 +62,6 @@ function Kpi({ label, children }: { label: string; children: React.ReactNode }) 
         {children}
       </Typography>
     </div>
-  );
-}
-
-function RunsTable({ runs }: { runs: RunSummary[] }) {
-  if (runs.length === 0) {
-    return (
-      <Typography variant="body" className="text-[var(--foreground-muted)]">
-        This source has not run yet.
-      </Typography>
-    );
-  }
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Run</TableHead>
-          <TableHead>Started</TableHead>
-          <TableHead>Trigger</TableHead>
-          <TableHead>Result</TableHead>
-          <TableHead>Pages</TableHead>
-          <TableHead>Published</TableHead>
-          <TableHead>Notes</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {runs.map((r) => (
-          <TableRow key={r.id}>
-            <TableCell>#{r.id}</TableCell>
-            <TableCell>
-              <When iso={r.started_at} />
-            </TableCell>
-            <TableCell>{r.trigger ?? "manual"}</TableCell>
-            <TableCell>
-              <Badge variant="outline">{r.status}</Badge>
-            </TableCell>
-            <TableCell>
-              {r.pages_ok ?? 0} ok, {r.pages_not_modified ?? 0} unchanged, {r.pages_failed ?? 0} failed
-            </TableCell>
-            <TableCell>{r.published ? "Yes" : "No"}</TableCell>
-            <TableCell>{r.gate || r.errors[0] || ""}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
   );
 }
 
@@ -204,6 +170,8 @@ export default function SourcePage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const syncJob = useJobAction("sync");
+  const features = useFeatures();
+  const visibleTabs = TABS.filter((t) => t !== "graph" || features.graph);
   const active: Tab = (TABS as readonly string[]).includes(tab ?? "") ? (tab as Tab) : "overview";
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -212,7 +180,7 @@ export default function SourcePage() {
   });
   const runs = useQuery({
     queryKey: ["source-runs", sourceId],
-    queryFn: () => api<RunSummary[]>(`/api/registry/sources/${sourceId}/runs`),
+    queryFn: () => api<RunRow[]>(`/api/registry/runs?source_id=${sourceId}&limit=30`),
     enabled: active === "runs",
   });
   useDocumentTitle(data?.source.display_name ?? "Source");
@@ -252,7 +220,7 @@ export default function SourcePage() {
             }
           >
             <TabsList>
-              {TABS.map((t) => (
+              {visibleTabs.map((t) => (
                 <TabsTrigger key={t} value={t}>
                   {TAB_LABEL[t]}
                 </TabsTrigger>
@@ -319,6 +287,46 @@ export default function SourcePage() {
               </Stack>
             </TabsContent>
 
+            <TabsContent value="changes">
+              <PageBlock title="Recent changes">
+                <Stack gap="sm">
+                  {data.recent_changes.length === 0 ? (
+                    <Typography variant="body" className="text-[var(--foreground-muted)]">
+                      {s.last_run_at ? "No changes recorded for this source." : "Run a sync to see changes."}
+                    </Typography>
+                  ) : (
+                    data.recent_changes.map((c) => (
+                      <Typography key={c.id} variant="body">
+                        <Badge variant="outline">{c.change_type}</Badge> {c.display_name ?? ""} {c.message}{" "}
+                        (<When iso={c.at} />)
+                      </Typography>
+                    ))
+                  )}
+                  <Link className="underline" to={`/changes?source=${sourceId}`}>
+                    Open the full change list for this source
+                  </Link>
+                </Stack>
+              </PageBlock>
+            </TabsContent>
+
+            <TabsContent value="documents">
+              <PageBlock>
+                <DocumentsTab sourceId={sourceId} synced={Boolean(s.last_run_at)} />
+              </PageBlock>
+            </TabsContent>
+
+            <TabsContent value="graph">
+              <PageBlock title="Knowledge graph">
+                <Typography variant="body">
+                  The graph is explored across all documents.{" "}
+                  <Link className="underline" to="/graph">
+                    Open the graph explorer
+                  </Link>
+                  .
+                </Typography>
+              </PageBlock>
+            </TabsContent>
+
             <TabsContent value="runs">
               <PageBlock>
                 <StateBoundary
@@ -326,7 +334,7 @@ export default function SourcePage() {
                   error={runs.error}
                   onRetry={() => void runs.refetch()}
                 >
-                  <RunsTable runs={runs.data ?? []} />
+                  <RunsTable runs={runs.data ?? []} showSource={false} />
                 </StateBoundary>
               </PageBlock>
             </TabsContent>

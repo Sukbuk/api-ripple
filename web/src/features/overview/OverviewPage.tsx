@@ -36,6 +36,7 @@ import { useJobAction } from "@/jobs/useJobAction";
 import { useActiveJob } from "@/jobs/useActiveJob";
 import { formatJobProgress, jobKindLabel, jobPhaseLabel } from "@/jobs/jobLabels";
 import SetupChecklist from "@/features/overview/SetupChecklist";
+import RegistryHome from "@/features/registry/RegistryHome";
 
 type RunRow = {
   id: number;
@@ -281,6 +282,7 @@ export default function OverviewPage() {
             hasCompletedSync={hasCompletedSync}
             onDismiss={() => setOnboardingTick((n) => n + 1)}
           />
+          <RegistryHome />
           {alertBanners}
         </>
       )}

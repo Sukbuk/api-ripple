@@ -76,9 +76,14 @@ export default function DomainPage() {
       title={data?.domain.display_name ?? "Domain"}
       description={data?.domain.description || undefined}
       actions={
-        <Button variant="solid" onClick={() => void syncAll()} disabled={busy || !k?.enabled}>
-          Sync all
-        </Button>
+        <Stack direction="row" gap="sm">
+          <Button variant="outline" asChild>
+            <Link to={`/d/${domainId}/sources/new`}>Add source</Link>
+          </Button>
+          <Button variant="solid" onClick={() => void syncAll()} disabled={busy || !k?.enabled}>
+            Sync all
+          </Button>
+        </Stack>
       }
     >
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
@@ -160,7 +165,15 @@ export function DomainsIndexPage() {
     queryFn: () => api<DomainOverview["domain"][]>("/api/registry/domains"),
   });
   return (
-    <PageFrame title="Domains" description="Each domain groups sources that share a vault folder and defaults.">
+    <PageFrame
+      title="Domains"
+      description="Each domain groups sources that share a vault folder and defaults."
+      actions={
+        <Button variant="solid" asChild>
+          <Link to="/domains/new">Add domain</Link>
+        </Button>
+      }
+    >
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
         <PageBlock>
           {data && data.length === 0 ? (

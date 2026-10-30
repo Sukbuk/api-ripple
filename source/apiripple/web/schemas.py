@@ -374,3 +374,89 @@ class SourceOverview(BaseModel):
     recent_changes: list[RecentChange]
     runs: list[RunSummary]
     policy: list[PolicyValue]
+
+
+class PreviewTarget(BaseModel):
+    role: str
+    url: str
+
+
+class SourcePreviewRequest(BaseModel):
+    adapter: str
+    adapter_config: dict[str, Any] = {}
+    targets: list[PreviewTarget]
+    allowed_hosts: list[str] = []
+
+
+class SourcePreview(BaseModel):
+    ok: bool
+    candidates: int
+    samples: list[str]
+    hosts_required: list[str]
+    hosts_allowed: list[str]
+    issues: list[str]
+    targets_checked: int
+
+
+class DocumentRow(BaseModel):
+    page_id: str
+    kind: str | None
+    note_path: str | None
+    display_name: str | None
+    portal_url: str | None
+    last_changed: str | None
+
+
+class DocumentsPage(BaseModel):
+    total: int
+    kinds: list[str]
+    items: list[DocumentRow]
+
+
+class RunRow(RunSummary):
+    source_name: str | None = None
+
+
+class RunDetail(RunRow):
+    config: dict[str, Any] | None = None
+    missing: dict[str, Any] = {}
+    publish: dict[str, Any] = {}
+    cancelled: bool = False
+    discovery_failures: list[str] = []
+
+
+class OverviewTotals(BaseModel):
+    domains: int
+    sources: int
+    enabled: int
+    healthy: int
+    documents: int
+    changes_7d: int
+    next_run_time: str | None
+
+
+class DomainCard(BaseModel):
+    id: str
+    display_name: str
+    sources: int
+    enabled: int
+    healthy: int
+    documents: int
+    changes_7d: int
+    last_run_at: str | None
+
+
+class AttentionItem(BaseModel):
+    source_id: str
+    domain_id: str
+    display_name: str
+    health: str
+    last_run_at: str | None
+
+
+class GlobalOverview(BaseModel):
+    totals: OverviewTotals
+    domains: list[DomainCard]
+    needs_attention: list[AttentionItem]
+    activity: list[RunRow]
+    first_run: bool

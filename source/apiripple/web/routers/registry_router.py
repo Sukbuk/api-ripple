@@ -21,15 +21,21 @@ from apiripple.store.db import Store
 from apiripple.web.jobs import enqueue_job
 from apiripple.web.schemas import (
     AdapterInfo,
+    DocumentsPage,
     DomainOverview,
     DomainRecord,
     EffectiveScheduleRecord,
+    GlobalOverview,
     ImportReportModel,
     RegistrySourceRecord,
+    RunDetail,
+    RunRow,
     RunSummary,
     SchedulePreview,
     SchedulePreviewRequest,
     SourceOverview,
+    SourcePreview,
+    SourcePreviewRequest,
     SyncQueued,
     SyncSkip,
     TargetRecord,
@@ -119,6 +125,30 @@ class TargetCreate(BaseModel):
     label: str = ""
 
 
+def _require_runnable(repo: RegistryRepo, source_id: str, changes: dict[str, Any]) -> None:
+    """A source may be enabled only when its adapter accepts its config and it has a target.
+    No network access: the wizard's preview is where the targets are actually read."""
+    import dataclasses
+
+    from apiripple.adapters.registry import get_adapter
+    from apiripple.registry.spec import load_source_spec
+
+    spec = load_source_spec(repo, source_id)
+    merged = {k: v for k, v in changes.items() if k in ("adapter_config", "allowed_hosts")}
+    if "allowed_hosts" in merged:
+        merged["allowed_hosts"] = tuple(merged["allowed_hosts"])
+    spec = dataclasses.replace(spec, **merged)
+    problems = [
+        f"{i.field}: {i.message}"
+        for i in get_adapter(spec.adapter).validate(spec)
+        if i.level == "error"
+    ]
+    if not spec.targets_for(get_adapter(spec.adapter).target_roles[0]):
+        problems.append("targets: add at least one enabled target")
+    if problems:
+        raise RegistryError("Cannot enable this source: " + "; ".join(problems))
+
+
 def _changes(body: BaseModel) -> dict[str, Any]:
     changes = body.model_dump(exclude={"revision"}, exclude_unset=True)
     if "schedule" in changes:
@@ -201,6 +231,24 @@ def create_source(domain_id: str, body: RegistrySourceCreate) -> dict[str, Any]:
     )
 
 
+@router.post("/sources/preview", response_model=SourcePreview)
+async def preview_new_source(body: SourcePreviewRequest) -> dict[str, Any]:
+    """Read the targets once, under the hosts the user consented to, and report what it would hold.
+    Nothing is saved."""
+    from dataclasses import asdict
+
+    from apiripple.registry.preview import preview_source
+
+    result = await preview_source(
+        get_settings(),
+        adapter=body.adapter,
+        adapter_config=body.adapter_config,
+        targets=[t.model_dump() for t in body.targets],
+        allowed_hosts=body.allowed_hosts,
+    )
+    return asdict(result)
+
+
 @router.get("/sources", response_model=list[RegistrySourceRecord])
 def list_sources(include_archived: bool = False) -> list[dict[str, Any]]:
     return _repo().list_sources(include_archived=include_archived)
@@ -213,7 +261,11 @@ def get_source(source_id: str) -> dict[str, Any]:
 
 @router.patch("/sources/{source_id}", response_model=RegistrySourceRecord)
 def patch_source(source_id: str, body: RegistrySourcePatch) -> dict[str, Any]:
-    updated = _repo().update_source(source_id, body.revision, _changes(body))
+    repo = _repo()
+    changes = _changes(body)
+    if changes.get("enabled"):
+        _require_runnable(repo, source_id, changes)
+    updated = repo.update_source(source_id, body.revision, changes)
     _reschedule(source_id)
     return updated
 
@@ -325,6 +377,44 @@ def source_runs(source_id: str, limit: int = 30) -> list[dict[str, Any]]:
 
     _repo().require_source(source_id)
     return list_runs(Store(get_settings().db_path()), source_id, limit)
+
+
+@router.get("/overview", response_model=GlobalOverview)
+def global_overview_route() -> dict[str, Any]:
+    from apiripple.registry.overview_more import global_overview
+    from apiripple.web.scheduler import scheduled_jobs
+
+    return global_overview(Store(get_settings().db_path()), scheduled_jobs())
+
+
+@router.get("/sources/{source_id}/documents", response_model=DocumentsPage)
+def source_documents(
+    source_id: str,
+    kind: str | None = None,
+    q: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> dict[str, Any]:
+    from apiripple.registry.overview_more import list_documents
+
+    _repo().require_source(source_id)
+    return list_documents(
+        Store(get_settings().db_path()), source_id, kind=kind, q=q, limit=limit, offset=offset
+    )
+
+
+@router.get("/runs", response_model=list[RunRow])
+def list_runs_route(limit: int = 50, source_id: str | None = None) -> list[dict[str, Any]]:
+    from apiripple.registry.overview_more import list_all_runs
+
+    return list_all_runs(Store(get_settings().db_path()), limit, source_id)
+
+
+@router.get("/runs/{run_id}", response_model=RunDetail)
+def run_detail_route(run_id: int) -> dict[str, Any]:
+    from apiripple.registry.overview_more import run_detail
+
+    return run_detail(Store(get_settings().db_path()), run_id)
 
 
 @router.get("/schedules", response_model=list[EffectiveScheduleRecord])

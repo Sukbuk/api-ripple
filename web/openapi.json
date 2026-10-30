@@ -789,6 +789,48 @@
         }
       }
     },
+    "/api/registry/sources/preview": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Preview New Source",
+        "description": "Read the targets once, under the hosts the user consented to, and report what it would hold.\nNothing is saved.",
+        "operationId": "preview_new_source_api_registry_sources_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourcePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registry/sources": {
       "get": {
         "tags": [
@@ -1360,6 +1402,226 @@
                     "$ref": "#/components/schemas/RunSummary"
                   },
                   "title": "Response Source Runs Api Registry Sources  Source Id  Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/overview": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Global Overview Route",
+        "operationId": "global_overview_route_api_registry_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/sources/{source_id}/documents": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Source Documents",
+        "operationId": "source_documents_api_registry_sources__source_id__documents_get",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentsPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/runs": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "List Runs Route",
+        "operationId": "list_runs_route_api_registry_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunRow"
+                  },
+                  "title": "Response List Runs Route Api Registry Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Run Detail Route",
+        "operationId": "run_detail_route_api_registry_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
                 }
               }
             }
@@ -4791,6 +5053,48 @@
         }
       }
     },
+    "/api/v1/registry/sources/preview": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Preview New Source",
+        "description": "Read the targets once, under the hosts the user consented to, and report what it would hold.\nNothing is saved.",
+        "operationId": "preview_new_source_api_registry_sources_preview_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourcePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/registry/sources": {
       "get": {
         "tags": [
@@ -5362,6 +5666,226 @@
                     "$ref": "#/components/schemas/RunSummary"
                   },
                   "title": "Response Source Runs Api Registry Sources  Source Id  Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/overview": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Global Overview Route",
+        "operationId": "global_overview_route_api_registry_overview_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/sources/{source_id}/documents": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Source Documents",
+        "operationId": "source_documents_api_registry_sources__source_id__documents_get_v1",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentsPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/runs": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "List Runs Route",
+        "operationId": "list_runs_route_api_registry_runs_get_v1",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunRow"
+                  },
+                  "title": "Response List Runs Route Api Registry Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Run Detail Route",
+        "operationId": "run_detail_route_api_registry_runs__run_id__get_v1",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
                 }
               }
             }
@@ -8033,6 +8557,46 @@
         ],
         "title": "AdapterInfo"
       },
+      "AttentionItem": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "domain_id": {
+            "type": "string",
+            "title": "Domain Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "health": {
+            "type": "string",
+            "title": "Health"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "domain_id",
+          "display_name",
+          "health",
+          "last_run_at"
+        ],
+        "title": "AttentionItem"
+      },
       "ChangeDetail": {
         "properties": {
           "message": {
@@ -8535,6 +9099,163 @@
         "type": "object",
         "title": "ConfigUpdatePayload"
       },
+      "DocumentRow": {
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "title": "Page Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "note_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Path"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "portal_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal Url"
+          },
+          "last_changed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_id",
+          "kind",
+          "note_path",
+          "display_name",
+          "portal_url",
+          "last_changed"
+        ],
+        "title": "DocumentRow"
+      },
+      "DocumentsPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentRow"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "kinds",
+          "items"
+        ],
+        "title": "DocumentsPage"
+      },
+      "DomainCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "sources": {
+            "type": "integer",
+            "title": "Sources"
+          },
+          "enabled": {
+            "type": "integer",
+            "title": "Enabled"
+          },
+          "healthy": {
+            "type": "integer",
+            "title": "Healthy"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "changes_7d": {
+            "type": "integer",
+            "title": "Changes 7D"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "sources",
+          "enabled",
+          "healthy",
+          "documents",
+          "changes_7d",
+          "last_run_at"
+        ],
+        "title": "DomainCard"
+      },
       "DomainCreate": {
         "properties": {
           "id": {
@@ -8883,6 +9604,47 @@
           "utc_offset"
         ],
         "title": "FireTime"
+      },
+      "GlobalOverview": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/OverviewTotals"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainCard"
+            },
+            "type": "array",
+            "title": "Domains"
+          },
+          "needs_attention": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionItem"
+            },
+            "type": "array",
+            "title": "Needs Attention"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/RunRow"
+            },
+            "type": "array",
+            "title": "Activity"
+          },
+          "first_run": {
+            "type": "boolean",
+            "title": "First Run"
+          }
+        },
+        "type": "object",
+        "required": [
+          "totals",
+          "domains",
+          "needs_attention",
+          "activity",
+          "first_run"
+        ],
+        "title": "GlobalOverview"
       },
       "HTTPValidationError": {
         "properties": {
@@ -9247,6 +10009,56 @@
         ],
         "title": "JobRecord"
       },
+      "OverviewTotals": {
+        "properties": {
+          "domains": {
+            "type": "integer",
+            "title": "Domains"
+          },
+          "sources": {
+            "type": "integer",
+            "title": "Sources"
+          },
+          "enabled": {
+            "type": "integer",
+            "title": "Enabled"
+          },
+          "healthy": {
+            "type": "integer",
+            "title": "Healthy"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "changes_7d": {
+            "type": "integer",
+            "title": "Changes 7D"
+          },
+          "next_run_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domains",
+          "sources",
+          "enabled",
+          "healthy",
+          "documents",
+          "changes_7d",
+          "next_run_time"
+        ],
+        "title": "OverviewTotals"
+      },
       "PageVersion": {
         "properties": {
           "id": {
@@ -9411,6 +10223,24 @@
           "clamped"
         ],
         "title": "PolicyValue"
+      },
+      "PreviewTarget": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "url"
+        ],
+        "title": "PreviewTarget"
       },
       "RecentChange": {
         "properties": {
@@ -9818,6 +10648,323 @@
         ],
         "title": "RuleCreate"
       },
+      "RunDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "adapter_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adapter Version"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pages_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Total"
+          },
+          "pages_ok": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Ok"
+          },
+          "pages_not_modified": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Not Modified"
+          },
+          "pages_failed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Failed"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "default": false
+          },
+          "gate": {
+            "type": "string",
+            "title": "Gate",
+            "default": ""
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config"
+          },
+          "missing": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Missing",
+            "default": {}
+          },
+          "publish": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Publish",
+            "default": {}
+          },
+          "cancelled": {
+            "type": "boolean",
+            "title": "Cancelled",
+            "default": false
+          },
+          "discovery_failures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Discovery Failures",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "status"
+        ],
+        "title": "RunDetail"
+      },
+      "RunRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "adapter_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adapter Version"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pages_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Total"
+          },
+          "pages_ok": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Ok"
+          },
+          "pages_not_modified": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Not Modified"
+          },
+          "pages_failed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Failed"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "default": false
+          },
+          "gate": {
+            "type": "string",
+            "title": "Gate",
+            "default": ""
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "status"
+        ],
+        "title": "RunRow"
+      },
       "RunSummary": {
         "properties": {
           "id": {
@@ -10210,6 +11357,96 @@
         },
         "type": "object",
         "title": "SourcePatch"
+      },
+      "SourcePreview": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates"
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Samples"
+          },
+          "hosts_required": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hosts Required"
+          },
+          "hosts_allowed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hosts Allowed"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "targets_checked": {
+            "type": "integer",
+            "title": "Targets Checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "candidates",
+          "samples",
+          "hosts_required",
+          "hosts_allowed",
+          "issues",
+          "targets_checked"
+        ],
+        "title": "SourcePreview"
+      },
+      "SourcePreviewRequest": {
+        "properties": {
+          "adapter": {
+            "type": "string",
+            "title": "Adapter"
+          },
+          "adapter_config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Adapter Config",
+            "default": {}
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewTarget"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "allowed_hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Hosts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "adapter",
+          "targets"
+        ],
+        "title": "SourcePreviewRequest"
       },
       "SourceRecord": {
         "properties": {
