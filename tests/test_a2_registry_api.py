@@ -56,9 +56,13 @@ def test_startup_imports_aps_domain_once(client: TestClient) -> None:
 
 
 def test_v1_alias_and_adapters(client: TestClient) -> None:
-    assert client.get("/api/v1/registry/adapters").json() == [
-        {"kind": "aps_toc", "target_roles": ["toc"]}
-    ]
+    roles = {a["kind"]: a["target_roles"] for a in client.get("/api/v1/registry/adapters").json()}
+    assert roles == {
+        "aps_toc": ["toc"],
+        "feed": ["feed"],
+        "openapi": ["spec"],
+        "url_list": ["page"],
+    }
 
 
 def test_domain_lifecycle_and_error_codes(client: TestClient) -> None:
@@ -124,7 +128,7 @@ def test_source_creation_requires_known_adapter_and_safe_hosts(client: TestClien
     body = {
         "id": "spec_v1",
         "display_name": "Spec",
-        "adapter": "openapi",
+        "adapter": "not_a_connector",
         "vault_subfolder": "Spec",
     }
     assert client.post("/api/registry/domains/d/sources", json=body).status_code == 422

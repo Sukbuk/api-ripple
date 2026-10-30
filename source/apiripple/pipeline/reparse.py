@@ -98,6 +98,10 @@ def reparse_all(
             LEFT JOIN page_registry r ON r.page_key = p.page_key
             LEFT JOIN page_versions v ON v.id = r.current_version_id
             LEFT JOIN documents d ON d.content_hash = v.content_hash
+            -- Only APS pages are stored as HTML that this parser can read again.
+            WHERE NOT EXISTS (
+                SELECT 1 FROM sources s WHERE s.id = p.source_id AND s.adapter != 'aps_toc'
+            )
             ORDER BY p.page_key
             """
         ).fetchall()

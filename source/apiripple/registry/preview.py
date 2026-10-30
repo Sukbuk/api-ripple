@@ -122,7 +122,7 @@ async def preview_source(
     result.candidates = len(found.artifacts)
     result.samples = [p.display_name for p in found.artifacts[:SAMPLE_TITLES]]
     if found.failures:
-        result.issues.append(f"{len(found.failures)} target(s) could not be read")
+        result.issues.extend(f"{failure} (could not be read)" for failure in found.failures[:3])
     elif not found.artifacts and not impl.capabilities.empty_ok:
         result.issues.append("The targets were read but contain no documents.")
     result.ok = not result.issues

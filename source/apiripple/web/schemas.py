@@ -20,6 +20,8 @@ class ChangeDetail(BaseModel):
     after: Any = None
     event: str | None = None
     origin: str | None = None
+    rule: str | None = None
+    detector: str | None = None
 
 
 class ChangeRecord(BaseModel):

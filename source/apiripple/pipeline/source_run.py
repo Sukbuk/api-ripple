@@ -18,11 +18,13 @@ from typing import Any
 
 from rich.console import Console
 
-from apiripple.adapters.base import Discovery, SourceContext
+from apiripple.adapters.base import BundleResult, Discovery, SourceContext
 from apiripple.adapters.registry import get_adapter
 from apiripple.config import Settings
+from apiripple.discovery.toc import DiscoveredPage
 from apiripple.fetch.client import FetchClient
 from apiripple.identity.page_id import assign_page_ids
+from apiripple.pipeline.ingest import ingest_bundle, reuse_stored_pages
 from apiripple.pipeline.missing import decide_missing
 from apiripple.pipeline.notes import NoteBatch
 from apiripple.pipeline.page import PageContext
@@ -36,7 +38,7 @@ from apiripple.render.markdown import render_digest_markdown, write_digest_json
 from apiripple.sinks.base import PublishScope, PublishScopeError
 from apiripple.sinks.registry import default_sink
 from apiripple.sources.scope import SourceScope
-from apiripple.store.db import Store
+from apiripple.store.db import Store, write_raw_snapshot
 from apiripple.sync_lock import (
     SourceBusyError,
     release_source_lock,
@@ -54,9 +56,7 @@ EMPTY_SDK: dict[str, Any] = {"releases": [], "package_versions": [], "openapi_ch
 def redact(value: Any) -> Any:
     """Copy of ``value`` with anything that looks like a credential replaced by ``***``."""
     if isinstance(value, dict):
-        return {
-            k: "***" if _SECRET_KEY.search(str(k)) else redact(v) for k, v in value.items()
-        }
+        return {k: "***" if _SECRET_KEY.search(str(k)) else redact(v) for k, v in value.items()}
     if isinstance(value, list):
         return [redact(v) for v in value]
     return value
@@ -242,15 +242,47 @@ async def run_source(
                 max_retries=int(policy["max_retries"].value),
                 policy=adapter.fetch_policy(spec),
             )
-        ctx = SourceContext(spec=spec, settings=settings, client=client, scope=scope)
+        saved = store.get_app_state(f"bundle:{source_id}")
+        ctx = SourceContext(
+            spec=spec,
+            settings=settings,
+            client=client,
+            scope=scope,
+            prior=saved if isinstance(saved, dict) else {},
+        )
 
         _phase(opts, "discover", f"Discovering {spec.display_name}", unit="step")
-        discovery: Discovery = await adapter.discover(ctx, adapter.resolve(ctx))
+        bundle: BundleResult | None = None
+        stored_ids: dict[str, str] | None = None
+        if adapter.capabilities.bundle:
+            # One request returns every document; there is no per-page fetch afterwards.
+            bundle = await adapter.fetch_bundle(ctx, adapter.resolve(ctx))
+            for digest, body in bundle.raw:
+                write_raw_snapshot(settings.raw_html_dir(), digest, body)
+            discovery = Discovery(artifacts=bundle.artifacts, failures=bundle.failures)
+            if bundle.not_modified and bundle.healthy:
+                stored = store.source_pages(source_id)
+                discovery.artifacts = [
+                    DiscoveredPage(
+                        source_id=source_id,
+                        api_name="",
+                        api_title="",
+                        doc_version="",
+                        display_name=row["display_name"] or row["page_id"],
+                        url_path=row["page_id"],
+                        cdn_source=row["cdn_source"],
+                        portal_url=row["portal_url"] or "",
+                    )
+                    for row in stored
+                ]
+                stored_ids = {row["cdn_source"]: row["page_id"] for row in stored}
+        else:
+            discovery = await adapter.discover(ctx, adapter.resolve(ctx))
         pages = discovery.artifacts
         stats.discovery_failures = list(discovery.failures)
         stats.pages_discovered = len(pages)
         console.print(f"{source_id}: discovered {len(pages)} pages")
-        page_id_by_cdn = assign_page_ids(pages)
+        page_id_by_cdn = stored_ids if stored_ids is not None else assign_page_ids(pages)
         discovered_ids = set(page_id_by_cdn.values())
 
         threshold = float(policy["success_threshold"].value)
@@ -263,9 +295,48 @@ async def run_source(
             parse=lambda page, body: adapter.parse(ctx, page, body),
             folder=NoteFolder(spec.domain_folder, spec.subfolder),
             refresh=lambda page: adapter.refresh(ctx, page),
+            diff=adapter.diff,
+            url_for=(lambda page: page.cdn_source)
+            if getattr(adapter, "direct_urls", False)
+            else None,
         )
 
-        if discovery.healthy and 0 < len(pages) <= max_documents:
+        if bundle is not None:
+            if discovery.healthy and 0 < len(pages) <= max_documents:
+                _phase(
+                    opts, "fetch", f"Reading {spec.display_name}", total=len(pages), unit="pages"
+                )
+                if bundle.not_modified:
+                    reuse_stored_pages(
+                        store,
+                        pages=pages,
+                        page_ids=page_id_by_cdn,
+                        ctx=page_ctx,
+                        run_id=run_id,
+                        stats=stats,
+                        batch=batch,
+                    )
+                else:
+                    ingest_bundle(
+                        store,
+                        bundle=bundle,
+                        page_ids=page_id_by_cdn,
+                        ctx=page_ctx,
+                        run_id=run_id,
+                        stats=stats,
+                        batch=batch,
+                    )
+                store.set_app_state(f"bundle:{source_id}", {**ctx.prior, **bundle.state})
+                store.update_run_progress(
+                    run_id,
+                    pages_done=len(pages),
+                    pages_total=len(pages),
+                    message=f"Read {len(pages)} documents",
+                    cancelled=False,
+                )
+            for failure in bundle.failures:
+                stats.errors.append(failure)
+        elif discovery.healthy and 0 < len(pages) <= max_documents:
             _phase(opts, "fetch", f"Fetching {spec.display_name}", total=len(pages), unit="pages")
             step = int(policy["max_concurrency"].value) * 4
             done = 0
@@ -321,7 +392,11 @@ async def run_source(
         # Missing-document bookkeeping depends only on the discovery, not on the publish gate.
         confirmed: set[str] = set()
         missing_summary = {"flagged": 0, "cleared": 0, "confirmed": 0}
-        if not cancelled and _whole_source(scope):
+        if (
+            not cancelled
+            and _whole_source(scope)
+            and not adapter.capabilities.append_only  # a sliding feed window proves nothing
+        ):
             decision = decide_missing(
                 store.source_page_states(source_id),
                 discovered_ids,
@@ -433,6 +508,7 @@ async def run_source(
                 "publish": publish_summary,
                 "missing": missing_summary,
                 "trigger": opts.trigger,
+                "notices": list(dict.fromkeys(ctx.notices))[:20],
             },
         )
         console.print(

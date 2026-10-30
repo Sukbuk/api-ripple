@@ -125,3 +125,11 @@ class ApsTocAdapter:
     def render_bases(self, ctx: SourceContext) -> tuple[str, str]:
         cfg = self._config(ctx)
         return cfg.page_base_url, cfg.portal_base_url
+
+    def diff(self, key, previous, current):  # type: ignore[no-untyped-def]
+        from apiripple.diff.engine import diff_documents
+
+        return diff_documents(page_key=key, previous=previous, current=current)
+
+    async def fetch_bundle(self, ctx, resolved):  # type: ignore[no-untyped-def]
+        raise NotImplementedError("aps_toc fetches one page at a time")

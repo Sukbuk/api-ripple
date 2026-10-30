@@ -389,6 +389,17 @@ class Store:
             ).fetchall()
         return {r["page_id"]: r["missing_since_run"] for r in rows}
 
+    def source_pages(self, source_id: str) -> list[dict[str, Any]]:
+        """Live pages of a source with what is needed to write their notes again."""
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT r.page_id, r.page_key, pg.display_name, pg.cdn_source, pg.portal_url "
+                "FROM page_registry r JOIN pages pg ON pg.page_key = r.page_key "
+                "WHERE r.source_id = ? AND r.status != 'removed' ORDER BY r.page_id",
+                (source_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
     def set_pages_missing(self, page_ids: list[str], run_id: int) -> None:
         with self.connect() as conn:
             conn.executemany(

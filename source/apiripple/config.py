@@ -97,6 +97,8 @@ class Settings(BaseSettings):
     max_concurrent_sources: int = Field(default=1, ge=1, le=8)
     # Opt-in APS hook: GitHub release, npm and OpenAPI-file digests added to the run digest.
     aps_sdk_tracking: bool = False
+    # Optional contract analysis for OpenAPI sources. Empty means look for `oasdiff` on PATH.
+    oasdiff_path: str = ""
     # Seeds the global schedule on a fresh install (5-field cron); empty leaves it disabled.
     schedule_cron: str = ""
     # Time zone the global cron is read in. Empty means this machine's zone.

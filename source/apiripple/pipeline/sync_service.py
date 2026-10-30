@@ -93,7 +93,9 @@ class SyncService:
             console.print("[yellow]No eligible sources to run.[/yellow]")
             return 1
 
-        sdk = _sdk_summary(settings)
+        # The SDK hook belongs to APS: a run with no APS source makes no request to GitHub or npm.
+        kinds = {s["adapter"] for s in (repo.get_source(i) for i in ids) if s}
+        sdk = _sdk_summary(settings) if "aps_toc" in kinds else None
         gate = asyncio.Semaphore(settings.max_concurrent_sources)
         results: list[SourceRunResult] = []
         skipped: list[tuple[str, str]] = []
@@ -157,7 +159,5 @@ class SyncService:
         except Exception as exc:  # noqa: BLE001
             from apiripple.store.db import utc_now_iso
 
-            store.set_app_state(
-                "derived_pending", {"graph": str(exc)[:200], "at": utc_now_iso()}
-            )
+            store.set_app_state("derived_pending", {"graph": str(exc)[:200], "at": utc_now_iso()})
             console.print(f"[yellow]Graph rebuild failed, will retry: {exc}[/yellow]")

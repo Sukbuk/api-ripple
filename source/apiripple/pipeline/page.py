@@ -4,19 +4,17 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from apiripple.config import Settings, get_settings, load_sources
-from apiripple.diff.engine import diff_documents
 from apiripple.discovery.toc import DiscoveredPage
 from apiripple.fetch.client import FetchClient
 from apiripple.identity.page_id import compute_page_id
 from apiripple.parse.models import PageDocument
-from apiripple.pipeline.document_base import current_document_model, previous_document_snapshot
+from apiripple.pipeline.ingest import DiffFn, ingest_document, reuse_stored_document
 from apiripple.pipeline.notes import NoteBatch
 from apiripple.pipeline.stats import RunStats
-from apiripple.pipeline.version import persist_page_version
 from apiripple.render.markdown import render_page_markdown
 from apiripple.render.obsidian import prepare_doc_for_obsidian
 from apiripple.store.db import Store, content_hash_bytes, page_key, write_raw_snapshot
-from apiripple.vault.emit import NoteFolder, vault_relative_path
+from apiripple.vault.emit import NoteFolder
 
 
 @dataclass
@@ -29,6 +27,10 @@ class PageContext:
     folder: NoteFolder | None = None
     # Re-resolves a page whose CDN path 404s, through the same policy-bound client.
     refresh: Callable[[DiscoveredPage], Awaitable[DiscoveredPage | None]] | None = None
+    # The adapter's own comparison of a new document with the stored one.
+    diff: DiffFn | None = None
+    # Where to fetch an artifact from. The default is APS: ``<page_base_url>/<cdn_source>``.
+    url_for: Callable[[DiscoveredPage], str] | None = None
 
 
 def render_page_markdown_for_store(
@@ -55,16 +57,6 @@ def render_page_markdown_for_store(
     return render_page_markdown(doc, first_seen=first_seen, last_changed=last_changed)
 
 
-def _render(store: Store, key: str, doc: PageDocument, ctx: PageContext) -> str:
-    return render_page_markdown_for_store(
-        store,
-        key,
-        doc,
-        portal_base_url=ctx.portal_base_url,
-        page_base_url=ctx.page_base_url,
-    )
-
-
 async def process_page(
     client: FetchClient,
     store: Store,
@@ -82,13 +74,20 @@ async def process_page(
     key = page_key(page.source_id, page.cdn_source)
     pid = resolved_page_id or compute_page_id(page)
     existing = store.get_page(key)
-    url = f"{ctx.page_base_url}/{page.cdn_source}"
+
+    def url_of(p: DiscoveredPage) -> str:
+        return ctx.url_for(p) if ctx.url_for else f"{ctx.page_base_url}/{p.cdn_source}"
 
     result = await client.get(
-        url,
+        url_of(page),
         etag=existing["etag"] if existing else None,
         last_modified=existing["last_modified"] if existing else None,
     )
+
+    def reuse() -> None:
+        reuse_stored_document(
+            store, page=page, pid=pid, key=key, ctx=ctx, run_id=run_id, stats=stats, batch=batch
+        )
 
     if result.not_modified:
         stats.pages_not_modified += 1
@@ -97,108 +96,36 @@ async def process_page(
             etag=result.etag or (existing["etag"] if existing else None),
             last_modified=result.last_modified or (existing["last_modified"] if existing else None),
         )
-        snap = current_document_model(store, page_id=pid, page_key=key)
-        if snap:
-            doc = PageDocument.model_validate(snap)
-            doc.page_id = pid
-            md = _render(store, key, doc, ctx)
-            rel = batch.put(vault_relative_path(doc, ctx.folder).as_posix(), md)
-            persist_page_version(
-                store,
-                page_id=pid,
-                page_key=key,
-                source_id=page.source_id,
-                doc=doc,
-                run_id=run_id,
-                markdown=md,
-                note_path=rel,
-            )
-            api_title = doc.api_title or doc.api_name
-            stats.moc_links.setdefault(api_title, []).append(rel)
-            stats.synced_page_ids.add(pid)
+        reuse()
         return True
 
     if result.error or result.status_code != 200:
         if result.status_code == 404:
             refreshed = await ctx.refresh(page) if ctx.refresh else None
             if refreshed and refreshed.cdn_source != page.cdn_source:
-                page = refreshed
-                url = f"{ctx.page_base_url}/{page.cdn_source}"
-                result = await client.get(url)
+                page = refreshed  # the page keeps its identity (``key``); only its address moved
+                result = await client.get(url_of(page))
         if result.error or result.status_code != 200:
             stats.pages_failed += 1
             stats.errors.append(f"{page.cdn_source}: {result.error or result.status_code}")
-            snap = current_document_model(store, page_id=pid, page_key=key)
-            if snap:
-                doc = PageDocument.model_validate(snap)
-                doc.page_id = pid
-                md = _render(store, key, doc, ctx)
-                rel = batch.put(vault_relative_path(doc, ctx.folder).as_posix(), md)
-                persist_page_version(
-                    store,
-                    page_id=pid,
-                    page_key=key,
-                    source_id=page.source_id,
-                    doc=doc,
-                    run_id=run_id,
-                    markdown=md,
-                    note_path=rel,
-                )
-                api_title = doc.api_title or doc.api_name
-                stats.moc_links.setdefault(api_title, []).append(rel)
-                stats.synced_page_ids.add(pid)
+            reuse()
             return True
 
     digest = content_hash_bytes(result.body)
     write_raw_snapshot(settings.raw_html_dir(), digest, result.body)
     doc = ctx.parse(page, result.body)[0]
-    doc.page_id = pid
-    previous = previous_document_snapshot(store, page_id=pid, page_key=key)
-    change_set = diff_documents(page_key=key, previous=previous, current=doc)
-    if change_set.items:
-        stats.page_changes.append(change_set)
-        for item in change_set.items:
-            detail = item.as_detail()
-            store.record_change(run_id, key, item.category, detail)
-            from apiripple.notify.hub import maybe_notify_breaking_change
-
-            maybe_notify_breaking_change(
-                store,
-                page_key=key,
-                run_id=run_id,
-                detail=detail,
-            )
-
-    store.upsert_page(
-        key,
-        source_id=page.source_id,
-        cdn_source=page.cdn_source,
-        portal_url=page.portal_url,
-        display_name=page.display_name,
+    ingest_document(
+        store,
+        page=page,
+        doc=doc,
+        pid=pid,
+        ctx=ctx,
+        run_id=run_id,
+        stats=stats,
+        batch=batch,
+        key=key,
         etag=result.etag,
         last_modified=result.last_modified,
         content_hash=digest,
-        content_changed=not existing or existing["content_hash"] != digest,
-        page_id=pid,
     )
-
-    md = _render(store, key, doc, ctx)
-    rel = batch.put(vault_relative_path(doc, ctx.folder).as_posix(), md)
-    persist_page_version(
-        store,
-        page_id=pid,
-        page_key=key,
-        source_id=page.source_id,
-        doc=doc,
-        run_id=run_id,
-        markdown=md,
-        note_path=rel,
-    )
-    from apiripple.relations.extract import extract_relations
-
-    store.replace_doc_relations(pid, extract_relations(doc))
-    api_title = doc.api_title or doc.api_name
-    stats.moc_links.setdefault(api_title, []).append(rel)
-    stats.pages_ok += 1
-    stats.synced_page_ids.add(pid)
     return True

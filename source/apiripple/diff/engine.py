@@ -17,9 +17,12 @@ class ChangeItem:
     after: Any = None
     event: str = "modified"
     origin: str = "upstream"
+    # The structured rule that produced this item, for example "openapi:param-required-added".
+    rule: str = ""
+    detector: str = ""
 
     def as_detail(self) -> dict[str, Any]:
-        return {
+        detail: dict[str, Any] = {
             "message": self.message,
             "severity": self.severity,
             "path": self.path,
@@ -28,6 +31,11 @@ class ChangeItem:
             "event": self.event,
             "origin": self.origin,
         }
+        if self.rule:
+            detail["rule"] = self.rule
+        if self.detector:
+            detail["detector"] = self.detector
+        return detail
 
 
 @dataclass

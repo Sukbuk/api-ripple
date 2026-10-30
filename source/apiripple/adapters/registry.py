@@ -2,9 +2,15 @@ from __future__ import annotations
 
 from apiripple.adapters.aps_toc import ApsTocAdapter
 from apiripple.adapters.base import SourceAdapter
+from apiripple.adapters.feed import FeedAdapter
+from apiripple.adapters.openapi import OpenApiAdapter
+from apiripple.adapters.url_list import UrlListAdapter
 
 _REGISTRY: dict[str, SourceAdapter] = {
     ApsTocAdapter.kind: ApsTocAdapter(),
+    OpenApiAdapter.kind: OpenApiAdapter(),
+    UrlListAdapter.kind: UrlListAdapter(),
+    FeedAdapter.kind: FeedAdapter(),
 }
 
 
