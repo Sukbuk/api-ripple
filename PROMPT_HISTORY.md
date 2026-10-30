@@ -114,3 +114,7 @@ keep all changes on current branch, complete a4 outstanding tasks
 complete weave work
 
 continue with a5
+
+pr merge complete
+
+https://github.com/Sukbuk/tas-sync/pull/4/checks (and CI screenshots, then the passing run on the CI fix)
