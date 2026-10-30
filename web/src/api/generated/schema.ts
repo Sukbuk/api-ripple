@@ -389,6 +389,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/registry/domains/{domain_id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Domain Overview Route */
+        get: operations["domain_overview_route_api_registry_domains__domain_id__overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/registry/sources/{source_id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source Overview Route */
+        get: operations["source_overview_route_api_registry_sources__source_id__overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/registry/sources/{source_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source Runs */
+        get: operations["source_runs_api_registry_sources__source_id__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/registry/schedules": {
         parameters: {
             query?: never;
@@ -1601,6 +1652,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/registry/domains/{domain_id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Domain Overview Route */
+        get: operations["domain_overview_route_api_registry_domains__domain_id__overview_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registry/sources/{source_id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source Overview Route */
+        get: operations["source_overview_route_api_registry_sources__source_id__overview_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registry/sources/{source_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source Runs */
+        get: operations["source_runs_api_registry_sources__source_id__runs_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/registry/schedules": {
         parameters: {
             query?: never;
@@ -2578,6 +2680,30 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** DomainKpis */
+        DomainKpis: {
+            /** Sources */
+            sources: number;
+            /** Enabled */
+            enabled: number;
+            /** Healthy */
+            healthy: number;
+            /** Documents */
+            documents: number;
+            /** Changes 7D */
+            changes_7d: number;
+            /** Next Run Time */
+            next_run_time: string | null;
+        };
+        /** DomainOverview */
+        DomainOverview: {
+            domain: components["schemas"]["DomainRecord"];
+            /** Sources */
+            sources: components["schemas"]["SourceSummary"][];
+            kpis: components["schemas"]["DomainKpis"];
+            /** Needs Attention */
+            needs_attention: string[];
+        };
         /** DomainPatch */
         DomainPatch: {
             /** Revision */
@@ -2783,6 +2909,32 @@ export interface components {
             /** Versions */
             versions: components["schemas"]["PageVersion"][];
         };
+        /** PolicyValue */
+        PolicyValue: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+            /** Origin */
+            origin: string;
+            /** Clamped */
+            clamped: boolean;
+        };
+        /** RecentChange */
+        RecentChange: {
+            /** Id */
+            id: number;
+            /** Run Id */
+            run_id: number;
+            /** Change Type */
+            change_type: string;
+            /** Message */
+            message: string;
+            /** Display Name */
+            display_name: string | null;
+            /** At */
+            at: string;
+        };
         /** RegistrySourceCreate */
         RegistrySourceCreate: {
             /** Id */
@@ -2913,6 +3065,46 @@ export interface components {
              */
             enabled: boolean;
         };
+        /** RunSummary */
+        RunSummary: {
+            /** Id */
+            id: number;
+            /** Source Id */
+            source_id?: string | null;
+            /** Trigger */
+            trigger?: string | null;
+            /** Adapter Version */
+            adapter_version?: string | null;
+            /** Started At */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Status */
+            status: string;
+            /** Pages Total */
+            pages_total?: number | null;
+            /** Pages Ok */
+            pages_ok?: number | null;
+            /** Pages Not Modified */
+            pages_not_modified?: number | null;
+            /** Pages Failed */
+            pages_failed?: number | null;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Gate
+             * @default
+             */
+            gate: string;
+            /**
+             * Errors
+             * @default []
+             */
+            errors: string[];
+        };
         /** Schedule */
         Schedule: {
             /** Mode */
@@ -2988,6 +3180,21 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** SourceOverview */
+        SourceOverview: {
+            source: components["schemas"]["RegistrySourceRecord"];
+            /** Domain Name */
+            domain_name: string;
+            summary: components["schemas"]["SourceSummary"];
+            /** Targets */
+            targets: components["schemas"]["TargetRecord"][];
+            /** Recent Changes */
+            recent_changes: components["schemas"]["RecentChange"][];
+            /** Runs */
+            runs: components["schemas"]["RunSummary"][];
+            /** Policy */
+            policy: components["schemas"]["PolicyValue"][];
+        };
         /** SourcePatch */
         SourcePatch: {
             /** Title */
@@ -3011,6 +3218,41 @@ export interface components {
             scope?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** SourceSummary */
+        SourceSummary: {
+            /** Id */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /** Adapter */
+            adapter: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Archived */
+            archived: boolean;
+            /** Targets */
+            targets: number;
+            /** Schedule */
+            schedule: {
+                [key: string]: unknown;
+            } | null;
+            /** Schedule Origin */
+            schedule_origin: string;
+            /** Next Run Time */
+            next_run_time: string | null;
+            /** Health */
+            health: string;
+            /** Last Run Status */
+            last_run_status: string | null;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Documents */
+            documents: number;
+            /** Changes 7D */
+            changes_7d: number;
         };
         /**
          * SyncQueued
@@ -4161,6 +4403,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncQueued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    domain_overview_route_api_registry_domains__domain_id__overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_overview_route_api_registry_sources__source_id__overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_runs_api_registry_sources__source_id__runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"][];
                 };
             };
             /** @description Validation Error */
@@ -6901,6 +7238,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncQueued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    domain_overview_route_api_registry_domains__domain_id__overview_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_overview_route_api_registry_sources__source_id__overview_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_runs_api_registry_sources__source_id__runs_get_v1: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"][];
                 };
             };
             /** @description Validation Error */

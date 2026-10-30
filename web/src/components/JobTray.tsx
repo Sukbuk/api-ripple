@@ -84,7 +84,7 @@ export default function JobTray({ open, onOpenChange }: JobTrayProps) {
           variant="outline"
           size="sm"
           className="max-w-[min(20rem,40vw)] truncate"
-          aria-label="Job tray"
+          aria-label={`Job tray: ${chipLabel()}`}
           aria-expanded={open}
         >
           {running ? (

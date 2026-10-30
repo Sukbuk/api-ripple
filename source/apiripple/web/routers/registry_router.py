@@ -21,12 +21,15 @@ from apiripple.store.db import Store
 from apiripple.web.jobs import enqueue_job
 from apiripple.web.schemas import (
     AdapterInfo,
+    DomainOverview,
     DomainRecord,
     EffectiveScheduleRecord,
     ImportReportModel,
     RegistrySourceRecord,
+    RunSummary,
     SchedulePreview,
     SchedulePreviewRequest,
+    SourceOverview,
     SyncQueued,
     SyncSkip,
     TargetRecord,
@@ -297,6 +300,31 @@ async def sync_domain(domain_id: str) -> SyncQueued:
         else:
             queued.append(src["id"])
     return SyncQueued(queued=queued, skipped=skipped)
+
+
+@router.get("/domains/{domain_id}/overview", response_model=DomainOverview)
+def domain_overview_route(domain_id: str) -> dict[str, Any]:
+    from apiripple.registry.overview import domain_overview
+    from apiripple.web.scheduler import scheduled_jobs
+
+    return domain_overview(Store(get_settings().db_path()), domain_id, scheduled_jobs())
+
+
+@router.get("/sources/{source_id}/overview", response_model=SourceOverview)
+def source_overview_route(source_id: str) -> dict[str, Any]:
+    from apiripple.registry.overview import source_overview
+    from apiripple.web.scheduler import scheduled_jobs
+
+    settings = get_settings()
+    return source_overview(Store(settings.db_path()), source_id, scheduled_jobs(), settings)
+
+
+@router.get("/sources/{source_id}/runs", response_model=list[RunSummary])
+def source_runs(source_id: str, limit: int = 30) -> list[dict[str, Any]]:
+    from apiripple.registry.overview import list_runs
+
+    _repo().require_source(source_id)
+    return list_runs(Store(get_settings().db_path()), source_id, limit)
 
 
 @router.get("/schedules", response_model=list[EffectiveScheduleRecord])

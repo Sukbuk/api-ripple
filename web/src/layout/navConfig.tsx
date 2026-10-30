@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   CalendarClock,
   FolderOpen,
+  Layers,
   GitCompare,
   LayoutDashboard,
   Library,
@@ -48,7 +49,10 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "sources",
     label: "Sources",
-    items: [{ to: "/sources", label: "Sources", icon: Library }],
+    items: [
+      { to: "/domains", label: "Domains", icon: Layers },
+      { to: "/sources", label: "Sources", icon: Library },
+    ],
   },
   {
     id: "activity",

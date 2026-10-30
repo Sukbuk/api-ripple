@@ -42,6 +42,7 @@ type CommandPaletteDialogProps = {
   children?: ReactNode;
 };
 const CommandPaletteDialog = CommandDialog as (props: CommandPaletteDialogProps) => JSX.Element;
+import { useBreadcrumbItems } from "@/layout/breadcrumbs";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
@@ -81,6 +82,7 @@ export default function AppShell() {
   const features = useFeatures();
   const navGroups = useMemo(() => navGroupsForFeatures(features), [features]);
   const currentNav = navItemForPath(location.pathname);
+  const crumbs = useBreadcrumbItems();
   useJobDocumentTitle(currentNav?.label);
   useConnectionToast();
 
@@ -125,7 +127,7 @@ export default function AppShell() {
           size="sm"
           className="hidden sm:inline-flex"
           onClick={() => setCmdOpen(true)}
-          aria-label="Open command palette"
+          aria-label="Open command palette, Ctrl K"
         >
           <Search className="mr-1 size-4" aria-hidden />
           <span className="text-[var(--foreground-muted)]">Ctrl K</span>
@@ -226,11 +228,23 @@ export default function AppShell() {
                       <Link to="/">Home</Link>
                     </BreadcrumbLink>
                   </BreadcrumbItem>
-                  {currentNav && currentNav.to !== "/" ? (
-                    <BreadcrumbItem>
-                      <BreadcrumbPage>{currentNav.label}</BreadcrumbPage>
-                    </BreadcrumbItem>
-                  ) : null}
+                  {crumbs
+                    ? crumbs.map((c, i) => (
+                        <BreadcrumbItem key={`${c.label}-${i}`}>
+                          {c.to && i < crumbs.length - 1 ? (
+                            <BreadcrumbLink asChild>
+                              <Link to={c.to}>{c.label}</Link>
+                            </BreadcrumbLink>
+                          ) : (
+                            <BreadcrumbPage>{c.label}</BreadcrumbPage>
+                          )}
+                        </BreadcrumbItem>
+                      ))
+                    : currentNav && currentNav.to !== "/" ? (
+                        <BreadcrumbItem>
+                          <BreadcrumbPage>{currentNav.label}</BreadcrumbPage>
+                        </BreadcrumbItem>
+                      ) : null}
                 </BreadcrumbList>
               </Breadcrumb>
             )

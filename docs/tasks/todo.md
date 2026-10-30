@@ -602,3 +602,24 @@ Every A0 to A3 item above is built and passes locally (236 tests, typecheck clea
 | Run one real `apiripple run -s <one source>` against the live CDN and read the diff of the vault | owner | Golden corpus and a copy-of-real-data path check stand in for it. |
 
 **Carried forward on purpose:** `Document` as the stored model (A5, with the `openapi` connector); overview payloads (A4); a shared per-host rate limiter so `max_concurrent_sources` can default to 2 (A5); `staging_dir` setting removal; MOC regeneration (A4 decision).
+
+### A4 plan and progress (2026-10-29)
+
+A4 is about 12 days. It is built in slices so each can be reviewed alone. Boxes stay unticked until CI.
+
+| Slice | Content | State |
+|-------|---------|-------|
+| A4.1 | Overview payloads (`/api/registry/domains/{id}/overview`, `/sources/{id}/overview`, `/sources/{id}/runs`); routes `/domains`, `/d/:domain`, `/d/:domain/s/:source[/:tab]`; Domain page (KPIs, source table with a health word and schedule origin, Sync all); Source page (Overview, Runs, Settings with the schedule editor: inherit, off, every N, cron, time zone, next 3 runs, limits with origin); route-aware shell breadcrumbs | built locally |
+| A4.2 | Add domain and Add source wizard (adapter cards, targets, validate and preview, explicit host consent, created disabled), first-run screen | open |
+| A4.3 | Global Overview (KPI strip, needs attention, activity), Documents tab, Runs page with config snapshot | open |
+| A4.4 | Shell rework: rail groups with badges, context panel (`MasterList`), scoped Ctrl K, legacy route redirects | open |
+| A4.5 | weave 1.2.0 W4 to W8 (separate repo), remove app-side duplicates | open |
+
+- [ ] A4.1 Domain and source screens. *Local:* `tests/test_a4_overview_api.py` (4), `scheduleModel.test.ts` (5), `e2e/registry.journey.spec.ts` (7: open a source from a domain, deep links survive refresh on Runs and Settings, schedule set and saved with the keyboard only, axe on `/domains`, `/d/aps`, a source and its settings). 240 pytest, 47 vitest, typecheck and build green.
+
+**Found while doing A4.1:**
+
+- The shell already renders a breadcrumb bar, so a second breadcrumb on the page failed axe (two unlabeled landmarks). Pages now set the trail through `useBreadcrumbs` and the shell shows it.
+- Two shell buttons failed axe `label-content-name-mismatch` (the command palette and the job tray had an `aria-label` that left out their visible text). Fixed.
+- **The existing axe smoke is red on the base commit too:** `/` and `/vault` fail on a clean checkout before any A4 change (and `/settings`, `/ontology` and the graph-explorer specs fail in the full run). The CI gate has not been enforcing "0 serious issues". Needs its own fix before the A4 exit can be claimed; not done here.
+- The hermetic e2e server has no sources, so the journey seeds its own source through the API.

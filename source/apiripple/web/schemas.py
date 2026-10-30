@@ -297,3 +297,80 @@ class EffectiveScheduleRecord(BaseModel):
     schedule: dict[str, Any] | None
     origin: str
     next_run_time: str | None
+
+
+class RunSummary(BaseModel):
+    id: int
+    source_id: str | None = None
+    trigger: str | None = None
+    adapter_version: str | None = None
+    started_at: str
+    finished_at: str | None = None
+    status: str
+    pages_total: int | None = None
+    pages_ok: int | None = None
+    pages_not_modified: int | None = None
+    pages_failed: int | None = None
+    published: bool = False
+    gate: str = ""
+    errors: list[str] = []
+
+
+class SourceSummary(BaseModel):
+    id: str
+    display_name: str
+    adapter: str
+    enabled: bool
+    archived: bool
+    targets: int
+    schedule: dict[str, Any] | None
+    schedule_origin: str
+    next_run_time: str | None
+    health: str  # healthy | warning | failing | never_run | disabled
+    last_run_status: str | None
+    last_run_at: str | None
+    last_success_at: str | None
+    documents: int
+    changes_7d: int
+
+
+class DomainKpis(BaseModel):
+    sources: int
+    enabled: int
+    healthy: int
+    documents: int
+    changes_7d: int
+    next_run_time: str | None
+
+
+class DomainOverview(BaseModel):
+    domain: DomainRecord
+    sources: list[SourceSummary]
+    kpis: DomainKpis
+    needs_attention: list[str]
+
+
+class RecentChange(BaseModel):
+    id: int
+    run_id: int
+    change_type: str
+    message: str
+    display_name: str | None
+    at: str
+
+
+class PolicyValue(BaseModel):
+    key: str
+    value: float
+    origin: str
+    clamped: bool
+
+
+class SourceOverview(BaseModel):
+    source: RegistrySourceRecord
+    domain_name: str
+    summary: SourceSummary
+    targets: list[TargetRecord]
+    recent_changes: list[RecentChange]
+    runs: list[RunSummary]
+    policy: list[PolicyValue]

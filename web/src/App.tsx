@@ -5,6 +5,7 @@ import { createQueryClient } from "@/api/queryClient";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import JobEventsProvider from "@/jobs/JobEventsProvider";
 import AppShell from "@/layout/AppShell";
+import { BreadcrumbProvider } from "@/layout/breadcrumbs";
 import NotFoundPage from "@/pages/NotFoundPage";
 import {
   ActivityRedirect,
@@ -14,6 +15,8 @@ import {
 import {
   ChangesPage,
   CypherPage,
+  DomainPage,
+  DomainsIndexPage,
   GraphExplorerPage,
   LinksPage,
   JobsPage,
@@ -22,6 +25,7 @@ import {
   SchedulePage,
   SearchPage,
   SettingsPage,
+  SourcePage,
   SourcesPage,
   VaultWorkspacePage,
 } from "@/routes/lazyPages";
@@ -47,11 +51,16 @@ export default function App() {
       <AppThemeProvider>
         <JobEventsProvider>
           <BrowserRouter>
+            <BreadcrumbProvider>
             <RouteErrorBoundary>
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
                   <Route element={<AppShell />}>
                     <Route index element={<OverviewPage />} />
+                    <Route path="domains" element={<DomainsIndexPage />} />
+                    <Route path="d/:domainId" element={<DomainPage />} />
+                    <Route path="d/:domainId/s/:sourceId" element={<SourcePage />} />
+                    <Route path="d/:domainId/s/:sourceId/:tab" element={<SourcePage />} />
                     <Route path="library/*" element={<LibraryRedirect />} />
                     <Route path="activity" element={<ActivityRedirect />} />
                     <Route path="activity/schedule" element={<ActivityScheduleRedirect />} />
@@ -71,6 +80,7 @@ export default function App() {
                 </Routes>
               </Suspense>
             </RouteErrorBoundary>
+            </BreadcrumbProvider>
           </BrowserRouter>
         </JobEventsProvider>
       </AppThemeProvider>

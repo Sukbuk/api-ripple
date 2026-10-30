@@ -104,3 +104,7 @@ continue with implementation
 complete up to a3
 
 continue make sure to complete and update the todo checklist
+
+push, then next steps
+
+start a4

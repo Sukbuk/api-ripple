@@ -1237,6 +1237,146 @@
         }
       }
     },
+    "/api/registry/domains/{domain_id}/overview": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Domain Overview Route",
+        "operationId": "domain_overview_route_api_registry_domains__domain_id__overview_get",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/sources/{source_id}/overview": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Source Overview Route",
+        "operationId": "source_overview_route_api_registry_sources__source_id__overview_get",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/sources/{source_id}/runs": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Source Runs",
+        "operationId": "source_runs_api_registry_sources__source_id__runs_get",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "title": "Response Source Runs Api Registry Sources  Source Id  Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registry/schedules": {
       "get": {
         "tags": [
@@ -5099,6 +5239,146 @@
         }
       }
     },
+    "/api/v1/registry/domains/{domain_id}/overview": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Domain Overview Route",
+        "operationId": "domain_overview_route_api_registry_domains__domain_id__overview_get_v1",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/sources/{source_id}/overview": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Source Overview Route",
+        "operationId": "source_overview_route_api_registry_sources__source_id__overview_get_v1",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/sources/{source_id}/runs": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Source Runs",
+        "operationId": "source_runs_api_registry_sources__source_id__runs_get_v1",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "title": "Response Source Runs Api Registry Sources  Source Id  Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/registry/schedules": {
       "get": {
         "tags": [
@@ -8304,6 +8584,83 @@
         ],
         "title": "DomainCreate"
       },
+      "DomainKpis": {
+        "properties": {
+          "sources": {
+            "type": "integer",
+            "title": "Sources"
+          },
+          "enabled": {
+            "type": "integer",
+            "title": "Enabled"
+          },
+          "healthy": {
+            "type": "integer",
+            "title": "Healthy"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "changes_7d": {
+            "type": "integer",
+            "title": "Changes 7D"
+          },
+          "next_run_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sources",
+          "enabled",
+          "healthy",
+          "documents",
+          "changes_7d",
+          "next_run_time"
+        ],
+        "title": "DomainKpis"
+      },
+      "DomainOverview": {
+        "properties": {
+          "domain": {
+            "$ref": "#/components/schemas/DomainRecord"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceSummary"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/DomainKpis"
+          },
+          "needs_attention": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Needs Attention"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "sources",
+          "kpis",
+          "needs_attention"
+        ],
+        "title": "DomainOverview"
+      },
       "DomainPatch": {
         "properties": {
           "revision": {
@@ -9027,6 +9384,79 @@
         ],
         "title": "PageVersions"
       },
+      "PolicyValue": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "clamped": {
+            "type": "boolean",
+            "title": "Clamped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value",
+          "origin",
+          "clamped"
+        ],
+        "title": "PolicyValue"
+      },
+      "RecentChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "integer",
+            "title": "Run Id"
+          },
+          "change_type": {
+            "type": "string",
+            "title": "Change Type"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run_id",
+          "change_type",
+          "message",
+          "display_name",
+          "at"
+        ],
+        "title": "RecentChange"
+      },
       "RegistrySourceCreate": {
         "properties": {
           "id": {
@@ -9388,6 +9818,135 @@
         ],
         "title": "RuleCreate"
       },
+      "RunSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "adapter_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adapter Version"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pages_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Total"
+          },
+          "pages_ok": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Ok"
+          },
+          "pages_not_modified": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Not Modified"
+          },
+          "pages_failed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Failed"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "default": false
+          },
+          "gate": {
+            "type": "string",
+            "title": "Gate",
+            "default": ""
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "status"
+        ],
+        "title": "RunSummary"
+      },
       "Schedule": {
         "properties": {
           "mode": {
@@ -9559,6 +10118,59 @@
         ],
         "title": "SourceCreate"
       },
+      "SourceOverview": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/RegistrySourceRecord"
+          },
+          "domain_name": {
+            "type": "string",
+            "title": "Domain Name"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SourceSummary"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetRecord"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "recent_changes": {
+            "items": {
+              "$ref": "#/components/schemas/RecentChange"
+            },
+            "type": "array",
+            "title": "Recent Changes"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "policy": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyValue"
+            },
+            "type": "array",
+            "title": "Policy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "domain_name",
+          "summary",
+          "targets",
+          "recent_changes",
+          "runs",
+          "policy"
+        ],
+        "title": "SourceOverview"
+      },
       "SourcePatch": {
         "properties": {
           "title": {
@@ -9633,6 +10245,125 @@
           "enabled"
         ],
         "title": "SourceRecord"
+      },
+      "SourceSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "adapter": {
+            "type": "string",
+            "title": "Adapter"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          },
+          "targets": {
+            "type": "integer",
+            "title": "Targets"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "schedule_origin": {
+            "type": "string",
+            "title": "Schedule Origin"
+          },
+          "next_run_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run Time"
+          },
+          "health": {
+            "type": "string",
+            "title": "Health"
+          },
+          "last_run_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Status"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "changes_7d": {
+            "type": "integer",
+            "title": "Changes 7D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "adapter",
+          "enabled",
+          "archived",
+          "targets",
+          "schedule",
+          "schedule_origin",
+          "next_run_time",
+          "health",
+          "last_run_status",
+          "last_run_at",
+          "last_success_at",
+          "documents",
+          "changes_7d"
+        ],
+        "title": "SourceSummary"
       },
       "SyncQueued": {
         "properties": {
