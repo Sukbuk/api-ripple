@@ -627,7 +627,7 @@ A4 is about 12 days. It is built in slices so each can be reviewed alone. Boxes 
 | A4.2 | Add domain and Add source wizard (adapter cards, targets, validate and preview, explicit host consent, created disabled), first-run screen | built locally |
 | A4.3 | Global Overview (KPI strip, needs attention, activity), Documents tab, Runs page with config snapshot | built locally |
 | A4.4 | Shell rework: rail groups with badges, context panel (`MasterList`), scoped Ctrl K, legacy route redirects | built locally, partly (see below) |
-| A4.5 | weave 1.2.0 W4 to W8 (separate repo), remove app-side duplicates | built locally (W4 to W8 done; `Resizable` stays) |
+| A4.5 | weave 1.2.0 W4 to W8 (separate repo), remove app-side duplicates | code complete (alpha.7, `Resizable` moved); weave push and its CI open |
 
 - [x] A4.1 Domain and source screens. *Local:* `tests/test_a4_overview_api.py` (4), `scheduleModel.test.ts` (5), `e2e/registry.journey.spec.ts` (7: open a source from a domain, deep links survive refresh on Runs and Settings, schedule set and saved with the keyboard only, axe on `/domains`, `/d/aps`, a source and its settings). 240 pytest, 47 vitest, typecheck and build green.
 
@@ -724,3 +724,23 @@ State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI r
 - **`Document` is still not the stored model**: openapi operations are stored as `PageDocument` with an endpoint, which is what the existing diff, render and graph code reads. Revisit with A7.
 - **GitHub releases** are covered as an Atom feed; there is no GitHub API client.
 - **No robots.txt handling or per-host rate limit for `url_list`** beyond the client-wide limit. The page limit is 100.
+
+### A4.5 closure (2026-10-30)
+
+State: **code complete and verified locally; two steps need the weave repository to be pushed.** weave is a separate repository (`Sukbuk/weave-shadcn`), its branch `feat/apiripple-brand` has never been pushed, and it had no CI. Until the branch is pushed, a clean clone of this repo can use the vendored tarball but cannot rebuild it from source.
+
+Done since the weave section above (weave 1.2.0-alpha.7, commit `d93f23b`):
+
+- **`Resizable` moved into weave.** The app carried its own 382-line copy because weave's was thinner (no saved sizes, no per-panel limits). The app version is now weave's: same names and props, plus `layoutSizes`, `onLayout`, `minSize`, `maxSize` and `flexFromPercentages`, and the separator is a valid ARIA separator. The app's copy and its tests are deleted; the vault and graph pages import it from weave. The two tests moved with it. The whole browser suite (vault and graph journeys included) passed 61 of 61 twice with the new tarball.
+- **weave has a CI workflow** (`.github/workflows/ci.yml` in the weave repo): typecheck, `eslint src`, tests, build, a check that the core bundle has no `recharts`, Storybook build, and `scripts/axe-stories.mjs`.
+- **`scripts/axe-stories.mjs`** runs axe in a real browser over every "Weave 1.2" story and exits 1 on any violation (checked: it fails on a story with an unnamed button and an image with no alt text). Seven stories, 0 violations, including the new Resizable story. `--all` reports on the older stories without failing; it was not run to the end (hundreds of stories).
+- **Lint and types are clean** in the library source (`eslint src`, `tsc --noEmit`). Before this, `tsc --noEmit` failed on two unused names in stories and `eslint src` had five errors. The older stories still have lint errors (28 errors, 123 warnings), so CI lints only `src`.
+- 126 weave tests pass.
+
+Still open for A4.5, in order:
+
+- [ ] **Push `feat/apiripple-brand` in the weave repo** (needs the owner's go-ahead; it is a different repository), open its PR, and attach the run link for the new workflow.
+- [ ] **Refresh the lockfiles** (`npm install` in the weave repo, then commit `package-lock.json` and `pnpm-lock.yaml`). They were edited by hand or not at all because the registry was not reachable; the weave CI uses `npm install`, not `npm ci`, for that reason. Two new dev dependencies (`@playwright/test`, `@axe-core/playwright`) were added to `package.json` the same way.
+- [ ] The older weave stories fail axe or lint; clean them up and then switch the workflow to `--all`.
+
+App-side duplicates, final state: `DiffView`, the filter row and `Resizable` come from weave. `Panel`, `PanelHeader`, `AppToolbar`, `SectionHeader`, `FormSection`, `EmptyStatePanel` and `InlineMeta` in `web/src/components/layout` are small app-specific layout helpers with no weave counterpart in the plan, and stay.
