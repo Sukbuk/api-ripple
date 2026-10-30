@@ -739,8 +739,8 @@ Done since the weave section above (weave 1.2.0-alpha.7, commit `d93f23b`):
 
 Still open for A4.5, in order:
 
-- [ ] **Push `feat/apiripple-brand` in the weave repo** (needs the owner's go-ahead; it is a different repository), open its PR, and attach the run link for the new workflow.
-- [ ] **Refresh the lockfiles** (`npm install` in the weave repo, then commit `package-lock.json` and `pnpm-lock.yaml`). They were edited by hand or not at all because the registry was not reachable; the weave CI uses `npm install`, not `npm ci`, for that reason. Two new dev dependencies (`@playwright/test`, `@axe-core/playwright`) were added to `package.json` the same way.
+- [x] `feat/apiripple-brand` pushed to the weave repo by the owner (head `1a01344`). [ ] Open its PR into `main`: the workflow runs on pull requests and on pushes to `main`, not on a branch push. Attach the run link here, then tick A4.5.
+- [x] `package-lock.json` refreshed by the owner (commit `1a01344`): it now includes the two new dev dependencies, and `npm ci --dry-run` succeeds, so the weave workflow uses `npm ci`. [ ] `pnpm-lock.yaml` is still the old one; refresh it or delete it if pnpm is no longer used.
 - [ ] The older weave stories fail axe or lint; clean them up and then switch the workflow to `--all`.
 
 App-side duplicates, final state: `DiffView`, the filter row and `Resizable` come from weave. `Panel`, `PanelHeader`, `AppToolbar`, `SectionHeader`, `FormSection`, `EmptyStatePanel` and `InlineMeta` in `web/src/components/layout` are small app-specific layout helpers with no weave counterpart in the plan, and stay.
