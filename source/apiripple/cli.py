@@ -134,7 +134,9 @@ def schedule_install_cmd() -> None:
 @schedule_app.command("uninstall")
 def schedule_uninstall_cmd(
     legacy: bool = typer.Option(
-        False, "--legacy", help="Remove the units the old `tas-sync run` installer wrote"  # legacy-brand
+        False,
+        "--legacy",
+        help="Remove the units the old `tas-sync run` installer wrote",  # legacy-brand
     ),
 ) -> None:
     """Remove the login or boot unit."""
