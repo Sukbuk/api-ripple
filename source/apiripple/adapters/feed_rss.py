@@ -12,7 +12,9 @@ from apiripple.config import Settings
 def fetch_rss_entries(url: str, settings: Settings, *, limit: int = 20) -> list[dict[str, Any]]:
     """Parse RSS/Atom-like feed into changelog_entry-shaped dicts (M6 feed adapter)."""
     validate_fetch_url(url, settings)
-    with httpx.Client(timeout=30.0, follow_redirects=True) as client:
+    # Every request, including each redirect hop, goes through the same SSRF check.
+    hooks = {"request": [lambda request: validate_fetch_url(str(request.url), settings)]}
+    with httpx.Client(timeout=30.0, follow_redirects=True, event_hooks=hooks) as client:
         response = client.get(url, headers={"User-Agent": settings.user_agent})
         response.raise_for_status()
         root = ET.fromstring(response.text)

@@ -412,7 +412,7 @@ Plan docs: `docs/plan/v4/` (README, 30–36). Status: **proposed, awaiting owner
 - [x] weave-shadcn 1.2.0 plan (brand layer, `dark-black`, tokens, components): [35](../plan/v4/35-weave-shadcn-plan.md)
 - [x] Roadmap A0–A8 with exit criteria and traceability: [36](../plan/v4/36-roadmap.md)
 - [x] Owner decisions 2026-10-26: rename everything now (D-4, Q6); insight notes, packs deferred (D-5); follow OS with ADSK Black and ADSK Light schemes (D-9, Q7); docs approved, no implementation yet. D-6…D-8, D-10 and Q8–Q11 stay on defaults.
-- [ ] A0 Finish foundations · [ ] A1 Brand and theme · [ ] A2 Registry · [ ] A3 Connector core · [ ] A4 UX · [ ] A5 New sources · [ ] A6 Change intelligence · [ ] A7 Agent surface · [ ] A8 Pilot
+- [ ] A0 Finish foundations · [ ] A1 Brand and theme · [ ] A2 Registry (built, CI pending) · [ ] A3 Connector core (built, CI pending) · [ ] A4 UX · [ ] A5 New sources · [ ] A6 Change intelligence · [ ] A7 Agent surface · [ ] A8 Pilot
 
 ### Review
 
@@ -453,7 +453,7 @@ State: **implemented locally, not yet proven in CI.** Boxes stay unticked until 
 State: implemented locally, not yet proven in CI. Boxes stay unticked until a CI run link is attached.
 
 - [ ] Golden end-to-end tests run in CI (ignores removed from `ci.yml` and `justfile`; 146 tests pass locally).
-- [ ] Fetch policy is mandatory: `FetchClient(policy=...)`, checked on every request and every redirect hop; the 404 retry, `refresh_toc_page`, `doctor` and web probes go through it (`tests/test_a0_fetch_policy.py`). Not covered: `feed_rss.py` and `sdk/tracker.py` use their own HTTP clients (the feed adapter validates its URL once; the tracker does not); both move into the connector contract in A3/A5.
+- [ ] Fetch policy is mandatory: `FetchClient(policy=...)`, checked on every request and every redirect hop; the 404 retry, `refresh_toc_page`, `doctor` and web probes go through it (`tests/test_a0_fetch_policy.py`). Closed in A3: `sdk/tracker.py` now sends every request through a host-limited `FetchPolicy` (GitHub and npm only, no redirects) and `feed_rss.py` checks every redirect hop. Tests in `tests/test_sdk_tracker.py`.
 - [ ] Token no longer served: `GET /api/system/session` returns auth state only; `POST` exchanges the token for an HttpOnly, SameSite=Strict cookie; `?token=` is rejected; sign-in page; `tests/test_a0_session_auth.py` (first auth tests in the repo). Checked in a real browser (wrong token rejected, cookie not readable from JavaScript, event stream works on the cookie alone).
 - [ ] `docs/tasks/todo.md` corrected: M1 to M4 reopened with evidence (this section's parent items).
 - [ ] Snapshot retirement: **plan below, awaiting approval.**
@@ -534,17 +534,17 @@ The real `data/state.db` hash was the same before and after the rehearsal (`50e8
 - `/api/registry` is used instead of the spec's `/sources`, `/domains` because `/api/sources` is still the YAML-backed route the UI uses. A4 does the alias cut-over. Registry and `sources.yaml` are not synced after the first import; the legacy `/api/sources` CRUD still edits YAML only.
 - Import of config uses a JSON body (`{"text": ...}`) because the M0 write guard rejects non-JSON bodies.
 
-**Still open in A2:** per-source `allowed_hosts` are stored and enforced on target creation only; the fetch policy does not read them yet (A3 builds the per-source `FetchPolicy`). `POST /schedules/preview` and domain and source overview payloads move to A3 and A4 with the scheduler and UI.
+**Still open in A2:** per-source `allowed_hosts` are stored and enforced on target creation only; the fetch policy does not read them yet (A3 builds the per-source `FetchPolicy`). `POST /schedules/preview` shipped in A3. Domain and source overview payloads (counts, health, last run) are A4 work, built with the screens that read them.
 
 ### A3 plan (2026-10-29)
 
-Scope: connector core and per-source runs (roadmap A3). Built in five commits so each can be reviewed and rolled back alone.
+Scope: connector core and per-source runs (roadmap A3). Built in two commits (`ec2d601`, `43c04fe`). Plan items are ticked as *written and built*; the proof ticks live in the progress section below and wait for CI.
 
-- [ ] A3.1 Per-source runs: `runs.source_id`/`trigger`/`config_json`/`adapter_version` filled, `source:<id>` lock with `SOURCE_BUSY`, redacted config snapshot written before any fetch, `source_state` updated.
-- [ ] A3.2 Per-source publish without staging: notes render into an in-memory `NoteBatch`; the sink plans and applies only inside `<domain folder>/<source subfolder>/`; touched files are backed up and restored if apply fails; `.tas-sync-staging`, `atomic_swap_staging` and `merge_managed_vault` are gone; per-source quality gate; note paths come from the registry, not the config title.
-- [ ] A3.3 Missing-document confirmation: flag on the first healthy complete discovery, archive on the second; a failed discovery clears flags and never removes anything.
-- [ ] A3.4 One scheduler: per-source and domain schedules with inheritance, in-memory APScheduler rebuilt from SQLite, scheduler lease, supercronic and `docker/crontab` removed, `schedule_install` keeps `serve --headless` alive.
-- [ ] A3.5 Adapter contract: `version`, `target_roles`, `capabilities`, `config_schema`, `validate`, `fetch_policy`, `resolve`, `discover`, `parse`, `stable_key`; `aps_toc` behind it; SDK tracking becomes an opt-in APS hook; per-source `FetchPolicy` from `allowed_hosts`.
+- [x] A3.1 Per-source runs: `runs.source_id`/`trigger`/`config_json`/`adapter_version` filled, `source:<id>` lock with `SOURCE_BUSY`, redacted config snapshot written before any fetch, `source_state` updated.
+- [x] A3.2 Per-source publish without staging: notes render into an in-memory `NoteBatch`; the sink plans and applies only inside `<domain folder>/<source subfolder>/`; touched files are backed up and restored if apply fails; `.tas-sync-staging`, `atomic_swap_staging` and `merge_managed_vault` are gone; per-source quality gate; note paths come from the registry, not the config title.
+- [x] A3.3 Missing-document confirmation: flag on the first healthy complete discovery, archive on the second; a failed discovery clears flags and never removes anything.
+- [x] A3.4 One scheduler: per-source and domain schedules with inheritance, in-memory APScheduler rebuilt from SQLite, scheduler lease, supercronic and `docker/crontab` removed, `schedule_install` keeps `serve --headless` alive.
+- [x] A3.5 Adapter contract: `version`, `target_roles`, `capabilities`, `config_schema`, `validate`, `fetch_policy`, `resolve`, `discover`, `parse`, `stable_key`; `aps_toc` behind it; SDK tracking becomes an opt-in APS hook; per-source `FetchPolicy` from `allowed_hosts`.
 
 **Exit proofs (each is a test):** APS golden byte-identical; injected publish failure in A leaves B hash-identical; below-threshold run leaves the subtree byte-identical; failed discovery then missing page reports no removal; restart gives identical schedules with no duplicate jobs; one scheduler in `docker compose`.
 
@@ -588,3 +588,17 @@ State: **implemented locally, not yet proven in CI.** Boxes stay unticked until 
 - `Document` is not the stored model yet (the plan lists it under A3). `aps_toc.parse` returns `PageDocument`; `document_from_page` gives the neutral view. The rewrite has nothing to prove until `openapi` lands in A5, and doing it now puts the byte-identical exit at risk.
 - `max_concurrent_sources` defaults to 1, not 2. Each source has its own rate limiter, so 2 doubles the request rate to the same CDN. A shared per-host limiter (A5) lifts that.
 - Not exercised: a full real sync against the live APS CDN. The golden corpus and the copy-of-real-data path check stand in for it.
+
+#### What stands between A0 to A3 and a ticked box
+
+Every A0 to A3 item above is built and passes locally (236 tests, typecheck clean). The repo rule is that a box is ticked only with a CI run link, and no branch has been pushed, so they stay open. To close them:
+
+| Step | Owner | Notes |
+|------|-------|-------|
+| Approve pushing `feat/plan-v4` | owner | Nothing outward-facing has been done without this. |
+| Fix the existing ruff errors (156 at A0, none in A0 to A3 files) in a separate commit | assistant | CI lint cannot go green before this. |
+| Attach the CI run link to each box and tick it | assistant | Per item, not per milestone. |
+| Run `docker compose -f docker/docker-compose.yml up` once and confirm one scheduler line in the logs | owner or assistant with Docker | Only the config is tested today. |
+| Run one real `apiripple run -s <one source>` against the live CDN and read the diff of the vault | owner | Golden corpus and a copy-of-real-data path check stand in for it. |
+
+**Carried forward on purpose:** `Document` as the stored model (A5, with the `openapi` connector); overview payloads (A4); a shared per-host rate limiter so `max_concurrent_sources` can default to 2 (A5); `staging_dir` setting removal; MOC regeneration (A4 decision).

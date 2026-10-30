@@ -102,3 +102,5 @@ continue with plans v4 & prerequisites as needed
 continue with implementation
 
 complete up to a3
+
+continue make sure to complete and update the todo checklist

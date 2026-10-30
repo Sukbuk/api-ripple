@@ -7,6 +7,30 @@ from typing import Any
 
 import httpx
 
+from apiripple.fetch.policy import FetchPolicy
+
+# The APS SDK hook may only talk to these hosts (v4 A3: opt-in APS hook, same SSRF boundary).
+SDK_HOSTS = ("api.github.com", "raw.githubusercontent.com", "github.com", "registry.npmjs.org")
+_POLICY = FetchPolicy.for_hosts(SDK_HOSTS)
+
+
+class _GuardedClient:
+    """``httpx.Client`` that checks the fetch policy before every request. No redirects."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        self._client = httpx.Client(**kwargs)  # httpx does not follow redirects by default
+
+    def __enter__(self) -> _GuardedClient:
+        self._client.__enter__()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._client.__exit__(*exc)
+
+    def get(self, url: str, **kwargs: Any) -> httpx.Response:
+        _POLICY.check(url)
+        return self._client.get(url, **kwargs)
+
 from apiripple.brand import user_agent
 
 OPENAPI_REPO = "autodesk-platform-services/aps-sdk-openapi"
@@ -30,7 +54,7 @@ class SdkTracker:
 
     def fetch_recent_releases(self, per_repo: int = 3) -> list[dict[str, str]]:
         releases: list[dict[str, str]] = []
-        with httpx.Client(timeout=30.0, headers=self._headers()) as client:
+        with _GuardedClient(timeout=30.0, headers=self._headers()) as client:
             for repo in SDK_REPOS:
                 url = f"https://api.github.com/repos/{repo}/releases?per_page={per_repo}"
                 resp = client.get(url)
@@ -63,7 +87,7 @@ class SdkTracker:
     def fetch_openapi_tree(self) -> list[str]:
         """List OpenAPI spec paths via recursive git tree (not shallow /contents)."""
         tree_url = f"https://api.github.com/repos/{OPENAPI_REPO}/git/trees/HEAD?recursive=1"
-        with httpx.Client(timeout=60.0, headers=self._headers()) as client:
+        with _GuardedClient(timeout=60.0, headers=self._headers()) as client:
             resp = client.get(tree_url)
             if resp.status_code != 200:
                 resp = client.get(self.openapi_dir)
@@ -78,7 +102,7 @@ class SdkTracker:
             "npm": "@aps_sdk/authentication",
         }
         results: list[dict[str, str]] = []
-        with httpx.Client(timeout=30.0, headers=self._headers()) as client:
+        with _GuardedClient(timeout=30.0, headers=self._headers()) as client:
             for ecosystem, name in packages.items():
                 if ecosystem == "npm":
                     url = f"https://registry.npmjs.org/{name}/latest"
@@ -135,7 +159,7 @@ def save_openapi_state(path: Any, state: dict[str, str]) -> None:
 
 def fetch_openapi_file_digests(tracker: SdkTracker) -> dict[str, str]:
     digests: dict[str, str] = {}
-    with httpx.Client(timeout=60.0, headers=tracker._headers()) as client:
+    with _GuardedClient(timeout=60.0, headers=tracker._headers()) as client:
         for rel_path in tracker.fetch_openapi_tree():
             if not rel_path.endswith((".yaml", ".yml", ".json")):
                 continue
