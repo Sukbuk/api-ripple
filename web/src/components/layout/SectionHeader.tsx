@@ -9,7 +9,7 @@ type SectionHeaderProps = {
 
 export default function SectionHeader({ title, description, className = "" }: SectionHeaderProps) {
   return (
-    <header className={`space-y-1 ${className}`.trim()}>
+    <div className={`space-y-1 ${className}`.trim()}>
       <Typography variant="title" as="h2" className="text-lg">
         {title}
       </Typography>
@@ -18,6 +18,6 @@ export default function SectionHeader({ title, description, className = "" }: Se
           {description}
         </Typography>
       ) : null}
-    </header>
+    </div>
   );
 }

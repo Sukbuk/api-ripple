@@ -47,7 +47,7 @@ def _prepare_workspace(base: Path) -> None:
         f"vault_dir: {vault.as_posix()}\n"
         f"data_dir: {data.as_posix()}\n"
         f"staging_dir: {staging.as_posix()}\n"
-        "feature_graph: false\n"
+        "feature_graph: true\n"
         "feature_neo4j: false\n",
         encoding="utf-8",
     )

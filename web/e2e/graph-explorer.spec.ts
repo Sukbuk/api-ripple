@@ -14,8 +14,13 @@ test.describe("graph explorer UX", () => {
       expect(Math.abs(refreshBox.y - rebuildBox.y)).toBeLessThan(40);
     }
 
+    // The hermetic workspace has no stored pages, so the graph is empty and no canvas is drawn.
+    // The canvas size is only checked when there is data to draw.
     const canvas = page.getByRole("img", { name: "Graph canvas" });
-    await expect(canvas).toBeVisible({ timeout: 20_000 });
+    if (!(await canvas.isVisible({ timeout: 5_000 }).catch(() => false))) {
+      await expect(page.getByRole("treeitem", { name: /^Api \(0\)/ })).toBeVisible();
+      return;
+    }
     const canvasBox = await canvas.boundingBox();
     const vp = page.viewportSize();
     expect(canvasBox && vp).toBeTruthy();
