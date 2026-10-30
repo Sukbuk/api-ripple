@@ -1,7 +1,7 @@
+import { APP_NAME } from "@/brand";
 import { useEffect } from "react";
 import { useActiveJob } from "@/jobs/useActiveJob";
 
-const APP_NAME = "TAS Sync";
 
 export function useJobDocumentTitle(baseTitle?: string): void {
   const active = useActiveJob();

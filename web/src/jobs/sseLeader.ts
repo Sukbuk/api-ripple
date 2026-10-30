@@ -1,4 +1,5 @@
-const LEADER_KEY = "tas-sync-sse-leader-tab";
+import { SSE_CHANNEL, STORAGE_KEYS, TAB_ID_KEY } from "@/brand";
+const LEADER_KEY = STORAGE_KEYS.sseLeaderTab.key;
 
 type LeaderMessage =
   | { type: "payload"; raw: string; eventName?: string }
@@ -7,7 +8,7 @@ type LeaderMessage =
 let channel: BroadcastChannel | null = null;
 
 function getTabId(): string {
-  const key = "tas-sync-tab-id";
+  const key = TAB_ID_KEY;
   let id = sessionStorage.getItem(key);
   if (!id) {
     id = crypto.randomUUID();
@@ -21,7 +22,7 @@ function getChannel(): BroadcastChannel | null {
     return null;
   }
   if (!channel) {
-    channel = new BroadcastChannel("tas-sync-sse-v1");
+    channel = new BroadcastChannel(SSE_CHANNEL);
   }
   return channel;
 }

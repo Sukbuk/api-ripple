@@ -1,0 +1,13 @@
+{
+  "name": "APIRipple",
+  "short_name": "APIRipple",
+  "description": "Know what changed. Follow the connections.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0B0C",
+  "theme_color": "#0B0B0C",
+  "icons": [
+    { "src": "/brand/apiripple-dark.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/brand/apiripple-dark-256.png", "sizes": "256x256", "type": "image/png" }
+  ]
+}

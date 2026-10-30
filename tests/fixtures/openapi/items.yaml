@@ -1,0 +1,94 @@
+openapi: 3.0.3
+info:
+  title: Items API
+  version: 1.0.0
+security:
+- oauth:
+  - items:read
+paths:
+  /items:
+    get:
+      tags:
+      - items
+      summary: List items
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+      - name: q
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemList'
+        '401':
+          description: Unauthorised
+    post:
+      tags:
+      - items
+      summary: Create an item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewItem'
+      responses:
+        '201':
+          description: Created
+  /items/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      tags:
+      - items
+      summary: Get an item
+      responses:
+        '200':
+          description: OK
+components:
+  schemas:
+    NewItem:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+        parent:
+          $ref: '#/components/schemas/Node'
+    Node:
+      type: object
+      properties:
+        id:
+          type: string
+        child:
+          $ref: '#/components/schemas/Node'
+    ItemList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        total:
+          type: integer
+    Item:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string

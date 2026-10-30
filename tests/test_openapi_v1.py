@@ -1,17 +1,17 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from tas_sync.config import clear_settings_cache, get_settings
-from tas_sync.path_safety import PATH_MARKER
-from tas_sync.store.db import Store
-from tas_sync.web.app import app
+from apiripple.config import clear_settings_cache, get_settings
+from apiripple.path_safety import PATH_MARKER
+from apiripple.store.db import Store
+from apiripple.web.app import app
 
 
 @contextmanager
@@ -68,3 +68,14 @@ def test_get_config_safe_on_both_prefixes(
         r = client.get(path)
         assert r.status_code == 200
         assert "settings" in r.json()
+
+
+def test_operation_ids_are_unique():
+    schema = app.openapi()
+    ids = [
+        op["operationId"]
+        for ops in schema["paths"].values()
+        for op in ops.values()
+        if isinstance(op, dict) and "operationId" in op
+    ]
+    assert len(ids) == len(set(ids))

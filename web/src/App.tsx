@@ -5,23 +5,31 @@ import { createQueryClient } from "@/api/queryClient";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import JobEventsProvider from "@/jobs/JobEventsProvider";
 import AppShell from "@/layout/AppShell";
+import { BreadcrumbProvider } from "@/layout/breadcrumbs";
 import NotFoundPage from "@/pages/NotFoundPage";
 import {
   ActivityRedirect,
   ActivityScheduleRedirect,
+  ExploreRedirect,
   LibraryRedirect,
 } from "@/routes/legacyRedirects";
 import {
+  AddDomainPage,
+  AddSourcePage,
   ChangesPage,
   CypherPage,
+  DomainPage,
+  DomainsIndexPage,
   GraphExplorerPage,
   LinksPage,
   JobsPage,
   OntologyPage,
   OverviewPage,
+  RunsPage,
   SchedulePage,
   SearchPage,
   SettingsPage,
+  SourcePage,
   SourcesPage,
   VaultWorkspacePage,
 } from "@/routes/lazyPages";
@@ -47,21 +55,35 @@ export default function App() {
       <AppThemeProvider>
         <JobEventsProvider>
           <BrowserRouter>
+            <BreadcrumbProvider>
             <RouteErrorBoundary>
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
                   <Route element={<AppShell />}>
                     <Route index element={<OverviewPage />} />
+                    <Route path="domains" element={<DomainsIndexPage />} />
+                    <Route path="domains/new" element={<AddDomainPage />} />
+                    <Route path="d/:domainId/sources/new" element={<AddSourcePage />} />
+                    <Route path="runs" element={<RunsPage />} />
+                    <Route path="runs/:runId" element={<RunsPage />} />
+                    <Route path="d/:domainId" element={<DomainPage />} />
+                    <Route path="d/:domainId/s/:sourceId" element={<SourcePage />} />
+                    <Route path="d/:domainId/s/:sourceId/:tab" element={<SourcePage />} />
                     <Route path="library/*" element={<LibraryRedirect />} />
                     <Route path="activity" element={<ActivityRedirect />} />
                     <Route path="activity/schedule" element={<ActivityScheduleRedirect />} />
                     <Route path="vault/*" element={<VaultWorkspacePage />} />
-                    <Route path="links" element={<LinksPage />} />
-                    <Route path="graph" element={<GraphExplorerPage />} />
-                    <Route path="cypher" element={<CypherPage />} />
-                    <Route path="ontology" element={<OntologyPage />} />
+                    <Route path="explore/links" element={<LinksPage />} />
+                    <Route path="explore/graph" element={<GraphExplorerPage />} />
+                    <Route path="explore/cypher" element={<CypherPage />} />
+                    <Route path="explore/ontology" element={<OntologyPage />} />
+                    <Route path="explore/search" element={<SearchPage />} />
+                    <Route path="links" element={<ExploreRedirect to="/explore/links" />} />
+                    <Route path="graph" element={<ExploreRedirect to="/explore/graph" />} />
+                    <Route path="cypher" element={<ExploreRedirect to="/explore/cypher" />} />
+                    <Route path="ontology" element={<ExploreRedirect to="/explore/ontology" />} />
+                    <Route path="search" element={<ExploreRedirect to="/explore/search" />} />
                     <Route path="changes" element={<ChangesPage />} />
-                    <Route path="search" element={<SearchPage />} />
                     <Route path="jobs" element={<JobsPage />} />
                     <Route path="schedule" element={<SchedulePage />} />
                     <Route path="sources" element={<SourcesPage />} />
@@ -71,6 +93,7 @@ export default function App() {
                 </Routes>
               </Suspense>
             </RouteErrorBoundary>
+            </BreadcrumbProvider>
           </BrowserRouter>
         </JobEventsProvider>
       </AppThemeProvider>

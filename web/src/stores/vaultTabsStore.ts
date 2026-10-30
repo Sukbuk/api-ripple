@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "@/brand";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -45,6 +46,6 @@ export const useVaultTabsStore = create<VaultTabsState>()(
           tabs: get().tabs.map((t) => (t.id === id ? { ...t, dirty } : t)),
         }),
     }),
-    { name: "tas-vault-tabs-v1" },
+    { name: STORAGE_KEYS.vaultTabs.key },
   ),
 );

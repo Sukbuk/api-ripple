@@ -18,7 +18,7 @@ tags:
 - http/post
 ---
 
-<!-- tas-sync:begin v=2 sha=99b7372085e5 -->
+<!-- apiripple:begin v=2 sha=99b7372085e5 -->
 # POST assets:batch-create V2
 
 [View on APS Portal](https://aps.autodesk.com/en/docs/acc/v1/reference/http/assets/assets-assets-batch-create-POST-v2/)
@@ -158,4 +158,4 @@ curl -v 'https://developer.api.autodesk.com/construction/assets/v2/projects/:pro
   ]
 }
 ```
-<!-- tas-sync:end -->
+<!-- apiripple:end -->

@@ -10,7 +10,7 @@
   "configurations": [
     {
       "name": "tas-sync serve (API + dashboard)",
-      "project": "source\\tas_sync\\cli.py",
+      "project": "source\\apiripple\\cli.py",
       "projectTarget": "",
       "scriptArguments": "serve",
       "env": {
@@ -20,13 +20,13 @@
     },
     {
       "name": "tas-sync doctor",
-      "project": "source\\tas_sync\\cli.py",
+      "project": "source\\apiripple\\cli.py",
       "projectTarget": "",
       "scriptArguments": "doctor"
     },
     {
       "name": "tas-sync run (plan, oauth_v2)",
-      "project": "source\\tas_sync\\cli.py",
+      "project": "source\\apiripple\\cli.py",
       "projectTarget": "",
       "scriptArguments": "run --plan --source oauth_v2"
     }

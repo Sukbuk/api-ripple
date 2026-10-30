@@ -5,13 +5,13 @@ from pathlib import Path
 
 import networkx as nx
 
-from tas_sync.config import Settings
-from tas_sync.ontology.export import export_graphml
-from tas_sync.ontology.project import GraphBuilder
-from tas_sync.parse.models import HttpEndpoint, PageDocument, PageKind, Parameter
-from tas_sync.store.db import Store
-from tas_sync.sync_lock import release_sync_lock, try_acquire_sync_lock
-from tas_sync.vault.emit import MANAGED_VAULT_TOPLEVEL, merge_managed_vault, vault_relative_path
+from apiripple.config import Settings
+from apiripple.ontology.export import export_graphml
+from apiripple.ontology.project import GraphBuilder
+from apiripple.parse.models import PageDocument, PageKind, Parameter
+from apiripple.store.db import Store
+from apiripple.sync_lock import release_sync_lock, try_acquire_sync_lock
+from apiripple.vault.emit import MANAGED_VAULT_TOPLEVEL, vault_relative_path
 
 
 def test_nested_parameter_parent_not_clobbered() -> None:
@@ -26,21 +26,6 @@ def test_nested_parameter_parent_not_clobbered() -> None:
     has_field = [e for e in builder.edges.values() if e[0] == "HAS_FIELD"]
     assert len(has_field) == 2
     assert len({e[1] for e in has_field}) == 1
-
-
-def test_merge_managed_vault_preserves_obsidian(tmp_path: Path) -> None:
-    vault = tmp_path / "vault"
-    staging = tmp_path / "staging"
-    vault.mkdir()
-    (vault / ".obsidian").mkdir()
-    (vault / "notes.md").write_text("user", encoding="utf-8")
-    staging.mkdir()
-    (staging / "APS" / "api").mkdir(parents=True)
-    (staging / "APS" / "api" / "page.md").write_text("synced", encoding="utf-8")
-    merge_managed_vault(staging, vault)
-    assert (vault / ".obsidian").is_dir()
-    assert (vault / "notes.md").read_text(encoding="utf-8") == "user"
-    assert (vault / "APS" / "api" / "page.md").read_text(encoding="utf-8") == "synced"
 
 
 def test_vault_path_strips_dotdot() -> None:
@@ -68,7 +53,7 @@ def test_export_graphml_reads_back(tmp_path: Path) -> None:
     store.init_schema()
     with store.connect() as conn:
         conn.execute(
-            "INSERT INTO entities (id, entity_type, label, page_key, props_json, first_seen, last_changed) "
+            "INSERT INTO entities (id, entity_type, label, page_key, props_json, first_seen, last_changed) "  # noqa: E501
             "VALUES ('e1', 'Api', 'My API', NULL, '{\"extra\": \"x\"}', 't', 't')"
         )
     out = tmp_path / "g.graphml"

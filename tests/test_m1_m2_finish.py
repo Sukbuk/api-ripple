@@ -3,11 +3,11 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from tas_sync.migrate.verify import vault_quality_scan
-from tas_sync.render.obsidian import rewrite_obsidian_prose, sanitize_tag_component
-from tas_sync.store.compact import compact_database
-from tas_sync.store.db import Store
-from tas_sync.web.event_bus import EventBus, JobEvent
+from apiripple.migrate.verify import vault_quality_scan
+from apiripple.render.obsidian import rewrite_obsidian_prose, sanitize_tag_component
+from apiripple.store.compact import compact_database
+from apiripple.store.db import Store
+from apiripple.web.event_bus import EventBus, JobEvent
 
 
 def test_snapshot_not_in_replay_ring() -> None:
@@ -61,7 +61,7 @@ def test_compact_drops_snapshots_when_documents_exist(tmp_path: Path) -> None:
     store.init_schema()
     with store.connect() as conn:
         conn.execute(
-            "INSERT INTO documents (content_hash, parser_version, model_json, normalized_hash, created_at) "
+            "INSERT INTO documents (content_hash, parser_version, model_json, normalized_hash, created_at) "  # noqa: E501
             "VALUES ('h1', '1', '{}', 'nh', '2026-01-01')"
         )
         conn.execute(

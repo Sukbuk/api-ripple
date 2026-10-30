@@ -1,20 +1,21 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from tas_sync.config import clear_settings_cache, get_settings
-from tas_sync.graph import neo4j_store
-from tas_sync.path_safety import PATH_MARKER
-from tas_sync.pipeline.sync_service import _vault_archive_allowed
-from tas_sync.sources.scope import SourceScope
-from tas_sync.store.db import Store
-from tas_sync.web.app import app
+from apiripple.config import clear_settings_cache, get_settings
+from apiripple.graph import neo4j_store
+from apiripple.path_safety import PATH_MARKER
+from apiripple.pipeline.missing import decide_missing
+from apiripple.pipeline.source_run import _whole_source
+from apiripple.sources.scope import SourceScope
+from apiripple.store.db import Store
+from apiripple.web.app import app
 
 
 @contextmanager
@@ -25,7 +26,7 @@ def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestCli
     for p in (data, vault, cfg):
         p.mkdir(parents=True)
     (vault / PATH_MARKER).write_text("test", encoding="utf-8")
-    (cfg / "settings.yaml").write_text("vault_dir: {}\n".format(vault.as_posix()), encoding="utf-8")
+    (cfg / "settings.yaml").write_text(f"vault_dir: {vault.as_posix()}\n", encoding="utf-8")
     (cfg / "sources.yaml").write_text(
         yaml.safe_dump(
             {
@@ -64,7 +65,9 @@ def test_api_rejects_foreign_origin_on_put(tmp_path: Path, monkeypatch: pytest.M
         assert r.status_code == 403
 
 
-def test_config_rejects_restart_only_fields(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_config_rejects_restart_only_fields(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     with _client(tmp_path, monkeypatch) as client:
         r = client.put("/api/config", json={"ui_bind_host": "0.0.0.0"})
         assert r.status_code == 403
@@ -82,7 +85,9 @@ def test_vault_put_rejects_non_markdown(tmp_path: Path, monkeypatch: pytest.Monk
         assert r.status_code in (400, 415)
 
 
-def test_restore_trash_requires_dot_trash_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_restore_trash_requires_dot_trash_prefix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     with _client(tmp_path, monkeypatch) as client:
         r = client.post(
             "/api/vault/trash/restore",
@@ -93,12 +98,9 @@ def test_restore_trash_requires_dot_trash_prefix(tmp_path: Path, monkeypatch: py
 
 def test_scoped_sync_without_sources_never_archives() -> None:
     scope = SourceScope(mode="pages", page_url_paths=["acc/reference/http/foo"])
-    assert _vault_archive_allowed(
-        discovery_failures=False,
-        pages_failed=0,
-        source_filter=None,
-        sync_scope=scope,
-    ) is False
+    assert _whole_source(scope) is False
+    decision = decide_missing({"a:x": 3}, set(), 9, healthy=True, complete=_whole_source(scope))
+    assert not decision.flag and not decision.confirmed and not decision.clear_all
 
 
 def test_cypher_deny_list_blocks_load_csv() -> None:
@@ -107,9 +109,9 @@ def test_cypher_deny_list_blocks_load_csv() -> None:
 
 
 def test_bad_yaml_frontmatter_does_not_raise(tmp_path: Path) -> None:
-    from tas_sync.store.db import Store
-    from tas_sync.vault.regions import merge_with_existing, parse_note
-    from tas_sync.vault.writer import VaultAction, apply_plan, build_plan
+    from apiripple.store.db import Store
+    from apiripple.vault.regions import merge_with_existing, parse_note
+    from apiripple.vault.writer import VaultAction, apply_plan, build_plan
 
     bad = "---\nmy_alias: [oops\n---\n\n# Body\n"
     parsed = parse_note(bad)
@@ -139,15 +141,15 @@ def test_bad_yaml_frontmatter_does_not_raise(tmp_path: Path) -> None:
         scope_source_ids=None,
         aps_subdirs=None,
     )
-    assert any(
-        i.action in (VaultAction.WRITE, VaultAction.CONFLICT) for i in plan.items
-    )
+    assert any(i.action in (VaultAction.WRITE, VaultAction.CONFLICT) for i in plan.items)
     stats = apply_plan(plan, staging, vault, store)
     assert stats["writes"] >= 1
     assert "synced" in (vault / good_rel).read_text(encoding="utf-8")
 
 
-def test_get_file_returns_frontmatter_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_get_file_returns_frontmatter_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     with _client(tmp_path, monkeypatch) as client:
         vault = get_settings().resolved_vault_dir()
         rel = "Notes/broken.md"

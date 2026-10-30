@@ -12,7 +12,7 @@ tags:
 - aps/reference/sdk
 ---
 
-<!-- tas-sync:begin v=2 sha=579f4beb3c3f -->
+<!-- apiripple:begin v=2 sha=579f4beb3c3f -->
 # Enum Status
 
 [View on APS Portal](https://aps.autodesk.com/en/docs/data/v2/sdk-reference/status-enum/)
@@ -25,4 +25,4 @@ tags:
 | Name | Type | Description |
 |------|------|-------------|
 | `Active` | enum_value |  |
-<!-- tas-sync:end -->
+<!-- apiripple:end -->

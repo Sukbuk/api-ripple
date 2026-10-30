@@ -9,6 +9,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -333,6 +334,16 @@ const ResizableHandleInner = forwardRef<HTMLDivElement, ResizableHandleProps>(fu
   );
 
   const vertical = ctx?.direction === "vertical";
+  // A focusable separator needs a value (ARIA): the share of the panel group before this handle.
+  const [handleIndex, setHandleIndex] = useState(0);
+  useLayoutEffect(() => {
+    const node = handleRef.current;
+    const handles = node?.parentElement?.querySelectorAll('[data-slot="resizable-handle"]');
+    if (node && handles) setHandleIndex(Array.from(handles).indexOf(node));
+  });
+  const sizes = ctx?.sizes ?? [];
+  const total = sizes.reduce((a, b) => a + b, 0);
+  const valueNow = total > 0 ? Math.round(((sizes[handleIndex] ?? 0) / total) * 100) : 50;
 
   return (
     <div
@@ -341,6 +352,10 @@ const ResizableHandleInner = forwardRef<HTMLDivElement, ResizableHandleProps>(fu
       data-panel-group-direction={ctx?.direction}
       role="separator"
       aria-orientation={vertical ? "horizontal" : "vertical"}
+      aria-label="Resize panels"
+      aria-valuenow={valueNow}
+      aria-valuemin={0}
+      aria-valuemax={100}
       tabIndex={0}
       onPointerDown={onPointerDown}
       className={[

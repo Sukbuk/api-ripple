@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 import yaml
 
-from tas_sync.config import Settings, clear_settings_cache
-from tas_sync.path_safety import PATH_MARKER
+from apiripple.config import Settings, clear_settings_cache
+from apiripple.path_safety import PATH_MARKER
 from tests.golden.harness import load_manifest
 
 
@@ -53,5 +52,5 @@ def corpus_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings
         requests_per_second=200.0,
         max_retries=0,
     )
-    monkeypatch.setattr("tas_sync.config.get_settings", lambda: settings)
+    monkeypatch.setattr("apiripple.config.get_settings", lambda: settings)
     return settings

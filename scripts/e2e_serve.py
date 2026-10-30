@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start tas-sync API on a hermetic workspace for Playwright (stdout: READY <url>)."""
+"""Start apiripple API on a hermetic workspace for Playwright (stdout: READY <url>)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ GOLDEN_VAULT = ROOT / "tests" / "golden" / "vault"
 
 
 def _prepare_workspace(base: Path) -> None:
-    from tas_sync.path_safety import PATH_MARKER
+    from apiripple.path_safety import PATH_MARKER
 
     config = base / "config"
     data = base / "data"
@@ -47,10 +47,55 @@ def _prepare_workspace(base: Path) -> None:
         f"vault_dir: {vault.as_posix()}\n"
         f"data_dir: {data.as_posix()}\n"
         f"staging_dir: {staging.as_posix()}\n"
-        "feature_graph: false\n"
+        "feature_graph: true\n"
         "feature_neo4j: false\n",
         encoding="utf-8",
     )
+
+
+def _serve_fixture_cdn() -> None:
+    """Answer every outbound fetch from the golden corpus, so journeys can add and sync a source
+    against `https://cdn.example.com/...` with no network. Test server only."""
+    import json
+
+    import httpx
+
+    root = Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(root))
+    from tests.golden.harness import load_manifest
+
+    manifest = load_manifest()
+    tests_root = root / "tests"
+    pages = {
+        suffix: (tests_root / rel).read_bytes()
+        for suffix, rel in manifest["html_by_cdn_suffix"].items()
+    }
+    toc = json.loads((tests_root / manifest["sources"][0]["toc"]).read_text(encoding="utf-8"))
+
+    spec = (tests_root / "fixtures" / "openapi" / "items.yaml").read_bytes()
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path.endswith("/openapi.yaml"):
+            return httpx.Response(200, content=spec, headers={"etag": 'W/"spec"'})
+        if path.endswith(".json"):
+            return httpx.Response(200, content=json.dumps(toc).encode("utf-8"))
+        for suffix, body in pages.items():
+            if path.endswith(suffix):
+                return httpx.Response(200, content=body, headers={"etag": 'W/"e2e"'})
+        return httpx.Response(404, text="not in the fixture corpus")
+
+    from apiripple.fetch.client import FetchClient
+    from apiripple.fetch.policy import FetchPolicy
+
+    original = FetchClient.__init__
+
+    def patched(self, **kwargs):  # type: ignore[no-untyped-def]
+        kwargs["transport"] = httpx.MockTransport(handler)
+        kwargs["policy"] = FetchPolicy.unrestricted_for_tests()
+        original(self, **kwargs)
+
+    FetchClient.__init__ = patched  # type: ignore[method-assign]
 
 
 def main() -> None:
@@ -70,26 +115,27 @@ def main() -> None:
         print("Refusing to bind e2e server on port 8765", file=sys.stderr)
         raise SystemExit(1)
 
-    workspace = Path(tempfile.mkdtemp(prefix="tas-sync-e2e-"))
+    workspace = Path(tempfile.mkdtemp(prefix="apiripple-e2e-"))
     _prepare_workspace(workspace)
     config = workspace / "config"
     data = workspace / "data"
     vault = data / "vault"
     staging = data / "staging"
 
-    os.environ["TAS_CONFIG_DIR"] = str(config)
-    os.environ["TAS_DATA_DIR"] = str(data)
-    os.environ["TAS_VAULT_DIR"] = str(vault)
-    os.environ["TAS_STAGING_DIR"] = str(staging)
-    os.environ["TAS_UI_BIND_HOST"] = host
-    os.environ["TAS_DISABLE_API_AUTH"] = "1"
-    os.environ["TAS_TEST_ALLOW_HOSTS"] = "testserver,127.0.0.1,localhost"
+    os.environ["APIRIPPLE_CONFIG_DIR"] = str(config)
+    os.environ["APIRIPPLE_DATA_DIR"] = str(data)
+    os.environ["APIRIPPLE_VAULT_DIR"] = str(vault)
+    os.environ["APIRIPPLE_STAGING_DIR"] = str(staging)
+    os.environ["APIRIPPLE_UI_BIND_HOST"] = host
+    os.environ["APIRIPPLE_DISABLE_API_AUTH"] = "1"
+    os.environ["APIRIPPLE_TEST_ALLOW_HOSTS"] = "testserver,127.0.0.1,localhost"
 
-    from tas_sync.config import clear_settings_cache
+    from apiripple.config import clear_settings_cache
 
     clear_settings_cache()
+    _serve_fixture_cdn()
     print(f"READY http://{host}:{port}", flush=True)
-    uvicorn.run("tas_sync.web.app:app", host=host, port=port, log_level="warning")
+    uvicorn.run("apiripple.web.app:app", host=host, port=port, log_level="warning")
 
 
 if __name__ == "__main__":

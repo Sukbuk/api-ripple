@@ -3,35 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TAS Sync</title>
-                                                                                                                                                                                <script>
+    <title>APIRipple</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/apiripple-dark.svg" />
+    <link rel="alternate icon" href="/brand/apiripple-dark.ico" />
+    <link rel="apple-touch-icon" href="/brand/apiripple-dark-256.png" />
+    <link rel="manifest" href="/brand/manifest.webmanifest" />
+    <script>
+      /* Pre-paint theme. Keep in sync with resolveThemeName in src/theme/themePrefs.ts. */
       (function () {
         try {
-          var raw = localStorage.getItem("tas-sync-theme");
-          if (!raw) return;
-          var prefs = { appearance: "system", darkColor: "gray", density: "medium" };
-          if (raw.charAt(0) === "{") {
-            prefs = JSON.parse(raw);
-          } else if (raw === "system") {
-            prefs.appearance = "system";
+          // legacy-brand: the old key is read when the new one is not set yet.
+          var raw =
+            localStorage.getItem("apiripple-theme") || localStorage.getItem("tas-sync-theme");
+          var prefs = {
+            appearance: "system",
+            darkColor: "gray",
+            density: "medium",
+            family: "adsk",
+            brand: "apiripple",
+          };
+          if (raw && raw.charAt(0) === "{") {
+            var stored = JSON.parse(raw);
+            for (var k in stored) if (stored[k]) prefs[k] = stored[k];
           } else if (raw === "light-gray-medium") {
             prefs.appearance = "light";
           } else if (raw === "dark-gray-medium") {
             prefs.appearance = "dark";
           }
-          var density = prefs.density || "medium";
-          var darkColor = prefs.darkColor || "gray";
-          var appearance = prefs.appearance || "system";
           var prefersDark =
-            appearance === "dark" ||
-            (appearance === "system" &&
+            prefs.appearance === "dark" ||
+            (prefs.appearance === "system" &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
-          var themeName = prefersDark
-            ? (darkColor === "blue" ? "dark-blue-" : "dark-gray-") + density
-            : "light-gray-" + density;
+          var scheme =
+            prefs.family === "hig"
+              ? prefersDark
+                ? prefs.darkColor === "blue"
+                  ? "dark-blue"
+                  : "dark-gray"
+                : "light-gray"
+              : prefersDark
+                ? "adsk-black"
+                : "adsk-light";
           var root = document.documentElement;
-          root.classList.add("hig-" + themeName);
+          root.classList.add("hig-" + scheme + "-" + prefs.density);
+          root.dataset.brand = prefs.brand === "hig" ? "hig" : "apiripple";
           if (prefersDark) root.classList.add("dark");
+          root.style.colorScheme = prefersDark ? "dark" : "light";
         } catch (e) {
           /* ignore */
         }

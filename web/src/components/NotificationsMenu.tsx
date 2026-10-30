@@ -34,6 +34,7 @@ export default function NotificationsMenu() {
       onDismiss={dismiss}
       onClearAll={clearAll}
       maxHeight="420px"
+      className="min-w-0"
     />
   );
 }

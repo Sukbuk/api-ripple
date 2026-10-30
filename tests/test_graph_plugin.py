@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import importlib
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 
 import yaml
 from fastapi.testclient import TestClient
 
-from tas_sync.config import clear_settings_cache
+from apiripple.config import clear_settings_cache
 
 
 @contextmanager
@@ -33,7 +33,7 @@ def _client(monkeypatch, tmp_path, feature_graph: str) -> Iterator[TestClient]:
     monkeypatch.setenv("TAS_DISABLE_API_AUTH", "1")
     monkeypatch.setenv("TAS_FEATURE_GRAPH", feature_graph)
     clear_settings_cache()
-    import tas_sync.web.app as app_module
+    import apiripple.web.app as app_module
 
     importlib.reload(app_module)
     with TestClient(app_module.app) as client:

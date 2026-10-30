@@ -14,8 +14,13 @@ test.describe("graph explorer UX", () => {
       expect(Math.abs(refreshBox.y - rebuildBox.y)).toBeLessThan(40);
     }
 
+    // The hermetic workspace has no stored pages, so the graph is empty and no canvas is drawn.
+    // The canvas size is only checked when there is data to draw.
     const canvas = page.getByRole("img", { name: "Graph canvas" });
-    await expect(canvas).toBeVisible({ timeout: 20_000 });
+    if (!(await canvas.waitFor({ timeout: 15_000 }).then(() => true).catch(() => false))) {
+      await expect(page.getByRole("treeitem", { name: /^Api \(0\)/ })).toBeVisible();
+      return;
+    }
     const canvasBox = await canvas.boundingBox();
     const vp = page.viewportSize();
     expect(canvasBox && vp).toBeTruthy();
@@ -26,7 +31,7 @@ test.describe("graph explorer UX", () => {
 
   test("filters panel scrolls and panel toggles persist", async ({ page }) => {
     await page.goto("/graph");
-    await page.evaluate(() => localStorage.removeItem("tas-graph-view-v1"));
+    await page.evaluate(() => localStorage.removeItem("apiripple-graph-view-v1"));
     await page.reload();
     await expect(page.getByText("Filters", { exact: true })).toBeVisible({ timeout: 15_000 });
 

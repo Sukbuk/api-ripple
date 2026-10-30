@@ -1,5 +1,5 @@
 [project]
-name = "tas-sync"
+name = "apiripple"
 version = "0.1.0"
 description = "Sync Autodesk Platform Services documentation to an Obsidian vault"
 readme = "README.md"
@@ -39,7 +39,8 @@ watch = ["watchfiles>=0.21"]
 graph = ["neo4j>=5.0", "networkx>=3.2", "rdflib>=7.0"]
 
 [project.scripts]
-tas-sync = "tas_sync.cli:app"
+apiripple = "apiripple.cli:app"
+tas-sync = "apiripple.cli:legacy_app"  # legacy-brand: deprecated alias through 1.x
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -49,7 +50,7 @@ build-backend = "setuptools.build_meta"
 where = ["source"]
 
 [tool.setuptools.package-data]
-tas_sync = ["render/templates/*.j2", "web/static/**/*", "store/migrations/*.sql"]
+apiripple = ["render/templates/*.j2", "web/static/**/*", "store/migrations/*.sql"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

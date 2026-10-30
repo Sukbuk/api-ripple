@@ -4,12 +4,11 @@ from pathlib import Path
 
 import yaml
 
-from tas_sync.store.db import Store
-from tas_sync.vault.regions import END_MARKER, merge_with_existing, parse_note
-from tas_sync.vault.writer import (
+from apiripple.store.db import Store
+from apiripple.vault.regions import merge_with_existing, parse_note
+from apiripple.vault.writer import (
     VaultAction,
     apply_plan,
-    apply_staging_to_vault,
     build_plan,
 )
 
@@ -181,27 +180,15 @@ def test_plan_preview_matches_apply(tmp_path: Path) -> None:
     (staging / "APS" / "Test API").mkdir(parents=True)
     (staging / rel).write_text(_note(pid, "# Demo\n\nbody", ""), encoding="utf-8")
 
-    preview = apply_staging_to_vault(
-        staging,
-        vault,
-        store,
+    common = dict(
         seen_page_ids={pid},
         discovery_complete=False,
         scope_source_ids=None,
         aps_subdirs=None,
-        plan_only=True,
     )
-    expected = preview.summary()
-    apply_staging_to_vault(
-        staging,
-        vault,
-        store,
-        seen_page_ids={pid},
-        discovery_complete=False,
-        scope_source_ids=None,
-        aps_subdirs=None,
-        plan_only=False,
-    )
+    plan = build_plan(staging, vault, store, **common)
+    expected = plan.summary()
+    apply_plan(plan, staging, vault, store)
     staging2 = tmp_path / "staging2"
     staging2.mkdir()
     (staging2 / "APS" / "Test API").mkdir(parents=True)

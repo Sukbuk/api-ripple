@@ -84,7 +84,7 @@ export default function JobTray({ open, onOpenChange }: JobTrayProps) {
           variant="outline"
           size="sm"
           className="max-w-[min(20rem,40vw)] truncate"
-          aria-label="Job tray"
+          aria-label={`Job tray: ${chipLabel()}`}
           aria-expanded={open}
         >
           {running ? (
@@ -93,8 +93,8 @@ export default function JobTray({ open, onOpenChange }: JobTrayProps) {
           <span className="truncate">{chipLabel()}</span>
         </Button>
       </FlyoutTrigger>
-      <FlyoutContent panelWidth="lg" align="end" className="p-0">
-        <FlyoutBody className="p-4">
+      <FlyoutContent panelWidth="xl" align="end" className="min-w-0 p-0">
+        <FlyoutBody className="min-w-0 p-4">
           <Stack gap="md">
             <Typography variant="label">Background jobs</Typography>
             {running && active ? (
@@ -103,7 +103,7 @@ export default function JobTray({ open, onOpenChange }: JobTrayProps) {
                   {jobKindLabel(active.kind)} — {active.status}
                 </Typography>
                 {steps.length > 0 ? (
-                  <StepIndicator steps={steps} orientation="horizontal" />
+                  <StepIndicator steps={steps} orientation="vertical" className="w-full" />
                 ) : null}
                 {typeof pct === "number" ? (
                   <Progress value={pct} aria-label="Job progress" />
