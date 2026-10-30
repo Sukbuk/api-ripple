@@ -1,0 +1,611 @@
+{
+ "watchlist": {
+  "path_prefixes": [
+   "/data/v1",
+   "/v1/items"
+  ],
+  "methods": []
+ },
+ "events": [
+  {
+   "id": 1,
+   "source_id": "aps",
+   "page": "GET /data/v1/projects/:id/items",
+   "change_type": "endpoint",
+   "detail": {
+    "message": "Required parameter filter added",
+    "severity": "breaking",
+    "path": "uri.filter",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "potential_breaking",
+    "b": "potential_breaking"
+   },
+   "expected_risk": "potential_breaking",
+   "relevant": true
+  },
+  {
+   "id": 2,
+   "source_id": "aps",
+   "page": "DELETE /data/v1/projects/:id",
+   "change_type": "endpoint",
+   "detail": {
+    "message": "Endpoint removed",
+    "severity": "breaking",
+    "path": "",
+    "event": "removed",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "potential_breaking",
+    "b": "potential_breaking"
+   },
+   "expected_risk": "potential_breaking",
+   "relevant": true
+  },
+  {
+   "id": 3,
+   "source_id": "aps",
+   "page": "POST /data/v1/projects/:id/folders",
+   "change_type": "endpoint",
+   "detail": {
+    "message": "Optional parameter name added",
+    "severity": "additive",
+    "path": "body.name",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "non_breaking",
+    "b": "non_breaking"
+   },
+   "expected_risk": "non_breaking",
+   "relevant": true
+  },
+  {
+   "id": 4,
+   "source_id": "aps",
+   "page": "GET /oss/v2/buckets",
+   "change_type": "endpoint",
+   "detail": {
+    "message": "New endpoint",
+    "severity": "additive",
+    "path": "",
+    "event": "added",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "non_breaking",
+    "b": "non_breaking"
+   },
+   "expected_risk": "non_breaking",
+   "relevant": false
+  },
+  {
+   "id": 5,
+   "source_id": "aps",
+   "page": "GET /authentication/v2/token",
+   "change_type": "scope",
+   "detail": {
+    "message": "Scope data:write now required",
+    "severity": "breaking",
+    "path": "scopes",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "potential_breaking",
+    "b": "potential_breaking"
+   },
+   "expected_risk": "potential_breaking",
+   "relevant": false
+  },
+  {
+   "id": 6,
+   "source_id": "aps",
+   "page": "Data Management overview",
+   "change_type": "prose",
+   "detail": {
+    "message": "Wording changed",
+    "severity": "docs",
+    "path": "body",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "docs_only",
+    "b": "docs_only"
+   },
+   "expected_risk": "docs_only",
+   "relevant": false
+  },
+  {
+   "id": 7,
+   "source_id": "aps",
+   "page": "Data Management overview",
+   "change_type": "prose",
+   "detail": {
+    "message": "Sentence says request will break",
+    "severity": "breaking",
+    "path": "body",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "docs_only",
+    "b": "docs_only"
+   },
+   "expected_risk": "docs_only",
+   "relevant": false
+  },
+  {
+   "id": 8,
+   "source_id": "aps",
+   "page": "GET /oss/v2/buckets",
+   "change_type": "sample",
+   "detail": {
+    "message": "Example response updated",
+    "severity": "docs",
+    "path": "sample",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "docs_only",
+    "b": "docs_only"
+   },
+   "expected_risk": "docs_only",
+   "relevant": false
+  },
+  {
+   "id": 9,
+   "source_id": "aps",
+   "page": "GET /data/v1/hubs",
+   "change_type": "deprecation",
+   "detail": {
+    "message": "Marked deprecated",
+    "severity": "breaking",
+    "path": "status",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "potential_breaking",
+    "b": "potential_breaking"
+   },
+   "expected_risk": "potential_breaking",
+   "relevant": true
+  },
+  {
+   "id": 10,
+   "source_id": "aps",
+   "page": "Data Management overview",
+   "change_type": "status",
+   "detail": {
+    "message": "Unknown severity word",
+    "severity": "weird",
+    "path": "status",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "unknown",
+    "b": "unknown"
+   },
+   "expected_risk": "unknown",
+   "relevant": false
+  },
+  {
+   "id": 11,
+   "source_id": "spec",
+   "page": "GET /v1/items",
+   "change_type": "contract",
+   "detail": {
+    "message": "Response property removed",
+    "severity": "breaking",
+    "path": "responses.200",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "openapi:response-property-removed",
+    "detector": "openapi@1"
+   },
+   "labels": {
+    "a": "breaking",
+    "b": "breaking"
+   },
+   "expected_risk": "breaking",
+   "relevant": true
+  },
+  {
+   "id": 12,
+   "source_id": "spec",
+   "page": "GET /v1/items",
+   "change_type": "contract",
+   "detail": {
+    "message": "Required query parameter added",
+    "severity": "potential_breaking",
+    "path": "parameters.limit",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "openapi:param-required-added",
+    "detector": "openapi@1"
+   },
+   "labels": {
+    "a": "potential_breaking",
+    "b": "potential_breaking"
+   },
+   "expected_risk": "potential_breaking",
+   "relevant": true
+  },
+  {
+   "id": 13,
+   "source_id": "spec",
+   "page": "POST /v1/items",
+   "change_type": "contract",
+   "detail": {
+    "message": "Optional body property added",
+    "severity": "non_breaking",
+    "path": "requestBody.name",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "openapi:body-property-added",
+    "detector": "openapi@1"
+   },
+   "labels": {
+    "a": "non_breaking",
+    "b": "non_breaking"
+   },
+   "expected_risk": "non_breaking",
+   "relevant": true
+  },
+  {
+   "id": 14,
+   "source_id": "spec",
+   "page": "GET /v1/items/{id}",
+   "change_type": "contract",
+   "detail": {
+    "message": "Description changed",
+    "severity": "docs",
+    "path": "description",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "openapi:description-changed",
+    "detector": "openapi@1"
+   },
+   "labels": {
+    "a": "docs_only",
+    "b": "docs_only"
+   },
+   "expected_risk": "docs_only",
+   "relevant": true
+  },
+  {
+   "id": 15,
+   "source_id": "spec",
+   "page": "DELETE /v1/items/{id}",
+   "change_type": "contract",
+   "detail": {
+    "message": "Operation removed",
+    "severity": "breaking",
+    "path": "",
+    "event": "removed",
+    "origin": "upstream",
+    "rule": "openapi:operation-removed",
+    "detector": "openapi@1"
+   },
+   "labels": {
+    "a": "breaking",
+    "b": "breaking"
+   },
+   "expected_risk": "breaking",
+   "relevant": true
+  },
+  {
+   "id": 16,
+   "source_id": "spec",
+   "page": "GET /v1/users",
+   "change_type": "contract",
+   "detail": {
+    "message": "Operation added",
+    "severity": "non_breaking",
+    "path": "",
+    "event": "added",
+    "origin": "upstream",
+    "rule": "openapi:operation-added",
+    "detector": "openapi@1"
+   },
+   "labels": {
+    "a": "non_breaking",
+    "b": "non_breaking"
+   },
+   "expected_risk": "non_breaking",
+   "relevant": false
+  },
+  {
+   "id": 17,
+   "source_id": "spec",
+   "page": "GET /v1/users",
+   "change_type": "contract",
+   "detail": {
+    "message": "Claims breaking with no rule",
+    "severity": "breaking",
+    "path": "x",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "potential_breaking",
+    "b": "potential_breaking"
+   },
+   "expected_risk": "potential_breaking",
+   "relevant": false
+  },
+  {
+   "id": 18,
+   "source_id": "spec",
+   "page": "PUT /v1/users/{id}",
+   "change_type": "contract",
+   "detail": {
+    "message": "Security scope added",
+    "severity": "potential_breaking",
+    "path": "security",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "openapi:security-scope-added",
+    "detector": "openapi@1"
+   },
+   "labels": {
+    "a": "potential_breaking",
+    "b": "potential_breaking"
+   },
+   "expected_risk": "potential_breaking",
+   "relevant": false
+  },
+  {
+   "id": 19,
+   "source_id": "spec",
+   "page": "GET /v1/items",
+   "change_type": "contract",
+   "detail": {
+    "message": "Success status removed",
+    "severity": "breaking",
+    "path": "contract.response-success-status-removed",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "oasdiff:response-success-status-removed",
+    "detector": "oasdiff@1"
+   },
+   "labels": {
+    "a": "breaking",
+    "b": "breaking"
+   },
+   "expected_risk": "breaking",
+   "relevant": true
+  },
+  {
+   "id": 20,
+   "source_id": "spec",
+   "page": "POST /v1/items",
+   "change_type": "contract",
+   "detail": {
+    "message": "Enum value removed from response",
+    "severity": "potential_breaking",
+    "path": "contract.response-property-enum-value-removed",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "oasdiff:response-property-enum-value-removed",
+    "detector": "oasdiff@1"
+   },
+   "labels": {
+    "a": "potential_breaking",
+    "b": "potential_breaking"
+   },
+   "expected_risk": "potential_breaking",
+   "relevant": true
+  },
+  {
+   "id": 21,
+   "source_id": "spec",
+   "page": "GET /v1/users",
+   "change_type": "contract",
+   "detail": {
+    "message": "Optional header added",
+    "severity": "non_breaking",
+    "path": "contract.new-optional-request-parameter",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "oasdiff:new-optional-request-parameter",
+    "detector": "oasdiff@1"
+   },
+   "labels": {
+    "a": "non_breaking",
+    "b": "non_breaking"
+   },
+   "expected_risk": "non_breaking",
+   "relevant": false
+  },
+  {
+   "id": 22,
+   "source_id": "spec",
+   "page": "GET /v1/items/{id}",
+   "change_type": "contract",
+   "detail": {
+    "message": "Summary changed",
+    "severity": "docs",
+    "path": "contract.summary",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "oasdiff:summary-changed",
+    "detector": "oasdiff@1"
+   },
+   "labels": {
+    "a": "docs_only",
+    "b": "docs_only"
+   },
+   "expected_risk": "docs_only",
+   "relevant": true
+  },
+  {
+   "id": 23,
+   "source_id": "guide",
+   "page": "Release guide",
+   "change_type": "text",
+   "detail": {
+    "message": "Paragraph changed",
+    "severity": "docs",
+    "path": "p2",
+    "event": "modified",
+    "origin": "upstream",
+    "detector": "text@1"
+   },
+   "labels": {
+    "a": "docs_only",
+    "b": "docs_only"
+   },
+   "expected_risk": "docs_only",
+   "relevant": false
+  },
+  {
+   "id": 24,
+   "source_id": "guide",
+   "page": "Release guide",
+   "change_type": "text",
+   "detail": {
+    "message": "Page says this is a breaking release",
+    "severity": "breaking",
+    "path": "p3",
+    "event": "modified",
+    "origin": "upstream",
+    "detector": "text@1"
+   },
+   "labels": {
+    "a": "unknown",
+    "b": "unknown"
+   },
+   "expected_risk": "unknown",
+   "relevant": false
+  },
+  {
+   "id": 25,
+   "source_id": "guide",
+   "page": "Changelog",
+   "change_type": "feed",
+   "detail": {
+    "message": "New entry: v2.4",
+    "severity": "docs",
+    "path": "entry",
+    "event": "added",
+    "origin": "upstream",
+    "detector": "feed@1"
+   },
+   "labels": {
+    "a": "docs_only",
+    "b": "docs_only"
+   },
+   "expected_risk": "docs_only",
+   "relevant": false
+  },
+  {
+   "id": 26,
+   "source_id": "guide",
+   "page": "Changelog",
+   "change_type": "feed",
+   "detail": {
+    "message": "Entry mentions removal",
+    "severity": "breaking",
+    "path": "entry",
+    "event": "added",
+    "origin": "upstream",
+    "detector": "feed@1"
+   },
+   "labels": {
+    "a": "unknown",
+    "b": "unknown"
+   },
+   "expected_risk": "unknown",
+   "relevant": false
+  },
+  {
+   "id": 27,
+   "source_id": "guide",
+   "page": "Status page",
+   "change_type": "text",
+   "detail": {
+    "message": "Heading renamed",
+    "severity": "docs",
+    "path": "h1",
+    "event": "renamed",
+    "origin": "upstream",
+    "detector": "text@1"
+   },
+   "labels": {
+    "a": "docs_only",
+    "b": "docs_only"
+   },
+   "expected_risk": "docs_only",
+   "relevant": false
+  },
+  {
+   "id": 28,
+   "source_id": "guide",
+   "page": "Status page",
+   "change_type": "text",
+   "detail": {
+    "message": "Footer changed",
+    "severity": "docs",
+    "path": "footer",
+    "event": "modified",
+    "origin": "upstream",
+    "detector": "text@1"
+   },
+   "labels": {
+    "a": "docs_only",
+    "b": "docs_only"
+   },
+   "expected_risk": "docs_only",
+   "relevant": false
+  },
+  {
+   "id": 29,
+   "source_id": "aps",
+   "page": "GET /data/v1/projects",
+   "change_type": "endpoint",
+   "detail": {
+    "message": "Parser gave no severity",
+    "severity": "",
+    "path": "uri",
+    "event": "modified",
+    "origin": "upstream"
+   },
+   "labels": {
+    "a": "unknown",
+    "b": "unknown"
+   },
+   "expected_risk": "unknown",
+   "relevant": true
+  },
+  {
+   "id": 30,
+   "source_id": "spec",
+   "page": "GET /v1/items",
+   "change_type": "contract",
+   "detail": {
+    "message": "Rule with unknown severity text",
+    "severity": "breaking",
+    "path": "x",
+    "event": "modified",
+    "origin": "upstream",
+    "rule": "openapi:x",
+    "detector": "openapi@1"
+   },
+   "labels": {
+    "a": "breaking",
+    "b": "breaking"
+   },
+   "expected_risk": "breaking",
+   "relevant": true
+  }
+ ]
+}

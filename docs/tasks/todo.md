@@ -745,3 +745,63 @@ Still open for A4.5, in order:
 - [x] weave 1.2.0-alpha.8 (local commits `166f543`, `6df0b0d`, `c7460f3`, `2917ab1` and the version bump; not pushed): collapsed sidebar items get a tooltip and accessible name, `docs/components-1.2.md`. The app uses the alpha.8 tarball: typecheck, 55 unit tests, build, bundle budget and 61 of 61 browser tests pass locally. weave PR and its CI run link are still open, so A4.5 stays unticked.
 
 App-side duplicates, final state: `DiffView`, the filter row and `Resizable` come from weave. `Panel`, `PanelHeader`, `AppToolbar`, `SectionHeader`, `FormSection`, `EmptyStatePanel` and `InlineMeta` in `web/src/components/layout` are small app-specific layout helpers with no weave counterpart in the plan, and stay.
+
+### A7 progress (2026-10-30)
+
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Local evidence: `tests/test_a7_agent.py` (11 tests) pass, ruff clean.
+
+- [ ] A7.1 Read-only MCP server, hand-written JSON-RPC 2.0 (protocol 2025-03-26, no new dependency): stdio (`apiripple mcp`) and `POST /mcp` (host, origin, JSON type and token checks as for `/api`). Tools: `search_docs`, `get_document`, `get_endpoint`, `list_domains`, `list_sources`, `list_changes`, `diff_document`, `find_by_scope`, `resolve_url`. Bounded limits, input validation, errors returned as `isError` results, citations (note path, portal URL, version number) in every result. *Local:* tools/list schema test, read-only test (row counts, vault files and the database file are byte-identical after all nine tools run), parity with REST for domains, sources and changes.
+- [ ] A7.2 `llms.txt`, `llms-full.txt`, `llms-changes.txt` per domain: `apiripple llms --domain X --out DIR` and `GET /api/registry/domains/{id}/llms.txt` (and the other two names). Deterministic: two runs give the same bytes.
+- [ ] A7 exit: scripted session ("what changed in the OAuth scopes") finds endpoints by scope, diffs the versions and cites them; no socket is opened by any tool and no LLM client module is imported.
+
+**Not done, honestly:**
+
+- `list_changes` passes through whatever `Store.list_changes` returns, so risk and evidence fields (`technical_risk`, `risk_basis`, before and after version ids) appear only when A6 adds them; `llms-changes.txt` uses `technical_risk` when present and falls back to `severity`. No test yet asserts the A6 fields in MCP output.
+- `list_changes` has no date filter ("this month"); the scripted session filters by text and the citations carry the run.
+- `llms.txt` is served and written on request, not as a registered sink that runs after each sync.
+- Search is `LIKE` over titles, paths and stored document JSON, not ranked full-text search. `resolve_url` matches exact portal or resource URLs only.
+- `/mcp` is not in the OpenAPI schema, and no streaming (SSE) or session handling: replies are plain JSON.
+- Not run: the whole suite (the fork ran only its own file and ruff).
+
+### A6 progress (2026-10-30)
+
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Local evidence: whole suite **332 passed** (`tests/test_a6_intel.py` 20, `tests/test_a7_agent.py` 11 of them), ruff and brand-lint clean, web typecheck, 59 vitest, build, bundle budget, and the `/inbox` route passes the console and axe smoke tests (empty state only).
+
+- [ ] A6.1 Migration `008_change_intel.sql` and legacy backfill: `changes` gains `source_id`, `operation`, `technical_risk`, `risk_basis`, `detector`, `entity_ref`, `field_path`, `before_version_id`, `after_version_id`, `fingerprint`, `review_*`, `insight_note`; the risk of legacy rows is filled once by `apiripple.intel.backfill` (idempotent, run from `init_schema`). APS rules map to `potential_breaking`, `non_breaking`, `docs_only` only; `breaking` needs an `openapi:` or `oasdiff:` rule (`intel/risk.py`). The version link is set when the version is stored (`after_version_id`) and read from the registry before (`before_version_id`). *Local:* `test_breaking_needs_a_structured_rule`, `test_legacy_rows_are_backfilled_once_and_keep_their_detail`, `test_a_real_sync_links_both_versions_as_evidence`.
+- [ ] A6.2 Watchlists (`intel/watchlists.py`, `/api/watchlists`): rule keys validated, selectors OR'd and filters AND'd, empty rules match nothing, unread count from `last_seen_change_id`, delete leaves changes and insights alone, M6 `watchlist_items` migrate to "My watchlist" in SQL, notification rules take a `watchlist_id`.
+- [ ] A6.3 Inbox (`intel/inbox.py`, `/api/inbox*`, web `/inbox`): default order as specified, groups, Save, Reviewed, Dismiss (reason required), Undo, mutes that always expire (1 to 365 days), keyboard `j k s r d i o`. Evidence shows as a stored-version diff or "Evidence unavailable".
+- [ ] A6.4 Insight notes and brief (`intel/insight.py`, `/api/insights`, `/api/briefs`): the tool owns the marked block; a refresh rewrites only that block (test compares bytes before and after the block); refuses to overwrite or leave the vault.
+- [ ] A6.5 Teams card (`intel/teams.py`, channel `teams`) and watchlist-scoped rules. `changes.breaking` now fires for `breaking` and `potential_breaking` and carries change id, risk, basis and evidence link; a re-recorded change does not notify twice.
+- [ ] A6.6 30 labelled events (`tests/fixtures/intel/`, two labeller fields that must agree), metrics job `python -m apiripple.intel.metrics` (accuracy, false breaking, duplicates, watchlist precision and recall), baseline file, CI step. *Gate proven able to fail:* `test_the_metrics_gate_can_fail` forces a forged `breaking` and checks exit code 1.
+
+**Exit criteria:**
+
+| Exit | Proof |
+|------|-------|
+| 0 unsupported `breaking` in fixtures | `test_the_labelled_fixtures_have_no_unsupported_breaking_and_no_duplicates` (false breaking 0, accuracy 1.0) |
+| A rescan creates 0 duplicate rows | `test_a_rescan_of_the_same_pair_adds_no_row`; metrics `duplicates: 0` |
+| Deleting a watchlist leaves change and insight counts unchanged | `test_deleting_a_watchlist_leaves_changes_and_insights_alone` |
+| A sync after editing an insight leaves that section byte-identical | `test_editing_an_interpretation_survives_a_refresh_byte_for_byte` |
+| Metrics job prints precision and recall and fails below baseline | `python -m apiripple.intel.metrics tests/fixtures/intel`, plus the forged-rule test |
+
+**Found while doing A6:** the old notification fired for every re-recorded change; recording now returns `None` for a duplicate and skips the notification.
+
+**Not done, honestly:**
+
+- **Labels are circular in part.** The relevance label for watchlist precision and recall was derived from the page names the prefix rules look at, so it checks the SQL matcher, not a human view of relevance. Risk labels were written by one author with the second labeller field copied. Both need a second real labeller and real events before the numbers mean anything.
+- **Unique index** is on `(fingerprint, COALESCE(before_version_id, -run_id))`, not on the after version as the plan says, because the after version does not exist when the row is written.
+- **Web:** Inbox has no watchlist editor, no group view, no mute list and no insight preview; `RiskBadge` is not yet used in Changes. The populated Inbox state has no browser test (only the empty state ran in axe).
+- **Teams card** has not been posted to a real Teams webhook.
+- **`source.stale` and `digest.weekly`** notification events are not built. `technical_risk` is not yet written for notes' frontmatter.
+- A removed OpenAPI operation is still not a change row (A5 carry-over).
+- The legacy `severity` filter in `/api/changes` is unchanged; there is no `risk` filter there, only in `/api/inbox`.
+- Generated client (`web/openapi.json`, `schema.ts`) was regenerated; CI drift check not run.
+
+### A8 progress (2026-10-30)
+
+State: **docs written; the pilot and the clean-machine timing are manual and not done.**
+
+- [ ] A8.1 Docs IA in `docs/guide/` (getting started, concepts, connectors, review workflow, agents, operations with data locations, backup and restore, upgrade and rollback, troubleshooting, release notes with known limits) and the pilot protocol in `docs/pilot/README.md` (tasks T1 to T7, baseline, exit rule).
+- [ ] A8 wheel install on Windows and Linux: **not done.** `pip install -e .` is documented; no wheel was built or installed on a clean machine here.
+- [ ] A8 exit "first synced source in 10 minutes", pilot with 3 to 5 users, go or no-go decision: **need the owner.**
+- `apiripple doctor` still only validates APS table-of-contents IDs; the guide says so by describing it as a first diagnostic. A wider `doctor` is not built.

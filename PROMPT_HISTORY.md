@@ -128,3 +128,5 @@ I do not what to merge the weave branch just yet. continue with w4-w8
 complete the open weave items as much as you can
 
 What needs to happen nexts
+
+Analyze the solution and plans. Get as much implementation done as possible before the usage budget runs out. Skip steps that need my action, do as much as you can to complete the remaining tasks.

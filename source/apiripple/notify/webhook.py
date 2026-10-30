@@ -42,3 +42,14 @@ def deliver_webhook(
         "ok": 200 <= response.status_code < 300,
         "webhook_id": msg_id,
     }
+
+
+def deliver_teams(
+    url: str, event_type: str, payload: dict[str, Any], *, timeout_s: float = 10.0
+) -> dict[str, Any]:
+    """Post an Adaptive Card to a Teams incoming webhook."""
+    from apiripple.intel.teams import teams_card
+
+    with httpx.Client(timeout=timeout_s, follow_redirects=False) as client:
+        response = client.post(url, json=teams_card(event_type, payload))
+    return {"status_code": response.status_code, "ok": 200 <= response.status_code < 300}

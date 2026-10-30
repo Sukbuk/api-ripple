@@ -23,9 +23,10 @@ def _store() -> Store:
 
 class RuleCreate(BaseModel):
     event_type: str = Field(min_length=1, max_length=120)
-    channel: str = Field(pattern="^(inapp|webhook)$")
+    channel: str = Field(pattern="^(inapp|webhook|teams)$")
     config: dict[str, Any] = Field(default_factory=dict)
     enabled: bool = True
+    watchlist_id: int | None = None
 
 
 class WatchlistCreate(BaseModel):
@@ -62,6 +63,7 @@ def create_rule(body: RuleCreate) -> dict[str, Any]:
         body.channel,
         body.config,
         enabled=body.enabled,
+        watchlist_id=body.watchlist_id,
     )
     return {"id": rule_id}
 

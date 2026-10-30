@@ -17,6 +17,7 @@ import {
   AddDomainPage,
   AddSourcePage,
   ChangesPage,
+  InboxPage,
   CypherPage,
   DomainPage,
   DomainsIndexPage,
@@ -84,6 +85,7 @@ export default function App() {
                     <Route path="ontology" element={<ExploreRedirect to="/explore/ontology" />} />
                     <Route path="search" element={<ExploreRedirect to="/explore/search" />} />
                     <Route path="changes" element={<ChangesPage />} />
+                    <Route path="inbox" element={<InboxPage />} />
                     <Route path="jobs" element={<JobsPage />} />
                     <Route path="schedule" element={<SchedulePage />} />
                     <Route path="sources" element={<SourcesPage />} />

@@ -208,6 +208,9 @@ class Store:
             from apiripple.store.migrate_runner import apply_sql_migrations
 
             apply_sql_migrations(conn)
+        from apiripple.intel.backfill import backfill_changes
+
+        backfill_changes(self)
 
     def _migrate_schema(self, conn: sqlite3.Connection) -> None:
         job_cols = {r[1] for r in conn.execute("PRAGMA table_info(jobs)")}
@@ -459,16 +462,59 @@ class Store:
             )
 
     def record_change(
-        self, run_id: int, key: str, change_type: str, detail: dict[str, Any]
-    ) -> None:
+        self,
+        run_id: int,
+        key: str,
+        change_type: str,
+        detail: dict[str, Any],
+        *,
+        source_id: str | None = None,
+        seq: int = 0,
+    ) -> int | None:
+        """Store one change with its risk, evidence link and fingerprint.
+
+        Returns the row id, or ``None`` when the same occurrence (same fingerprint, same earlier
+        version) is already stored: a rescan never adds a second row (CI-INV-3).
+        """
+        from apiripple.intel.risk import classify, fingerprint
+
+        cls = classify(change_type, detail)
+        fp = fingerprint(key, change_type, detail, seq)
         with self.connect() as conn:
-            conn.execute(
+            before = conn.execute(
+                "SELECT current_version_id FROM page_registry WHERE page_key = ?", (key,)
+            ).fetchone()
+            before_id = before["current_version_id"] if before else None
+            if source_id is None:
+                row = conn.execute(
+                    "SELECT source_id FROM pages WHERE page_key = ?", (key,)
+                ).fetchone()
+                source_id = row["source_id"] if row else None
+            cur = conn.execute(
                 """
-                INSERT INTO changes (run_id, page_key, change_type, detail_json)
-                VALUES (?, ?, ?, ?)
+                INSERT OR IGNORE INTO changes (
+                    run_id, page_key, change_type, detail_json, source_id, operation,
+                    technical_risk, risk_basis, detector, entity_ref, field_path,
+                    before_version_id, fingerprint
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (run_id, key, change_type, json.dumps(detail)),
+                (
+                    run_id,
+                    key,
+                    change_type,
+                    json.dumps(detail),
+                    source_id,
+                    cls.operation,
+                    cls.technical_risk,
+                    cls.risk_basis,
+                    cls.detector,
+                    cls.entity_ref,
+                    cls.field_path,
+                    before_id,
+                    fp,
+                ),
             )
+            return int(cur.lastrowid) if cur.rowcount else None
 
     def list_changes_for_run(self, run_id: int) -> list[dict[str, Any]]:
         with self.connect() as conn:
@@ -535,6 +581,9 @@ class Store:
                        p.display_name, p.portal_url, p.source_id,
                        COALESCE(p.page_id, pr.page_id) AS page_id,
                        pr.note_path AS note_path,
+                       c.operation, c.technical_risk, c.risk_basis, c.detector, c.entity_ref,
+                       c.before_version_id, c.after_version_id, c.review_status,
+                       c.review_reason, c.insight_note,
                        r.started_at AS run_started_at, r.finished_at AS run_finished_at
                 {base_from}
                 WHERE {where}
@@ -1563,6 +1612,11 @@ class Store:
                 ),
             )
             version_id = int(cur.lastrowid)
+            conn.execute(
+                "UPDATE changes SET after_version_id = ? "
+                "WHERE run_id = ? AND page_key = ? AND after_version_id IS NULL",
+                (version_id, run_id, page_key),
+            )
 
             page_id = self._touch_page_registry(
                 conn,
@@ -1944,12 +1998,14 @@ class Store:
         config: dict[str, Any],
         *,
         enabled: bool = True,
+        watchlist_id: int | None = None,
     ) -> int:
         with self.connect() as conn:
             cur = conn.execute(
                 """
-                INSERT INTO notification_rules (event_type, channel, config_json, enabled, created_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO notification_rules
+                    (event_type, channel, config_json, enabled, created_at, watchlist_id)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 (
                     event_type,
@@ -1957,6 +2013,7 @@ class Store:
                     json.dumps(config),
                     1 if enabled else 0,
                     utc_now_iso(),
+                    watchlist_id,
                 ),
             )
             return int(cur.lastrowid)

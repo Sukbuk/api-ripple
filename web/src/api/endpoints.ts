@@ -145,3 +145,67 @@ export function restoreVaultTrash(trashKey: string, originalPath: string): Promi
 }
 
 export type { ChangeRecord };
+
+// -- Review inbox (A6) ---------------------------------------------------------------------
+
+export type InboxItem = {
+  id: number;
+  run_id: number;
+  page_key: string;
+  page_id: string | null;
+  change_type: string;
+  display_name: string | null;
+  portal_url: string | null;
+  source_id: string | null;
+  operation: string | null;
+  technical_risk: string;
+  risk_label: string;
+  risk_basis: string | null;
+  detector: string | null;
+  review_status: string;
+  review_reason: string | null;
+  insight_note: string | null;
+  before_no: number | null;
+  after_no: number | null;
+  evidence_available: boolean;
+  detail: { message?: string | null; path?: string | null };
+};
+
+export type InboxPage = { items: InboxItem[]; total: number; limit: number; offset: number };
+export type Watchlist = { id: number; name: string; unread: number };
+
+export function fetchInbox(params: {
+  status: string;
+  risk?: string;
+  watchlist_id?: number;
+  limit?: number;
+}): Promise<InboxPage> {
+  const search = new URLSearchParams({ status: params.status, limit: String(params.limit ?? 100) });
+  if (params.risk) search.set("risk", params.risk);
+  if (params.watchlist_id != null) search.set("watchlist_id", String(params.watchlist_id));
+  return api(`/api/inbox?${search.toString()}`);
+}
+
+export function fetchWatchlists(): Promise<{ items: Watchlist[] }> {
+  return api("/api/watchlists");
+}
+
+export function reviewChanges(
+  ids: number[],
+  status: string,
+  reason?: string,
+): Promise<{ updated: number; previous: Record<string, string> }> {
+  return postJson("/api/inbox/review", { ids, status, reason });
+}
+
+export function undoReview(previous: Record<string, string>): Promise<{ restored: number }> {
+  return postJson("/api/inbox/undo", { previous });
+}
+
+export function muteChange(pageKey: string, days: number): Promise<{ id: number; expires_at: string }> {
+  return postJson("/api/inbox/mutes", { scope_kind: "page_key", scope_value: pageKey, days });
+}
+
+export function createInsight(changeIds: number[], title: string): Promise<{ path: string }> {
+  return postJson("/api/insights", { change_ids: changeIds, title });
+}

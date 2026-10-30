@@ -153,10 +153,12 @@ def reparse_all(
             previous = previous_document_snapshot(store, page_id=pid, page_key=key)
             change_set = diff_documents(page_key=key, previous=previous, current=doc, origin="tool")
             if change_set.items:
-                for item in change_set.items:
+                for seq, item in enumerate(change_set.items):
                     detail = item.as_detail()
                     detail["origin"] = "tool"
-                    store.record_change(run_id, key, item.category, detail)
+                    store.record_change(
+                        run_id, key, item.category, detail, source_id=page.source_id, seq=seq
+                    )
 
             store.upsert_page(
                 key,

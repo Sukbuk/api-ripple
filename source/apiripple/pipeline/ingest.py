@@ -46,17 +46,37 @@ def render_note(
 
 
 def record_changes(
-    store: Store, stats: RunStats, run_id: int, key: str, change_set: PageChangeSet
+    store: Store,
+    stats: RunStats,
+    run_id: int,
+    key: str,
+    change_set: PageChangeSet,
+    source_id: str | None = None,
 ) -> None:
     if not change_set.items:
         return
     stats.page_changes.append(change_set)
     from apiripple.notify.hub import maybe_notify_breaking_change
 
-    for item in change_set.items:
+    for seq, item in enumerate(change_set.items):
         detail = item.as_detail()
-        store.record_change(run_id, key, item.category, detail)
-        maybe_notify_breaking_change(store, page_key=key, run_id=run_id, detail=detail)
+        stored = store.record_change(
+            run_id, key, item.category, detail, source_id=source_id, seq=seq
+        )
+        if stored is not None:
+            from apiripple.intel.risk import classify
+
+            cls = classify(item.category, detail)
+            maybe_notify_breaking_change(
+                store,
+                page_key=key,
+                run_id=run_id,
+                detail=detail,
+                change_id=stored,
+                technical_risk=cls.technical_risk,
+                risk_basis=cls.risk_basis,
+                evidence_url=change_set.portal_url or None,
+            )
 
 
 def emit_note(
@@ -123,7 +143,7 @@ def ingest_document(
         # structured ones, and prose and description items are kept.
         keep = [i for i in change_set.items if i.category in ("prose", "description", "content")]
         change_set.items = [*override_items, *keep]
-    record_changes(store, stats, run_id, key, change_set)
+    record_changes(store, stats, run_id, key, change_set, source_id=page.source_id)
 
     store.upsert_page(
         key,
