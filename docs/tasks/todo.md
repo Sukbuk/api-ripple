@@ -595,8 +595,8 @@ Every A0 to A3 item above is built and passes locally (236 tests, typecheck clea
 
 | Step | Owner | Notes |
 |------|-------|-------|
-| Approve pushing `feat/plan-v4` | owner | Nothing outward-facing has been done without this. |
-| Fix the existing ruff errors (156 at A0, none in A0 to A3 files) in a separate commit | assistant | CI lint cannot go green before this. |
+| Push `feat/plan-v4` | done 2026-10-29 | Pushed with owner approval. CI runs only on pull requests and on `main`/`master`, so a PR into `feat/plans` is still needed; `gh` is not installed here. |
+| Fix the existing ruff errors | done (`706b377`, `a487e2d`) | `ruff check source tests` and `brand_lint` pass locally; 236 tests pass. |
 | Attach the CI run link to each box and tick it | assistant | Per item, not per milestone. |
 | Run `docker compose -f docker/docker-compose.yml up` once and confirm one scheduler line in the logs | owner or assistant with Docker | Only the config is tested today. |
 | Run one real `apiripple run -s <one source>` against the live CDN and read the diff of the vault | owner | Golden corpus and a copy-of-real-data path check stand in for it. |
