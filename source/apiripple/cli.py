@@ -154,11 +154,15 @@ def discover(
 
 
 @schedule_app.command("install")
-def schedule_install_cmd() -> None:
+def schedule_install_cmd(
+    system: bool = typer.Option(
+        False, "--system", help="Install a boot-level service (requires admin on macOS/Linux)"
+    ),
+) -> None:
     """Start `apiripple serve --headless` at login or boot; it owns every schedule."""
     from apiripple.schedule_install import install_service
 
-    raise typer.Exit(install_service())
+    raise typer.Exit(install_service(system=system))
 
 
 @schedule_app.command("uninstall")
@@ -168,11 +172,12 @@ def schedule_uninstall_cmd(
         "--legacy",
         help="Remove the units the old `tas-sync run` installer wrote",  # legacy-brand
     ),
+    system: bool = typer.Option(False, "--system", help="Remove the boot-level service unit"),
 ) -> None:
     """Remove the login or boot unit."""
     from apiripple.schedule_install import uninstall_service
 
-    raise typer.Exit(uninstall_service(legacy=legacy))
+    raise typer.Exit(uninstall_service(legacy=legacy, system=system))
 
 
 @probe_app.command("toc")
@@ -401,9 +406,24 @@ def serve_cmd(
     headless: bool = typer.Option(
         False, "--headless", help="Run the scheduler and API with no browser and no UI warnings"
     ),
+    exit_on_stdin_eof: bool = typer.Option(
+        False,
+        "--exit-on-stdin-eof",
+        help="Stop when stdin closes (desktop sidecar shutdown)",
+    ),
+    parent_pid: int | None = typer.Option(
+        None, "--parent-pid", help="Exit when the parent process is no longer alive"
+    ),
+    emit_ready: bool = typer.Option(
+        False,
+        "--emit-ready",
+        help="Print APIRIPPLE_READY port=N on stdout once /healthz responds",
+    ),
 ) -> None:
     """Start the local dashboard, API and scheduler."""
     from pathlib import Path
+
+    from apiripple.serve_runtime import run_uvicorn_server
 
     settings = get_settings()
     bind = host if host is not None else settings.ui_bind_host
@@ -425,10 +445,44 @@ def serve_cmd(
         console.print(
             "[yellow]Web UI bundle missing[/yellow] — run: [bold]cd web && npm install && npm run build[/bold]"  # noqa: E501
         )
-    url = f"http://{bind}:{port}/"
+    url_host = "127.0.0.1" if bind in {"0.0.0.0", "::"} else bind
+    if port == 0 or emit_ready:
+        run_uvicorn_server(
+            bind=bind,
+            port=port,
+            headless=headless,
+            exit_on_stdin_eof=exit_on_stdin_eof,
+            parent_pid=parent_pid,
+            emit_ready=emit_ready or port == 0,
+        )
+        return
+    url = f"http://{url_host}:{port}/"
     if open_browser and not headless:
         webbrowser.open(url)
-    uvicorn.run("apiripple.web.app:app", host=bind, port=port, reload=False)
+    run_uvicorn_server(
+        bind=bind,
+        port=port,
+        headless=headless,
+        exit_on_stdin_eof=exit_on_stdin_eof,
+        parent_pid=parent_pid,
+        emit_ready=False,
+    )
+
+
+@app.command("desktop")
+def desktop_cmd(
+    shell: str | None = typer.Option(
+        None, "--shell", help="window (Tauri) or browser (default from build / APIRIPPLE_SHELL)"
+    ),
+) -> None:
+    """Open the dashboard in the desktop shell or the default browser."""
+    from apiripple.desktop.launcher import run_desktop
+
+    try:
+        run_desktop(shell=shell)
+    except ValueError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
 
 
 @workspace_app.command("migrate")
@@ -469,5 +523,22 @@ def legacy_app() -> None:  # legacy-brand: the ``tas-sync`` console script
     app()
 
 
-if __name__ == "__main__":
+def main() -> None:
+    import sys
+
+    if getattr(sys, "frozen", False) and len(sys.argv) == 1:
+        from apiripple.desktop.shell import resolve_shell
+        from apiripple.serve_runtime import load_build_info
+
+        if resolve_shell(load_build_info().get("default_shell")) == "browser":
+            serve_cmd(open_browser=True, headless=False)
+            return
+        from apiripple.desktop.launcher import run_desktop
+
+        run_desktop()
+        return
     app()
+
+
+if __name__ == "__main__":
+    main()

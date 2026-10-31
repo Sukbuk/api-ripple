@@ -34,7 +34,7 @@ def configure_logging(data_dir: Path, *, level: int = logging.INFO) -> None:
     file_handler.setFormatter(fmt)
     root.addHandler(file_handler)
 
-    if sys.stderr.isatty():
+    if sys.stderr is not None and sys.stderr.isatty():
         console = logging.StreamHandler(sys.stderr)
         console.setFormatter(fmt)
         root.addHandler(console)

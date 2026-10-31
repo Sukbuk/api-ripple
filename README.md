@@ -209,6 +209,20 @@ Committed profiles:
 
 `APIRIPPLE_DISABLE_API_AUTH=1` is set on the serve profile so the dashboard works without copying the API token. For UI hot reload, start **Run Web: npm run dev (Vite)** from a file’s context menu while the API is running, then open http://127.0.0.1:5173.
 
+## Distribution
+
+| Channel | How |
+|---------|-----|
+| Desktop (Tauri) | `python packaging/build.py --flavor window` after `pip install -e ".[packaging]"` and Rust/Tauri deps |
+| Browser bundle | `python packaging/build.py --flavor browser` → zip/tar under `dist/` |
+| Native server | `apiripple schedule install` or `apiripple schedule install --system` |
+| Docker | `cp docker/.env.example docker/.env`, then `docker compose -f docker/docker-compose.yml up` (Neo4j: `--profile graph`) |
+| Python CLI | `pip install -e .` or `uv tool install` from a wheel that includes the built UI |
+
+Spec: [`docs/plan/v5/40-distribution.md`](docs/plan/v5/40-distribution.md). Debug: `.vscode/launch.json` (web + desktop profiles) and `just dev` / `just desktop-dev`.
+
+Unsigned desktop builds: Windows SmartScreen “Run anyway”; macOS right-click → Open.
+
 ## Frontend development
 
 After UI changes:

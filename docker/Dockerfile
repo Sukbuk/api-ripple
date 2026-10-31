@@ -29,9 +29,7 @@ ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     PIP_CERT=/etc/ssl/certs/ca-certificates.crt
 
 COPY pyproject.toml README.md /app/
-COPY config /app/config
 COPY source /app/source
-COPY vault-templates /app/vault-templates
 COPY --from=web-build /source/apiripple/web/static /app/source/apiripple/web/static
 
 COPY docker/wheelhouse/ /wheelhouse/
@@ -51,6 +49,9 @@ RUN if [ -f /wheelhouse/.offline-ready ]; then \
         --no-build-isolation \
         --no-cache-dir .; \
     fi
+
+RUN mkdir -p /app/config \
+    && python -c "from pathlib import Path; from apiripple.workspace import seed_config_templates; seed_config_templates(Path('/app/config'))"
 
 ENV APIRIPPLE_CONFIG_DIR=/app/config \
     APIRIPPLE_DATA_DIR=/data \

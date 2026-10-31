@@ -14,3 +14,15 @@ web:
 
 serve:
     apiripple serve --open
+
+dev:
+    $env:APIRIPPLE_ALLOW_DEV_ORIGIN='1'; Start-Process powershell -ArgumentList '-NoProfile','-Command','cd web; npm run dev'; apiripple serve --port 8765
+
+sandbox:
+    python scripts/e2e_serve.py --port 8766
+
+desktop-dev:
+    $env:APIRIPPLE_SIDECAR_CMD='{{justfile_directory()}}\.venv\Scripts\python.exe -m apiripple.cli'; cd desktop; cargo tauri dev --manifest-path src-tauri/Cargo.toml
+
+desktop-sandbox:
+    $env:APIRIPPLE_DESKTOP_URL='http://127.0.0.1:8766/'; just sandbox

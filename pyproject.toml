@@ -38,9 +38,10 @@ dev = [
 ]
 watch = ["watchfiles>=0.21"]
 graph = ["neo4j>=5.0", "networkx>=3.2", "rdflib>=7.0"]
+packaging = ["pyinstaller>=6"]
 
 [project.scripts]
-apiripple = "apiripple.cli:app"
+apiripple = "apiripple.cli:main"
 tas-sync = "apiripple.cli:legacy_app"  # legacy-brand: deprecated alias through 1.x
 
 [build-system]
@@ -51,7 +52,14 @@ build-backend = "setuptools.build_meta"
 where = ["source"]
 
 [tool.setuptools.package-data]
-apiripple = ["render/templates/*.j2", "web/static/**/*", "store/migrations/*.sql"]
+apiripple = [
+    "render/templates/*.j2",
+    "web/static/**/*",
+    "store/migrations/*.sql",
+    "defaults/config/*",
+    "defaults/vault-templates/**/*.md",
+    "build_info.json",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -9,7 +9,7 @@ import yaml
 
 from apiripple import envvars
 from apiripple.brand import ENV_PREFIX, LEGACY_ENV_PREFIX
-from apiripple.config import Settings, _repo_root, get_settings
+from apiripple.config import Settings, _dotenv_path, get_settings
 
 SECRET_FIELDS = frozenset({"github_token", "neo4j_password"})
 SECRET_ENV_KEYS: dict[str, str] = {
@@ -96,7 +96,7 @@ def save_settings_yaml(updates: dict[str, Any], settings: Settings | None = None
 
 
 def env_file_path() -> Path:
-    return _repo_root() / ".env"
+    return _dotenv_path()
 
 
 def _quote_env_value(value: str) -> str:

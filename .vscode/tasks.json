@@ -1,0 +1,81 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "web: vite dev",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/web" },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": { "regexp": "^$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Local:"
+        }
+      }
+    },
+    {
+      "label": "web: sandbox server",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe scripts/e2e_serve.py --port 8766",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "sandbox",
+        "pattern": { "regexp": "^READY" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "READY"
+        }
+      }
+    },
+    {
+      "label": "desktop: cargo build debug",
+      "type": "shell",
+      "command": "cargo build --manifest-path desktop/src-tauri/Cargo.toml",
+      "options": { "cwd": "${workspaceFolder}" }
+    },
+    {
+      "label": "desktop: tauri dev",
+      "type": "shell",
+      "command": "cargo tauri dev --manifest-path desktop/src-tauri/Cargo.toml",
+      "options": { "cwd": "${workspaceFolder}/desktop" }
+    },
+    {
+      "label": "desktop: sandbox env",
+      "type": "shell",
+      "command": "echo APIRIPPLE_DESKTOP_URL set for sandbox",
+      "options": {
+        "env": {
+          "APIRIPPLE_DESKTOP_URL": "http://127.0.0.1:8766/"
+        }
+      }
+    },
+    {
+      "label": "desktop: full stack prep",
+      "dependsOrder": "sequence",
+      "dependsOn": ["web: vite dev", "desktop: cargo build debug"]
+    },
+    {
+      "label": "package: window",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe packaging/build.py --flavor window",
+      "options": { "cwd": "${workspaceFolder}" }
+    },
+    {
+      "label": "package: browser",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe packaging/build.py --flavor browser",
+      "options": { "cwd": "${workspaceFolder}" }
+    },
+    {
+      "label": "smoke: frozen backend",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe packaging/build.py --flavor browser --skip-web --skip-smoke",
+      "options": { "cwd": "${workspaceFolder}" }
+    }
+  ]
+}

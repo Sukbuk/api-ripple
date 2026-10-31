@@ -12,7 +12,10 @@ data/
 staging/
 .env
 .cursor/
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
 .ruff_cache/
 web/node_modules/
 web/dist/

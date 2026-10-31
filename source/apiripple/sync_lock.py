@@ -54,6 +54,11 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
+def pid_alive(pid: int) -> bool:
+    """Whether ``pid`` refers to a live process (cross-platform, including non-child on Windows)."""
+    return _pid_alive(pid)
+
+
 def _pid_alive_windows(pid: int) -> bool:
     """``os.kill(pid, 0)`` raises WinError 87 for any process that is not our child, so ask
     Windows directly whether the process has exited."""

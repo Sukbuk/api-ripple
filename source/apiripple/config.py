@@ -27,6 +27,32 @@ def _repo_root() -> Path:
     return here.parents[2]
 
 
+def is_dev_checkout() -> bool:
+    """True when running from a source tree (``pyproject.toml`` found walking up)."""
+    return (_repo_root() / "pyproject.toml").is_file()
+
+
+def _workspace_config_dir() -> Path:
+    config_dir = envvars.get("CONFIG_DIR").strip()
+    if config_dir:
+        return Path(config_dir)
+    from apiripple.workspace import user_workspace_root
+
+    return user_workspace_root() / "config"
+
+
+def _dotenv_path() -> Path:
+    if is_dev_checkout():
+        return _repo_root() / ".env"
+    return _workspace_config_dir() / ".env"
+
+
+def _default_settings_yaml_path() -> Path:
+    if is_dev_checkout():
+        return _repo_root() / "config" / "settings.yaml"
+    return _workspace_config_dir() / "settings.yaml"
+
+
 class YamlSettingsSource(PydanticBaseSettingsSource):
     def __init__(self, settings_cls: type[BaseSettings], yaml_path: Path) -> None:
         super().__init__(settings_cls)
@@ -56,7 +82,7 @@ class _LegacyEnvSource(EnvSettingsSource):
 
 class _LegacyDotEnvSource(DotEnvSettingsSource):
     def __init__(self, settings_cls: type[BaseSettings]) -> None:
-        super().__init__(settings_cls, env_file=_repo_root() / ".env", env_prefix=LEGACY_ENV_PREFIX)
+        super().__init__(settings_cls, env_file=_dotenv_path(), env_prefix=LEGACY_ENV_PREFIX)
 
 
 class SourceConfig(BaseModel):
@@ -76,7 +102,7 @@ class SourcesFile(BaseModel):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix=ENV_PREFIX,
-        env_file=_repo_root() / ".env",
+        env_file=_dotenv_path(),
         extra="ignore",
     )
 
@@ -130,8 +156,7 @@ class Settings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        root = _repo_root()
-        yaml_path = root / "config" / "settings.yaml"
+        yaml_path = _default_settings_yaml_path()
         return (
             init_settings,
             env_settings,

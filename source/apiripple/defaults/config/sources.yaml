@@ -1,0 +1,82 @@
+toc_base_url: https://developer.doc.config.autodesk.com/bPlouYTd
+page_base_url: https://developer.doc.autodesk.com/bPlouYTd
+portal_base_url: https://aps.autodesk.com/en/docs
+sources:
+- id: acc_v1
+  title: Autodesk Construction Cloud APIs
+  enabled: true
+- id: aecdatamodel_v1
+  title: AEC Data Model API
+  enabled: true
+- id: applications_v1
+  title: Application Management API
+  enabled: true
+- id: bim360_v1
+  title: BIM 360 API
+  enabled: true
+- id: buildingconnected_v2
+  title: BuildingConnected and TradeTapp APIs
+  enabled: true
+- id: data_v2
+  title: Data Management API
+  enabled: true
+- id: dataviz_v1
+  title: Data Visualization
+  enabled: true
+- id: design-automation_v3
+  title: Automation API
+  enabled: true
+- id: dx-sdk-beta_v7.2.0
+  title: Data Exchange .NET SDK v7.2.0
+  enabled: true
+- id: fdxgraph_v1
+  title: Data Exchange GraphQL
+  enabled: true
+- id: flow_graph_engine_v1
+  title: Flow Graph Engine
+  enabled: true
+- id: forma_v1
+  title: Forma API (Beta)
+  enabled: true
+- id: informed-design_v1
+  title: Informed Design API (Beta)
+  enabled: true
+- id: insights_v1
+  title: Business Success Plan Reporting API
+  enabled: true
+- id: mfgdataapi_v3
+  title: Manufacturing Data Model API
+  enabled: true
+- id: model-derivative_v2
+  title: Model Derivative API
+  enabled: true
+- id: oauth_v2
+  title: Authentication API
+  enabled: true
+- id: parameters_v1
+  title: Parameters API
+  enabled: true
+- id: profile_v2
+  title: User Profile API
+  enabled: true
+- id: ssa_v1
+  title: Secure Service Account API
+  enabled: true
+- id: sustainability_v3
+  title: Sustainability Data API
+  enabled: true
+- id: tandem_v1
+  title: Tandem Data
+  enabled: true
+- id: tokenflex_v1
+  title: Token Flex Usage Data API
+  enabled: true
+- id: vaultdataapi_v2
+  title: Vault Data API
+  enabled: true
+- id: viewer_v7
+  title: Viewer
+  enabled: true
+- id: webhooks_v1
+  title: Webhooks API
+  enabled: true

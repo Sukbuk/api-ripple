@@ -50,26 +50,55 @@ def ensure_workspace_layout(settings: Settings) -> dict[str, Path]:
     return paths
 
 
-def seed_config_templates(config_dir: Path, repo_root: Path) -> None:
+def seed_config_templates(config_dir: Path, repo_root: Path | None = None) -> None:
     """Copy packaged defaults when missing (OPS-5)."""
+    from apiripple import defaults as packaged_defaults
+    from apiripple.config import is_dev_checkout
+
     config_dir.mkdir(parents=True, exist_ok=True)
     settings_dst = config_dir / "settings.yaml"
     if not settings_dst.is_file():
-        example = repo_root / "config" / "settings.example.yaml"
-        if example.is_file():
+        example = None
+        if repo_root is not None:
+            candidate = repo_root / "config" / "settings.example.yaml"
+            if candidate.is_file():
+                example = candidate
+        if example is None and is_dev_checkout() and repo_root is None:
+            from apiripple.config import _repo_root
+
+            candidate = _repo_root() / "config" / "settings.example.yaml"
+            if candidate.is_file():
+                example = candidate
+        if example is not None:
             shutil.copy2(example, settings_dst)
         else:
-            settings_dst.write_text('ui_bind_host: "127.0.0.1"\n', encoding="utf-8")
+            try:
+                packaged_defaults.copy_default_config_file("settings.example.yaml", settings_dst)
+            except OSError:
+                settings_dst.write_text('ui_bind_host: "127.0.0.1"\n', encoding="utf-8")
     sources_dst = config_dir / "sources.yaml"
     if not sources_dst.is_file():
-        packaged = repo_root / "config" / "sources.yaml"
-        if packaged.is_file():
-            shutil.copy2(packaged, sources_dst)
+        packaged_path = None
+        if repo_root is not None:
+            candidate = repo_root / "config" / "sources.yaml"
+            if candidate.is_file():
+                packaged_path = candidate
+        if packaged_path is None and is_dev_checkout() and repo_root is None:
+            from apiripple.config import _repo_root
+
+            candidate = _repo_root() / "config" / "sources.yaml"
+            if candidate.is_file():
+                packaged_path = candidate
+        if packaged_path is not None:
+            shutil.copy2(packaged_path, sources_dst)
         else:
-            sources_dst.write_text(
-                "toc_base_url: https://developer.api.autodesk.com\n"
-                "page_base_url: https://aps.autodesk.com\n"
-                "portal_base_url: https://aps.autodesk.com\n"
-                "sources: []\n",
-                encoding="utf-8",
-            )
+            try:
+                packaged_defaults.copy_default_config_file("sources.yaml", sources_dst)
+            except OSError:
+                sources_dst.write_text(
+                    "toc_base_url: https://developer.api.autodesk.com\n"
+                    "page_base_url: https://aps.autodesk.com\n"
+                    "portal_base_url: https://aps.autodesk.com\n"
+                    "sources: []\n",
+                    encoding="utf-8",
+                )

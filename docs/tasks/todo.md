@@ -870,3 +870,20 @@ State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI r
 - **A collection that still has a removed page after a download is a new state** and is reported once more; that is the "once per distinct state" rule, and the test now says so.
 
 **Still not done:** a "Run first" folder and request ordering by dependency; importing a Postman collection; Postman cloud sync; GraphQL pages. Ideas for later, with a recommendation, are in section 11 of `docs/plan/v4/37-postman-collections.md`.
+
+## Distribution: desktop (Tauri) + Docker + native (2026-10-31)
+
+State: **implemented locally; CI proof pending** (attach run links before ticking).
+
+- [ ] Phase 0: packaged defaults under `source/apiripple/defaults/`; workspace `.env` / settings resolution outside dev checkout (`tests/test_package_defaults.py`).
+- [ ] Phase 1: sidecar contract (`serve --port 0`, `APIRIPPLE_READY`, stdin EOF, `--parent-pid`; `tests/test_serve_sidecar.py`).
+- [ ] Phase 2: Tauri shell (`desktop/src-tauri/`), sidecar spawn/attach, `packaging/build.py`, `packaging/apiripple.spec`.
+- [ ] Phase 3: `.vscode/launch.json`, `tasks.json`, `launch.vs.json`, `just dev` / `desktop-dev` / `sandbox`.
+- [ ] Phase 4: PyInstaller + Tauri bundle targets in CI (`packaging`, `desktop` jobs).
+- [ ] Phase 5: `schedule install --system`, frozen `serve_argv` (`tests/test_schedule_install.py`).
+- [ ] Phase 6: Docker image defaults seed, compose `graph` profile, `docker/.env.example`, compose smoke in CI.
+- [ ] Phase 7: `.github/workflows/release.yml`, extended `ci.yml`.
+- [ ] Phase 8: `docs/plan/v5/40-distribution.md`, README distribution table, this section.
+
+Spec: [`docs/plan/v5/40-distribution.md`](v5/40-distribution.md).
+

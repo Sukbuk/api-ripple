@@ -134,3 +134,5 @@ Analyze the solution and plans. Get as much implementation done as possible befo
 APS Postman Collections as reference. Develop a plan to implement Postman collection generation from a user selection set of API pages/endpoints. The user needs to be able to use the UI to create custom Postman collection .json files, which should include the selected API endpints, env variables, name of the collection and any ancillary data needed. Ask clarifying questions if needed.
 
 start and complete impmentation of this plan
+
+Self-contained desktop (Tauri) + Docker + native distribution: package APIRipple as a Tauri v2 desktop app with PyInstaller onedir sidecar, browser build flavor, debug profiles, Docker publish, native schedule install, CI/release workflows.
