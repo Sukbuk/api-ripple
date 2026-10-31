@@ -16,7 +16,6 @@ def run_init(
     json_out: bool = False,
 ) -> int:
     if workspace is not None:
-
         envvars.set_default("DATA_DIR", str(workspace / "data"))
         envvars.set_default("CONFIG_DIR", str(workspace / "config"))
         if vault_path:

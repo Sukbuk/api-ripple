@@ -820,3 +820,17 @@ State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI r
 - **Heading order:** the evidence title was an `h3` under the page `h1`; it is now an `h2` (axe `heading-order`).
 
 **Still not done:** watchlist editor, group view, mute list and insight preview in the web app; Teams post test; `source.stale` and `digest.weekly` events; removed OpenAPI operation as a change row; second labeller for the metrics fixtures; everything in the A8 list that needs a person.
+
+### Remaining A6 and A5 gaps closed locally (2026-10-31)
+
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Local evidence: 336 pytest, 65 vitest, typecheck, build, bundle budget, ruff; browser suite 69 of 70 on the first run (the one failure, in the new inbox spec, passed alone and 21 of 21 over three repeats; it ran while pytest used the CPU).
+
+- [ ] Web Inbox: watchlist editor (create, rename, rules as text, delete with a "changes and insights are kept" confirmation, mark seen), group view with drill-down, active mutes list with remove, read-only insight preview (markup never runs). Shortcuts stay off inside dialogs. *Local:* `web/e2e/inbox.journey.spec.ts` (7 journeys, axe clean), `inboxModel.test.ts`.
+- [ ] A removed operation is a change row (`intel/removed.py`): written only when two healthy reads both lack the document; an OpenAPI operation is `breaking` with rule `openapi:operation-removed`, an APS endpoint page is `potential_breaking`, other pages are `docs_only`; it carries the earlier version as evidence and no later version. *Local:* `test_a_confirmed_removal_is_a_breaking_change_row_but_a_first_miss_is_not`.
+- [ ] `source.stale` (no success for 72 hours on an enabled source that has succeeded before) and `digest.weekly` (once per ISO week, only when something changed), checked daily by the scheduler two minutes after start and every 24 hours (`intel/events.py`). *Local:* two tests; dedupe keys proven.
+
+**Found while doing this:**
+
+- **A removed operation could never be confirmed while its spec file stayed the same.** On a 304 every stored page counted as seen, which cleared the "missing" flag, so the second healthy read never confirmed anything unless the file changed again (the A5 test only passed because it switched the file format between reads). A page flagged missing no longer counts as seen on a 304. This changes the A5 behaviour; the A5 and A3 tests still pass.
+
+**Still not done:** a second human labeller for the metrics fixtures; Teams post test; web: watchlist notes and tags, a brief builder, and browser tests for "Mark seen" and the delete button; the digest and stale checks have no UI to switch them on, only notification rules.

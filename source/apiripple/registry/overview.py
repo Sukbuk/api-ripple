@@ -129,9 +129,7 @@ def domain_overview(
     repo = RegistryRepo(store)
     domain = repo.require_domain(domain_id)
     by_id = {s["source_id"]: s for s in schedules}
-    rows = [
-        source_summary(store, src, by_id) for src in repo.list_sources(domain_id=domain_id)
-    ]
+    rows = [source_summary(store, src, by_id) for src in repo.list_sources(domain_id=domain_id)]
     healthy = sum(r["health"] == "healthy" for r in rows)
     attention = [r["id"] for r in rows if r["health"] in ("failing", "warning")]
     upcoming = sorted(r["next_run_time"] for r in rows if r["next_run_time"])

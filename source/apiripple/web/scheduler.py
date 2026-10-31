@@ -15,7 +15,7 @@ import os
 import socket
 import uuid
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -252,6 +252,19 @@ def shutdown_scheduler() -> None:
         pass
 
 
+INTEL_JOB_ID = "maintenance:intel"
+
+
+def _intel_checks() -> None:
+    """Daily: report stale sources and, once a week, the digest."""
+    from apiripple.intel.events import run_intel_checks
+
+    try:
+        run_intel_checks(_store())
+    except Exception:  # a failed check must never stop the scheduler
+        log.exception("Intel checks failed")
+
+
 def init_scheduler() -> AsyncIOScheduler:
     """Create the scheduler, take the lease and rebuild jobs from SQLite. Idempotent."""
     global _scheduler
@@ -271,6 +284,16 @@ def init_scheduler() -> AsyncIOScheduler:
             seconds=LEASE_SECONDS // 3,
             id=LEASE_JOB_ID,
             replace_existing=True,
+        )
+        _scheduler.add_job(
+            _intel_checks,
+            "interval",
+            hours=24,
+            next_run_time=datetime.now(UTC) + timedelta(minutes=2),
+            id=INTEL_JOB_ID,
+            replace_existing=True,
+            coalesce=True,
+            max_instances=1,
         )
         rebuild_jobs()
     else:

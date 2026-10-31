@@ -56,9 +56,7 @@ class _LegacyEnvSource(EnvSettingsSource):
 
 class _LegacyDotEnvSource(DotEnvSettingsSource):
     def __init__(self, settings_cls: type[BaseSettings]) -> None:
-        super().__init__(
-            settings_cls, env_file=_repo_root() / ".env", env_prefix=LEGACY_ENV_PREFIX
-        )
+        super().__init__(settings_cls, env_file=_repo_root() / ".env", env_prefix=LEGACY_ENV_PREFIX)
 
 
 class SourceConfig(BaseModel):

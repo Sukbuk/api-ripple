@@ -14,7 +14,6 @@ import {
 } from "@adsk/weave-shadcn";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -23,11 +22,15 @@ import {
   fetchInbox,
   fetchVersionDiff,
   fetchWatchlists,
+  markWatchlistSeen,
+  type InboxGroup,
   muteChange,
   reviewChanges,
   undoReview,
   type InboxItem,
 } from "@/api/endpoints";
+import { InboxGroups, InsightPreview, MutesPanel } from "./InboxPanels";
+import WatchlistDialog from "./WatchlistDialog";
 import { evidenceText, isTypingTarget, keyAction, moveSelection, weaveRisk } from "./inboxModel";
 
 const ALL = "all";
@@ -41,14 +44,20 @@ export default function InboxPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [lastReview, setLastReview] = useState<Record<string, string> | null>(null);
   const [message, setMessage] = useState("");
+  const [view, setView] = useState<"list" | "groups">("list");
+  const [sourceFilter, setSourceFilter] = useState<string | undefined>(undefined);
+  const [runFilter, setRunFilter] = useState<number | undefined>(undefined);
+  const [watchlistsOpen, setWatchlistsOpen] = useState(false);
 
   const watchlists = useQuery({ queryKey: ["watchlists"], queryFn: fetchWatchlists });
   const inbox = useQuery({
-    queryKey: ["inbox", status, risk, watchlist],
+    queryKey: ["inbox", status, risk, watchlist, sourceFilter, runFilter],
     queryFn: () =>
       fetchInbox({
         status,
         risk: risk === ALL ? undefined : risk,
+        source_id: sourceFilter,
+        run_id: runFilter,
         watchlist_id: watchlist === ALL ? undefined : Number(watchlist),
       }),
   });
@@ -57,8 +66,32 @@ export default function InboxPage() {
 
   const refresh = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["inbox"] });
+    void queryClient.invalidateQueries({ queryKey: ["inbox-groups"] });
+    void queryClient.invalidateQueries({ queryKey: ["inbox-mutes"] });
     void queryClient.invalidateQueries({ queryKey: ["watchlists"] });
   }, [queryClient]);
+
+  const drillDown = (g: InboxGroup) => {
+    setSourceFilter(g.source_id ?? undefined);
+    setRunFilter(g.run_id);
+    setRisk(g.technical_risk);
+    setView("list");
+    setMessage(`Showing every change in this group (run ${g.run_id}).`);
+  };
+  const clearDrill = () => {
+    setSourceFilter(undefined);
+    setRunFilter(undefined);
+    setRisk(ALL);
+  };
+  const chooseWatchlist = (value: string) => {
+    setWatchlist(value);
+    if (value !== ALL) {
+      // Opening a watchlist counts as seeing it.
+      void markWatchlistSeen(Number(value)).then(() =>
+        queryClient.invalidateQueries({ queryKey: ["watchlists"] }),
+      );
+    }
+  };
 
   const review = useMutation({
     mutationFn: (v: { item: InboxItem; status: string; reason?: string }) =>
@@ -155,7 +188,7 @@ export default function InboxPage() {
                 <SelectItem value="unknown">Unclassified</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={watchlist} onValueChange={setWatchlist}>
+            <Select value={watchlist} onValueChange={chooseWatchlist}>
               <SelectTrigger className="w-52" aria-label="Watchlist">
                 <SelectValue />
               </SelectTrigger>
@@ -168,6 +201,22 @@ export default function InboxPage() {
                 ))}
               </SelectContent>
             </Select>
+            <Button variant="outline" size="sm" onClick={() => setWatchlistsOpen(true)}>
+              Manage watchlists
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={view === "groups"}
+              onClick={() => setView(view === "groups" ? "list" : "groups")}
+            >
+              {view === "groups" ? "Show list" : "Group changes"}
+            </Button>
+            {sourceFilter || runFilter != null ? (
+              <Button variant="outline" size="sm" onClick={clearDrill}>
+                Clear group filter
+              </Button>
+            ) : null}
             <Button variant="outline" size="sm" disabled={!lastReview} onClick={() => undo.mutate()}>
               Undo
             </Button>
@@ -180,7 +229,9 @@ export default function InboxPage() {
     >
       <PageBlock grow scroll={false}>
         <StateBoundary isLoading={inbox.isLoading} error={inbox.error} onRetry={() => void inbox.refetch()}>
-          {items.length === 0 ? (
+          {view === "groups" ? (
+            <InboxGroups status={status} onDrill={drillDown} />
+          ) : items.length === 0 ? (
             <Typography variant="body" className="text-[var(--foreground-muted)]">
               Nothing to review here. Run a sync, or widen the filters.
             </Typography>
@@ -248,11 +299,7 @@ export default function InboxPage() {
                       Reviewed means you checked the source and the wording. It is not approval or verification
                       of customer impact.
                     </Typography>
-                    {selected.insight_note ? (
-                      <Link className="text-sm underline" to={`/vault/${selected.insight_note.split("/").map(encodeURIComponent).join("/")}`}>
-                        Open insight
-                      </Link>
-                    ) : null}
+                    {selected.insight_note ? <InsightPreview path={selected.insight_note} /> : null}
                   </Stack>
                 ) : (
                   <Typography variant="body" className="text-[var(--foreground-muted)]">
@@ -264,6 +311,10 @@ export default function InboxPage() {
           )}
         </StateBoundary>
       </PageBlock>
+      <PageBlock>
+        <MutesPanel onChanged={refresh} />
+      </PageBlock>
+      <WatchlistDialog open={watchlistsOpen} onOpenChange={setWatchlistsOpen} />
     </PageFrame>
   );
 }

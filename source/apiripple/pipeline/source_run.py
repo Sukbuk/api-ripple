@@ -284,6 +284,15 @@ async def run_source(
         console.print(f"{source_id}: discovered {len(pages)} pages")
         page_id_by_cdn = stored_ids if stored_ids is not None else assign_page_ids(pages)
         discovered_ids = set(page_id_by_cdn.values())
+        if stored_ids is not None:
+            # A 304 says the file is unchanged since the last read. A page that last read lacked
+            # is still lacking, so it must not count as seen: otherwise a removal could never be
+            # confirmed while the file stays the same.
+            discovered_ids -= {
+                pid
+                for pid, since in store.source_page_states(source_id).items()
+                if since is not None
+            }
 
         threshold = float(policy["success_threshold"].value)
         max_documents = int(policy["max_documents"].value)
@@ -409,6 +418,15 @@ async def run_source(
                 store.set_pages_missing(decision.flag, run_id)
                 store.clear_pages_missing(source_id, decision.clear)
             confirmed = decision.confirmed
+            from apiripple.intel.removed import record_removals
+
+            record_removals(
+                store,
+                run_id=run_id,
+                source_id=source_id,
+                adapter=spec.adapter,
+                page_ids=confirmed,
+            )
             missing_summary = {
                 "flagged": len(decision.flag),
                 "cleared": len(decision.clear),

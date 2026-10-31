@@ -22,6 +22,8 @@
 
   Text, web page and feed sources can never produce "Breaking". If a contract tool is missing, the
   run says "Contract analysis unavailable"; it never says "no changes".
+- **Removal**: a document is archived, and a change is recorded, only when two healthy reads in a row
+  both lack it. One failed or partial read never removes anything.
 - **Review state** is yours and local: new, saved, reviewed, dismissed (with a reason). It never
   changes the stored change.
 - **Watchlist**: saved rules (domains, sources, path prefixes, methods, scopes, risks) that decide

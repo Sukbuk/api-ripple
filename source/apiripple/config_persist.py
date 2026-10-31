@@ -147,7 +147,7 @@ def apply_secret_updates(updates: dict[str, Any]) -> None:
         if value is None:
             continue
         # Drop any deprecated TAS_* twin so it can't shadow or resurrect the value.
-        legacy_key = LEGACY_ENV_PREFIX + env_key[len(ENV_PREFIX):]
+        legacy_key = LEGACY_ENV_PREFIX + env_key[len(ENV_PREFIX) :]
         set_env_file_value(legacy_key, None)
         os.environ.pop(legacy_key, None)
         text = str(value)

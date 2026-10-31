@@ -509,3 +509,78 @@ def test_changes_filter_by_risk_and_by_run_date_for_rest_and_mcp(client: TestCli
     assert (
         call_tool("list_changes", {"since": "2026-10-15"}, store)["structuredContent"]["total"] == 0
     )
+
+
+# -- removals, stale sources and the weekly digest -------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_confirmed_removal_is_a_breaking_change_row_but_a_first_miss_is_not(env) -> None:  # noqa: F811
+    settings, net, store = env
+    net.serve(SPEC_URL, spec_bytes(BASE))
+    await sync(settings, net)
+
+    def drop(s: dict[str, Any]) -> None:
+        del s["paths"]["/items/{id}"]
+
+    net.serve(SPEC_URL, spec_bytes(variant(drop)))
+    await sync(settings, net)  # first healthy miss: flagged only
+    assert inbox.list_inbox(store, risk="breaking")["total"] == 0
+    await sync(settings, net)  # second read of the same bytes (a 304): confirmed all the same
+    rows = inbox.list_inbox(store, risk="breaking")["items"]
+    assert len(rows) == 1
+    assert (
+        rows[0]["operation"] == "removed" and rows[0]["risk_basis"] == "openapi:operation-removed"
+    )
+    assert "GET /items/{id}" in rows[0]["detail"]["message"]
+    assert rows[0]["before_version_id"] and not rows[0]["evidence_available"]
+    await sync(settings, net)  # nothing new on later runs
+    assert inbox.list_inbox(store, risk="breaking")["total"] == 1
+
+
+def test_a_stale_source_is_reported_once_and_a_fresh_or_never_run_one_is_not(store: Store) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from apiripple.intel.events import check_stale_sources
+    from apiripple.registry.repo import RegistryRepo
+
+    repo = RegistryRepo(store)
+    repo.create_domain("d", "Domain", "Domain")
+    for sid in ("old", "fresh", "never"):
+        repo.create_source(
+            sid, "d", sid, "url_list", sid, allowed_hosts=["x.example"], enabled=True
+        )
+    now = datetime(2026, 10, 30, tzinfo=UTC)
+    with store.connect() as conn:
+        for sid, age in (("old", 100), ("fresh", 1)):
+            conn.execute("INSERT OR IGNORE INTO source_state (source_id) VALUES (?)", (sid,))
+            conn.execute(
+                "UPDATE source_state SET last_success_at = ? WHERE source_id = ?",
+                ((now - timedelta(hours=age)).isoformat(), sid),
+            )
+    assert check_stale_sources(store, now=now) == ["old"]
+    assert check_stale_sources(store, now=now) == []  # the dedupe key holds
+    with store.connect() as conn:
+        n = conn.execute(
+            "SELECT COUNT(*) FROM notify_events WHERE event_type = 'source.stale'"
+        ).fetchone()[0]
+    assert n == 1
+
+
+def test_the_weekly_digest_is_sent_once_per_week_and_only_when_something_changed(
+    store: Store,
+) -> None:
+    from datetime import UTC, datetime
+
+    from apiripple.intel.events import emit_weekly_digest, weekly_digest_payload
+
+    now = datetime.now(UTC)
+    assert emit_weekly_digest(store, now=now) is None  # nothing changed, nothing sent
+    run_id, key = seed(store)
+    store.record_change(run_id, key, "endpoint", detail("breaking", "A"), seq=1)
+    store.record_change(run_id, key, "prose", detail("docs", "B"), seq=2)
+    payload = weekly_digest_payload(store, now)
+    assert payload["total"] == 2 and payload["by_risk"] == {"potential_breaking": 1, "docs_only": 1}
+    assert [t["message"] for t in payload["top"]] == ["A"]  # docs are counted, not listed
+    first = emit_weekly_digest(store, now=now)
+    assert first and emit_weekly_digest(store, now=now) == first  # same week, same event

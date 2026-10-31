@@ -33,7 +33,6 @@ class _GuardedClient:
         return self._client.get(url, **kwargs)
 
 
-
 OPENAPI_REPO = "autodesk-platform-services/aps-sdk-openapi"
 SDK_REPOS = [
     "autodesk-platform-services/aps-sdk-node",

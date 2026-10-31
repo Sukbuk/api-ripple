@@ -59,7 +59,7 @@ def seed_config_templates(config_dir: Path, repo_root: Path) -> None:
         if example.is_file():
             shutil.copy2(example, settings_dst)
         else:
-            settings_dst.write_text("ui_bind_host: \"127.0.0.1\"\n", encoding="utf-8")
+            settings_dst.write_text('ui_bind_host: "127.0.0.1"\n', encoding="utf-8")
     sources_dst = config_dir / "sources.yaml"
     if not sources_dst.is_file():
         packaged = repo_root / "config" / "sources.yaml"

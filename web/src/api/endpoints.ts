@@ -177,11 +177,15 @@ export type Watchlist = { id: number; name: string; unread: number };
 export function fetchInbox(params: {
   status: string;
   risk?: string;
+  source_id?: string;
+  run_id?: number;
   watchlist_id?: number;
   limit?: number;
 }): Promise<InboxPage> {
   const search = new URLSearchParams({ status: params.status, limit: String(params.limit ?? 100) });
   if (params.risk) search.set("risk", params.risk);
+  if (params.source_id) search.set("source_id", params.source_id);
+  if (params.run_id != null) search.set("run_id", String(params.run_id));
   if (params.watchlist_id != null) search.set("watchlist_id", String(params.watchlist_id));
   return api(`/api/inbox?${search.toString()}`);
 }
@@ -208,4 +212,79 @@ export function muteChange(pageKey: string, days: number): Promise<{ id: number;
 
 export function createInsight(changeIds: number[], title: string): Promise<{ path: string }> {
   return postJson("/api/insights", { change_ids: changeIds, title });
+}
+
+// -- Inbox: watchlists, groups, mutes (A6) -------------------------------------------------
+
+export const RULE_KEYS = [
+  "domains",
+  "sources",
+  "page_keys",
+  "tags",
+  "path_prefixes",
+  "methods",
+  "scopes",
+  "risks",
+  "ops",
+] as const;
+export type RuleKey = (typeof RULE_KEYS)[number];
+export type WatchlistRules = Record<RuleKey, string[]>;
+export type WatchlistFull = {
+  id: number;
+  name: string;
+  notes: string;
+  rules: WatchlistRules;
+  unread: number;
+};
+export type InboxGroup = {
+  run_id: number;
+  source_id: string | null;
+  change_type: string;
+  technical_risk: string;
+  count: number;
+  pages: number;
+  first_id: number;
+  last_id: number;
+};
+export type ChangeMute = {
+  id: number;
+  scope_kind: string;
+  scope_value: string;
+  reason: string;
+  expires_at: string;
+};
+
+export function fetchWatchlistsFull(): Promise<{ items: WatchlistFull[] }> {
+  return api("/api/watchlists");
+}
+
+export function createWatchlist(name: string, rules: Partial<WatchlistRules>, notes = ""): Promise<WatchlistFull> {
+  return postJson("/api/watchlists", { name, rules, notes });
+}
+
+export function updateWatchlist(
+  id: number,
+  patch: { name?: string; rules?: Partial<WatchlistRules>; notes?: string },
+): Promise<WatchlistFull> {
+  return patchJson(`/api/watchlists/${id}`, patch);
+}
+
+export function deleteWatchlist(id: number): Promise<void> {
+  return api(`/api/watchlists/${id}`, { method: "DELETE" });
+}
+
+export function markWatchlistSeen(id: number): Promise<void> {
+  return postJson(`/api/watchlists/${id}/seen`);
+}
+
+export function fetchInboxGroups(status: string): Promise<{ groups: InboxGroup[] }> {
+  return api(`/api/inbox/groups?status=${encodeURIComponent(status)}`);
+}
+
+export function fetchMutes(): Promise<{ items: ChangeMute[] }> {
+  return api("/api/inbox/mutes");
+}
+
+export function deleteMute(id: number): Promise<void> {
+  return api(`/api/inbox/mutes/${id}`, { method: "DELETE" });
 }

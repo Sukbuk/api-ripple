@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import type { InboxItem } from "@/api/endpoints";
-import { evidenceText, isTypingTarget, keyAction, moveSelection, weaveRisk } from "./inboxModel";
+import {
+  draftFromRules, evidenceText, groupSummary, groupTitle, hasAnyRule, isTypingTarget, keyAction,
+  moveSelection, muteExpiry, muteScopeLabel, parseTokens, rulesFromDraft, weaveRisk,
+} from "./inboxModel";
 
 const item = (id: number, extra: Partial<InboxItem> = {}): InboxItem => ({
   id, run_id: 1, page_key: `k${id}`, page_id: null, change_type: "endpoint", display_name: null,
@@ -54,5 +57,39 @@ describe("typing targets", () => {
     expect(isTypingTarget(make('<div role="listbox"><span>a</span></div>').firstElementChild as HTMLElement)).toBe(true);
     expect(isTypingTarget(make("<button>Save</button>"))).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe("watchlist rules and groups", () => {
+  it("round-trips rules through text and drops blanks and repeats", () => {
+    expect(parseTokens(" /data/v1, /v1/items\n/data/v1 ,, ")).toEqual(["/data/v1", "/v1/items"]);
+    const draft = draftFromRules({ path_prefixes: ["/data/v1"], risks: ["breaking", "potential_breaking"] });
+    expect(draft.path_prefixes).toBe("/data/v1");
+    expect(rulesFromDraft(draft).risks).toEqual(["breaking", "potential_breaking"]);
+    expect(rulesFromDraft(draft).domains).toEqual([]);
+  });
+
+  it("refuses an empty watchlist because it would match nothing", () => {
+    expect(hasAnyRule(draftFromRules(undefined))).toBe(false);
+    expect(hasAnyRule(draftFromRules({ methods: ["GET"] }))).toBe(true);
+  });
+
+  it("words a group with its count, risk, kind and source", () => {
+    const g = { run_id: 4, source_id: "guides", change_type: "prose", technical_risk: "docs_only", count: 12, pages: 5, first_id: 1, last_id: 12 };
+    expect(groupTitle(g)).toBe("12 docs prose changes in guides");
+    expect(groupTitle({ ...g, count: 1, source_id: null })).toBe("1 docs prose change");
+    expect(groupSummary(g)).toBe("Run 4, 5 pages");
+  });
+
+  it("shows a mute end date and a readable scope", () => {
+    expect(muteExpiry("2026-11-07T10:00:00+00:00")).toBe("2026-11-07");
+    expect(muteScopeLabel("page_key")).toBe("Page");
+  });
+
+  it("lets a dialog own the keyboard", () => {
+    const host = document.createElement("div");
+    host.innerHTML = '<div role="dialog"><button>Save</button></div>';
+    document.body.append(host);
+    expect(isTypingTarget(host.querySelector("button"))).toBe(true);
   });
 });

@@ -209,9 +209,7 @@ class TargetResolver:
                 preview=[],
                 scope=SourceScope(mode="whole"),
             )
-        pages = discover_from_toc_json(
-            source_id, title, self._sf.portal_base_url, toc_json
-        )
+        pages = discover_from_toc_json(source_id, title, self._sf.portal_base_url, toc_json)
         return ResolvedTarget(
             source_id=source_id,
             title=title,

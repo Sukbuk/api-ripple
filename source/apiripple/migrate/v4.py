@@ -73,9 +73,7 @@ def _verify(store: Store, report: V4Report) -> None:
     repo = RegistryRepo(store)
     subfolders = {s["id"]: s["vault_subfolder"] for s in repo.list_sources(include_archived=True)}
     with store.connect() as conn:
-        rows = conn.execute(
-            "SELECT page_id, source_id, note_path FROM page_registry"
-        ).fetchall()
+        rows = conn.execute("SELECT page_id, source_id, note_path FROM page_registry").fetchall()
     report.pages = len(rows)
     unknown: set[str] = set()
     for row in rows:

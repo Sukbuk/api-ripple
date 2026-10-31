@@ -10,12 +10,14 @@ Teams cards); read-only MCP and `llms.txt`.
 
 - oasdiff has been tested only against a stand-in. Turn it on by default only after the
   10 to 20 pair proof of concept.
-- A removed operation is archived, but is not yet listed in Changes as Breaking.
-- Watchlists, insights and briefs have API support but no full editor in the web app yet. The Inbox
-  offers Save, Reviewed, Dismiss, Insight and Mute.
+- A removal is recorded as a change only after two healthy reads both lack the document. It has the
+  earlier version as evidence and no later version, so the Inbox shows "Evidence unavailable" for the
+  diff. A removed OpenAPI operation is Breaking; a removed APS endpoint page is May break.
+- The Inbox edits watchlists, lists groups and mutes, and previews insights. Watchlist notes and tags
+  are API only, and there is no brief builder in the web app yet.
 - `Document` is not the stored model; OpenAPI operations are stored as page documents.
-- MCP over HTTP is plain request and response, with no streaming or sessions. There is no date filter
-  on `list_changes`.
+- MCP over HTTP is plain request and response, with no streaming or sessions. `list_changes` takes
+  `risk` and `since` (an ISO date compared with the run start).
 - Search is `LIKE`, not ranked.
 - No robots.txt handling or per-host rate limit for `url_list` beyond the client-wide limit.
 - The pilot has not been run. See [the pilot protocol](../pilot/README.md).

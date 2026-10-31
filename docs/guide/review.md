@@ -27,5 +27,7 @@ duplicate or needs evidence.
   impact.
 - **Brief**: `POST /api/briefs` with change ids returns one Markdown file. It works offline.
 - **Notifications**: event `changes.breaking` fires for Breaking and May break. A rule can be tied to
-  a watchlist so it only fires for matches. Channels: in-app, signed webhook, Teams incoming
+  a watchlist so it only fires for matches. Also `source.stale` (an enabled source has had no
+  successful run for 72 hours) and `digest.weekly` (one per ISO week, only when something changed). The
+  scheduler checks both once a day. Channels: in-app, signed webhook, Teams incoming
   webhook. Payloads carry change ids, risk, basis and an evidence link, never note content.
