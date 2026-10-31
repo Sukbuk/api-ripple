@@ -37,6 +37,16 @@ class ChangeRecord(BaseModel):
     source_id: str | None = None
     run_started_at: str | None = None
     run_finished_at: str | None = None
+    operation: str | None = None
+    technical_risk: str = "unknown"
+    risk_basis: str | None = None
+    detector: str | None = None
+    entity_ref: str | None = None
+    before_version_id: int | None = None
+    after_version_id: int | None = None
+    review_status: str = "new"
+    review_reason: str | None = None
+    insight_note: str | None = None
 
 
 class ChangesPage(BaseModel):

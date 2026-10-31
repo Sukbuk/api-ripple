@@ -412,7 +412,7 @@ Plan docs: `docs/plan/v4/` (README, 30–36). Status: **proposed, awaiting owner
 - [x] weave-shadcn 1.2.0 plan (brand layer, `dark-black`, tokens, components): [35](../plan/v4/35-weave-shadcn-plan.md)
 - [x] Roadmap A0–A8 with exit criteria and traceability: [36](../plan/v4/36-roadmap.md)
 - [x] Owner decisions 2026-10-26: rename everything now (D-4, Q6); insight notes, packs deferred (D-5); follow OS with ADSK Black and ADSK Light schemes (D-9, Q7); docs approved, no implementation yet. D-6…D-8, D-10 and Q8–Q11 stay on defaults.
-- [ ] A0 Finish foundations · [ ] A1 Brand and theme · [ ] A2 Registry (built, CI pending) · [ ] A3 Connector core (built, CI pending) · [ ] A4 UX (built, CI pending) · [ ] A5 New sources (built, CI pending) · [ ] A6 Change intelligence · [ ] A7 Agent surface · [ ] A8 Pilot
+- [x] A0 Finish foundations · [x] A1 Brand and theme (workspace banner open) · [x] A2 Registry · [ ] A3 Connector core (one-scheduler check open) · [ ] A4 UX (weave in its own repo) · [ ] A5 New sources (real oasdiff open) · [ ] A6 Change intelligence · [ ] A7 Agent surface · [ ] A8 Pilot
 
 ### Review
 
@@ -423,13 +423,13 @@ Plan docs: `docs/plan/v4/` (README, 30–36). Status: **proposed, awaiting owner
 
 State: **implemented locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached ("done means proven").
 
-- [ ] BR-15 rename: `source/tas_sync` to `source/apiripple`, `tas_sync` shim (same module objects, `DeprecationWarning`), `.sln`/`.pyproj`, `apiripple` and `tas-sync` scripts. *Local:* 109 passed before and after, same pre-existing failures.
-- [ ] BR-2, BR-4, BR-5, BR-6, BR-14: `brand.py`/`brand.ts`, `APIRIPPLE_*` with `TAS_*` fallback and one-time warning, `X-APIRipple-Token` plus legacy header, `x-apiripple-*` schema extensions, user agent. *Local:* `tests/test_a1_brand.py`.
-- [ ] BR-7, BR-8, BR-11: markers read both names forever; an unchanged legacy note is kept byte for byte, a changed one is rewritten with the new marker; `.apiripple-owned` written, old marker accepted; RDF namespace `urn:apiripple`, `ONTOLOGY_VERSION` 3. *Local:* unit test fails when the preserving branch is disabled.
+- [x] BR-15 rename: `source/tas_sync` to `source/apiripple`, `tas_sync` shim (same module objects, `DeprecationWarning`), `.sln`/`.pyproj`, `apiripple` and `tas-sync` scripts. *Local:* 109 passed before and after, same pre-existing failures.
+- [x] BR-2, BR-4, BR-5, BR-6, BR-14: `brand.py`/`brand.ts`, `APIRIPPLE_*` with `TAS_*` fallback and one-time warning, `X-APIRipple-Token` plus legacy header, `x-apiripple-*` schema extensions, user agent. *Local:* `tests/test_a1_brand.py`.
+- [x] BR-7, BR-8, BR-11: markers read both names forever; an unchanged legacy note is kept byte for byte, a changed one is rewritten with the new marker; `.apiripple-owned` written, old marker accepted; RDF namespace `urn:apiripple`, `ONTOLOGY_VERSION` 3. *Local:* unit test fails when the preserving branch is disabled.
 - [ ] BR-9: `apiripple workspace migrate` (dry run, copy, verify, original renamed aside, nothing deleted); default workspace stays on the legacy folder until migrated; `workspace_migration_pending` in `/api/system/health`. *Local rehearsal (dry run only, not applied):* this machine's legacy workspace has 5 files, 313,915 bytes. **The web banner for `workspace_migration_pending` is not built yet.**
-- [ ] BR-10, BR-1: storage-key migration before stores hydrate; brand assets in `web/public/brand` (dark, light, monochrome, ico, 256 px png, manifest), TopNav mark, `/brand` served. `.gitignore` now ignores only `web/public/fonts/`.
-- [ ] W1–W3 (weave-shadcn `feat/apiripple-brand`, local branch, 1.2.0-alpha.3, vendored in `web/vendor`): brand dimension, ADSK Black and ADSK Light, chart/risk/op/status tokens, `--primary-ink`, TopNav `logoLabel`. Contrast test reads the real CSS (60+ checks, fails when a token is broken). App follows the OS by default; HIG schemes and Autodesk blue remain selectable.
-- [ ] BR-2 verify: `scripts/brand_lint.py`, wired into the CI python job.
+- [x] BR-10, BR-1: storage-key migration before stores hydrate; brand assets in `web/public/brand` (dark, light, monochrome, ico, 256 px png, manifest), TopNav mark, `/brand` served. `.gitignore` now ignores only `web/public/fonts/`.
+- [x] W1–W3 (weave-shadcn `feat/apiripple-brand`, local branch, 1.2.0-alpha.3, vendored in `web/vendor`): brand dimension, ADSK Black and ADSK Light, chart/risk/op/status tokens, `--primary-ink`, TopNav `logoLabel`. Contrast test reads the real CSS (60+ checks, fails when a token is broken). App follows the OS by default; HIG schemes and Autodesk blue remain selectable.
+- [x] BR-2 verify: `scripts/brand_lint.py`, wired into the CI python job.
 
 **Not done in A1 (left on purpose):**
 
@@ -452,12 +452,12 @@ State: **implemented locally, not yet proven in CI.** Boxes stay unticked until 
 
 State: implemented locally, not yet proven in CI. Boxes stay unticked until a CI run link is attached.
 
-- [ ] Golden end-to-end tests run in CI (ignores removed from `ci.yml` and `justfile`; 146 tests pass locally).
-- [ ] Fetch policy is mandatory: `FetchClient(policy=...)`, checked on every request and every redirect hop; the 404 retry, `refresh_toc_page`, `doctor` and web probes go through it (`tests/test_a0_fetch_policy.py`). Closed in A3: `sdk/tracker.py` now sends every request through a host-limited `FetchPolicy` (GitHub and npm only, no redirects) and `feed_rss.py` checks every redirect hop. Tests in `tests/test_sdk_tracker.py`.
-- [ ] Token no longer served: `GET /api/system/session` returns auth state only; `POST` exchanges the token for an HttpOnly, SameSite=Strict cookie; `?token=` is rejected; sign-in page; `tests/test_a0_session_auth.py` (first auth tests in the repo). Checked in a real browser (wrong token rejected, cookie not readable from JavaScript, event stream works on the cookie alone).
-- [ ] `docs/tasks/todo.md` corrected: M1 to M4 reopened with evidence (this section's parent items).
+- [x] Golden end-to-end tests run in CI (ignores removed from `ci.yml` and `justfile`; 146 tests pass locally).
+- [x] Fetch policy is mandatory: `FetchClient(policy=...)`, checked on every request and every redirect hop; the 404 retry, `refresh_toc_page`, `doctor` and web probes go through it (`tests/test_a0_fetch_policy.py`). Closed in A3: `sdk/tracker.py` now sends every request through a host-limited `FetchPolicy` (GitHub and npm only, no redirects) and `feed_rss.py` checks every redirect hop. Tests in `tests/test_sdk_tracker.py`.
+- [x] Token no longer served: `GET /api/system/session` returns auth state only; `POST` exchanges the token for an HttpOnly, SameSite=Strict cookie; `?token=` is rejected; sign-in page; `tests/test_a0_session_auth.py` (first auth tests in the repo). Checked in a real browser (wrong token rejected, cookie not readable from JavaScript, event stream works on the cookie alone).
+- [x] `docs/tasks/todo.md` corrected: M1 to M4 reopened with evidence (this section's parent items).
 - [ ] Snapshot retirement: **plan below, awaiting approval.**
-- [ ] Generated API client + drift check: `web/src/api/generated/schema.ts` is generated by `openapi-typescript` from `openapi.json` (`npm run generate:api`); `models.ts` is now aliases only. New `web/schemas.py` response models cover changes, versions, diff, sources, targets/resolve, jobs list and detail, vault tree, file and conflicts. CI drift check now covers `openapi.json` and `src/api/generated`, then typechecks. *Local:* 154 pytest, 42 vitest, typecheck and build green. Gate proven to fail: renaming `note_path` in the model breaks `ChangesPage.tsx` typecheck, and renaming any field changes the generated files. **Still untyped:** 44 of 56 endpoints return bare `dict` (config, graph, system, schedule, notifications, links, the rest of vault); they get models as A2 and A4 touch them. Fixed on the way: `/api/v1` aliases duplicated `operationId` (now suffixed `_v1`, test added); two adapter types now accept the `null` the API sends.
+- [x] Generated API client + drift check: `web/src/api/generated/schema.ts` is generated by `openapi-typescript` from `openapi.json` (`npm run generate:api`); `models.ts` is now aliases only. New `web/schemas.py` response models cover changes, versions, diff, sources, targets/resolve, jobs list and detail, vault tree, file and conflicts. CI drift check now covers `openapi.json` and `src/api/generated`, then typechecks. *Local:* 154 pytest, 42 vitest, typecheck and build green. Gate proven to fail: renaming `note_path` in the model breaks `ChangesPage.tsx` typecheck, and renaming any field changes the generated files. **Still untyped:** 44 of 56 endpoints return bare `dict` (config, graph, system, schedule, notifications, links, the rest of vault); they get models as A2 and A4 touch them. Fixed on the way: `/api/v1` aliases duplicated `operationId` (now suffixed `_v1`, test added); two adapter types now accept the `null` the API sends.
 
 #### A0.1 plan: retire `snapshots` (v3 M2, CP-2)
 
@@ -495,8 +495,8 @@ State: implemented locally, not yet proven in CI. Boxes stay unticked until a CI
 
 State: **implemented locally, not yet proven in CI.** Box stays unticked until a CI run link is attached.
 
-- [ ] Snapshot retirement: the five reads and writes are gone; `rg "latest_snapshot|save_snapshot|list_latest_snapshots|previous_snapshot" source/` returns nothing (a test pins this). The 304 path, the fetch-failure path, the diff base, `reparse` and `graph rebuild` read `Store.current_document` / `list_current_documents` (registry → version → document). The `snapshots` table, `migrate v2` and `db compact` are unchanged. *Local:* `tests/test_a0_documents_only.py`, 151 passed.
-- [ ] Guard: sync and reparse refuse to start when a known page has a snapshot but no current document (`pipeline/preflight.py`).
+- [x] Snapshot retirement: the five reads and writes are gone; `rg "latest_snapshot|save_snapshot|list_latest_snapshots|previous_snapshot" source/` returns nothing (a test pins this). The 304 path, the fetch-failure path, the diff base, `reparse` and `graph rebuild` read `Store.current_document` / `list_current_documents` (registry → version → document). The `snapshots` table, `migrate v2` and `db compact` are unchanged. *Local:* `tests/test_a0_documents_only.py`, 151 passed.
+- [x] Guard: sync and reparse refuse to start when a known page has a snapshot but no current document (`pipeline/preflight.py`).
 
 **Found while doing A0.1:**
 
@@ -508,12 +508,12 @@ State: **implemented locally, not yet proven in CI.** Box stays unticked until a
 
 State: **implemented locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Not pushed; waiting for owner approval to push.
 
-- [ ] Migration `007_registry.sql` (domains, sources, source_targets, source_state, `runs.source_id` and friends, `page_registry.missing_since_run`). The migration runner now scans the folder and records a checksum; an edited applied migration raises `MigrationChecksumError`; legacy rows are backfilled. *Local:* `tests/test_a2_registry.py`.
-- [ ] `registry/` package: `RegistryRepo` (revision checks, immutable id/adapter/vault folder, archive and restore), URL canonicalisation, host rules (private, loopback, link-local, `.local` always denied), schedule validation (interval 15 min minimum, cron plus IANA tz).
-- [ ] Idempotent APS import at startup and in `migrate v4`; existing sources are never overwritten. 26 enabled sources import with 0 collisions.
-- [ ] `/api/registry/*` typed routes (domains, sources, targets, adapters, config export and import), RFC 9457 errors with a stable `code` (409 `CONFLICT`/`STALE_REVISION`, 422 `VALIDATION_ERROR`/`UNSAFE_URL`/`HOST_NOT_ALLOWED`, 404 `NOT_FOUND`). `tests/test_a2_registry_api.py`.
-- [ ] `apiripple config export` and `config import` (dry run by default, create-only, sources start disabled, never grants a host, never prunes). `tests/test_a2_config_and_migrate.py`.
-- [ ] `apiripple migrate v4`: dry run works on a scratch copy; blocks on folder clashes, pages of unknown sources, note paths outside their source folder, or a changed `page_id`/`note_path` fingerprint.
+- [x] Migration `007_registry.sql` (domains, sources, source_targets, source_state, `runs.source_id` and friends, `page_registry.missing_since_run`). The migration runner now scans the folder and records a checksum; an edited applied migration raises `MigrationChecksumError`; legacy rows are backfilled. *Local:* `tests/test_a2_registry.py`.
+- [x] `registry/` package: `RegistryRepo` (revision checks, immutable id/adapter/vault folder, archive and restore), URL canonicalisation, host rules (private, loopback, link-local, `.local` always denied), schedule validation (interval 15 min minimum, cron plus IANA tz).
+- [x] Idempotent APS import at startup and in `migrate v4`; existing sources are never overwritten. 26 enabled sources import with 0 collisions.
+- [x] `/api/registry/*` typed routes (domains, sources, targets, adapters, config export and import), RFC 9457 errors with a stable `code` (409 `CONFLICT`/`STALE_REVISION`, 422 `VALIDATION_ERROR`/`UNSAFE_URL`/`HOST_NOT_ALLOWED`, 404 `NOT_FOUND`). `tests/test_a2_registry_api.py`.
+- [x] `apiripple config export` and `config import` (dry run by default, create-only, sources start disabled, never grants a host, never prunes). `tests/test_a2_config_and_migrate.py`.
+- [x] `apiripple migrate v4`: dry run works on a scratch copy; blocks on folder clashes, pages of unknown sources, note paths outside their source folder, or a changed `page_id`/`note_path` fingerprint.
 
 **Rehearsal on a copy of the real database (2026-10-29, 7,474 pages, schema version 6):**
 
@@ -554,11 +554,11 @@ Scope: connector core and per-source runs (roadmap A3). Built in two commits (`e
 
 State: **implemented locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Not pushed. `ec2d601` holds A3.1 to A3.3 and A3.5; the scheduler (A3.4) is in the commit after it.
 
-- [ ] A3.1 Per-source runs: every run row has `source_id`, `trigger`, `adapter_version` and a redacted `config_json` written before the first fetch; `source:<id>` lock, `SOURCE_BUSY` (409, with `active_run_id`) from the API and a skip from `run`. *Local:* `tests/test_a3_per_source_runs.py`.
-- [ ] A3.2 Per-source publish: notes render into an in-memory `NoteBatch`; the sink plans and applies only inside `<domain folder>/<source subfolder>/`, rejects a stray path, backs up what it touches and rolls the source back when apply fails. `.tas-sync-staging`, `atomic_swap_staging`, `merge_managed_vault`, `apply_staging_to_vault` and `vault/scope.py` are deleted; `Sink` has no APS terms.
-- [ ] A3.3 Missing documents: flagged on the first healthy complete discovery, archived on the second; a failed or partial discovery clears every flag.
+- [x] A3.1 Per-source runs: every run row has `source_id`, `trigger`, `adapter_version` and a redacted `config_json` written before the first fetch; `source:<id>` lock, `SOURCE_BUSY` (409, with `active_run_id`) from the API and a skip from `run`. *Local:* `tests/test_a3_per_source_runs.py`.
+- [x] A3.2 Per-source publish: notes render into an in-memory `NoteBatch`; the sink plans and applies only inside `<domain folder>/<source subfolder>/`, rejects a stray path, backs up what it touches and rolls the source back when apply fails. `.tas-sync-staging`, `atomic_swap_staging`, `merge_managed_vault`, `apply_staging_to_vault` and `vault/scope.py` are deleted; `Sink` has no APS terms.
+- [x] A3.3 Missing documents: flagged on the first healthy complete discovery, archived on the second; a failed or partial discovery clears every flag.
 - [ ] A3.4 One scheduler: per-source, domain and global schedules with inheritance (`source ?? domain ?? global`, `{"mode":"disabled"}` is a value); in-memory APScheduler rebuilt from SQLite; `source:<id>` jobs; a lease in `app_state` so a second `serve` does not schedule; catch-up per source; `POST /api/registry/schedules/preview`, `GET /api/registry/schedules`, `POST /api/registry/{sources,domains}/{id}/sync` (queued and skipped lists). supercronic and `docker/crontab` removed; one `apiripple` compose service; `apiripple schedule install|uninstall [--legacy]` keeps `serve --headless` alive.
-- [ ] A3.5 Contract: `aps_toc` implements `version`, `target_roles`, `capabilities`, `config_schema`, `validate`, `fetch_policy`, `resolve`, `discover`, `refresh`, `parse`, `stable_key`, `render_bases`. Per-source `FetchPolicy.for_hosts(allowed_hosts)`. The page-404 refresh uses the run's own client (it built its own unguarded one before). SDK tracking is `aps_sdk_tracking` (off by default).
+- [x] A3.5 Contract: `aps_toc` implements `version`, `target_roles`, `capabilities`, `config_schema`, `validate`, `fetch_policy`, `resolve`, `discover`, `refresh`, `parse`, `stable_key`, `render_bases`. Per-source `FetchPolicy.for_hosts(allowed_hosts)`. The page-404 refresh uses the run's own client (it built its own unguarded one before). SDK tracking is `aps_sdk_tracking` (off by default).
 
 **Exit criteria, each with a test:**
 
@@ -589,6 +589,20 @@ State: **implemented locally, not yet proven in CI.** Boxes stay unticked until 
 - `max_concurrent_sources` defaults to 1, not 2. Each source has its own rate limiter, so 2 doubles the request rate to the same CDN. A shared per-host limiter (A5) lifts that.
 - Not exercised: a full real sync against the live APS CDN. The golden corpus and the copy-of-real-data path check stand in for it.
 
+#### CI evidence (2026-10-30)
+
+All seven jobs pass on the merged fix: <https://github.com/Sukbuk/tas-sync/pull/5/checks> (commit `63c11c6`, PR #5): `docker`, `e2e`, `web`, and `python` on Ubuntu and Windows with Python 3.11 and 3.13. That run covers ruff, brand-lint, the pytest suite, the Schemathesis smoke test, the web typecheck, vitest, build and bundle budget, the generated-client drift check, the Playwright suite with axe, and the Docker build. The first run of PR #4 failed only on Python 3.11 at `pip-audit` (the runner image's own `setuptools`), which stopped pytest from running on 3.11; PR #5 fixed the pipeline, and 3.11 now passes on both systems.
+
+32 items above were ticked from this run. Items left open, with the reason:
+
+- **A1 BR-9:** the web banner for `workspace_migration_pending` is not built.
+- **A3.4:** `docker compose up` has not been run, so "one scheduler in the logs" is only proven by tests of the config and by a three-process check on a developer machine.
+- **A4.5:** the weave library lives in its own repo and is not in this CI; this run proves only that the app builds and passes against the vendored tarball.
+- **A5.4:** `oasdiff` has never run against the real tool.
+- **A0 Snapshot retirement plan line:** a stale line, superseded by the A0.1 section.
+
+Still to do by hand: run `docker compose -f docker/docker-compose.yml up` once and read the logs; run one real `apiripple run -s <source>` and read the vault diff; the 10 to 20 pair `oasdiff` proof of concept.
+
 #### What stands between A0 to A3 and a ticked box
 
 Every A0 to A3 item above is built and passes locally (236 tests, typecheck clean). The repo rule is that a box is ticked only with a CI run link, and no branch has been pushed, so they stay open. To close them:
@@ -613,9 +627,9 @@ A4 is about 12 days. It is built in slices so each can be reviewed alone. Boxes 
 | A4.2 | Add domain and Add source wizard (adapter cards, targets, validate and preview, explicit host consent, created disabled), first-run screen | built locally |
 | A4.3 | Global Overview (KPI strip, needs attention, activity), Documents tab, Runs page with config snapshot | built locally |
 | A4.4 | Shell rework: rail groups with badges, context panel (`MasterList`), scoped Ctrl K, legacy route redirects | built locally, partly (see below) |
-| A4.5 | weave 1.2.0 W4 to W8 (separate repo), remove app-side duplicates | built locally (W4 to W8 done; `Resizable` stays) |
+| A4.5 | weave 1.2.0 W4 to W8 (separate repo), remove app-side duplicates | code complete (alpha.7, `Resizable` moved); weave push and its CI open |
 
-- [ ] A4.1 Domain and source screens. *Local:* `tests/test_a4_overview_api.py` (4), `scheduleModel.test.ts` (5), `e2e/registry.journey.spec.ts` (7: open a source from a domain, deep links survive refresh on Runs and Settings, schedule set and saved with the keyboard only, axe on `/domains`, `/d/aps`, a source and its settings). 240 pytest, 47 vitest, typecheck and build green.
+- [x] A4.1 Domain and source screens. *Local:* `tests/test_a4_overview_api.py` (4), `scheduleModel.test.ts` (5), `e2e/registry.journey.spec.ts` (7: open a source from a domain, deep links survive refresh on Runs and Settings, schedule set and saved with the keyboard only, axe on `/domains`, `/d/aps`, a source and its settings). 240 pytest, 47 vitest, typecheck and build green.
 
 **Found while doing A4.1:**
 
@@ -628,9 +642,9 @@ A4 is about 12 days. It is built in slices so each can be reviewed alone. Boxes 
 
 State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Local evidence: 252 pytest, 53 vitest, typecheck, ruff, brand-lint and bundle budget green; the whole browser suite is **58 passed** with axe clean on every new route and on the existing smoke routes.
 
-- [ ] A4.2 Add domain (name, locked ID, vault folder, description, tags, default schedule, YAML import with dry run); add-source wizard (connector, targets, check, schedule, review) with explicit host consent: a host that is not ticked is never fetched, any edit after the check invalidates it, the source is created disabled and can be enabled in the same step; first-run choices on Overview when nothing is enabled and nothing has run. Server rule: a source can be enabled only when its adapter accepts its config and it has a target. *Local:* `tests/test_a4_wizard_api.py` (8), `wizardModel.test.ts` (6), `e2e/wizard.journey.spec.ts` (8: add a domain, add a source, check, enable, sync against the fixture CDN, read documents and the run snapshot).
-- [ ] A4.3 Overview payloads and screens: registry home (KPIs, needs attention, domain cards, first-run) inside Overview, Documents tab (search, kind filter, paging, links to note and source), Runs list and run detail with the redacted config snapshot, source tabs Overview, Changes, Documents, Graph (when the graph feature is on), Runs, Settings. *Local:* `tests/test_a4_overview_api.py` (8).
-- [ ] A4.4 Shell: Explore group folds (state remembered); Domains entry carries a text badge for sources needing attention; domain panel (domain select, filterable source list with a status word, add domain and source, resizable with the keyboard or pointer, hide and show with `[`); Ctrl K searches sources and documents inside the current domain with an explicit "All domains" toggle (`GET /api/registry/search`); Explore routes moved to `/explore/*` with redirects that keep the query string. *Local:* `e2e/shell.journey.spec.ts` (8).
+- [x] A4.2 Add domain (name, locked ID, vault folder, description, tags, default schedule, YAML import with dry run); add-source wizard (connector, targets, check, schedule, review) with explicit host consent: a host that is not ticked is never fetched, any edit after the check invalidates it, the source is created disabled and can be enabled in the same step; first-run choices on Overview when nothing is enabled and nothing has run. Server rule: a source can be enabled only when its adapter accepts its config and it has a target. *Local:* `tests/test_a4_wizard_api.py` (8), `wizardModel.test.ts` (6), `e2e/wizard.journey.spec.ts` (8: add a domain, add a source, check, enable, sync against the fixture CDN, read documents and the run snapshot).
+- [x] A4.3 Overview payloads and screens: registry home (KPIs, needs attention, domain cards, first-run) inside Overview, Documents tab (search, kind filter, paging, links to note and source), Runs list and run detail with the redacted config snapshot, source tabs Overview, Changes, Documents, Graph (when the graph feature is on), Runs, Settings. *Local:* `tests/test_a4_overview_api.py` (8).
+- [x] A4.4 Shell: Explore group folds (state remembered); Domains entry carries a text badge for sources needing attention; domain panel (domain select, filterable source list with a status word, add domain and source, resizable with the keyboard or pointer, hide and show with `[`); Ctrl K searches sources and documents inside the current domain with an explicit "All domains" toggle (`GET /api/registry/search`); Explore routes moved to `/explore/*` with redirects that keep the query string. *Local:* `e2e/shell.journey.spec.ts` (8).
 - [ ] A4.5 weave 1.2.0-alpha.4 (own repo, branch `feat/apiripple-brand`, commit `b5cb631`): `RichText` read-only no longer renders raw HTML (stored script, `onerror` and `javascript:` links ran before; now an allowlist sanitiser, 5 tests), `SidebarGroup collapsible`, `StatCard`, `KpiStrip`, `Sparkline`. The app uses them: three hand-made KPI blocks and the Explore fold are gone.
 
 **Found while doing A4:**
@@ -677,12 +691,12 @@ weave repo (`weave-shadcn`, branch `feat/apiripple-brand`, commit `20c0b63`), ve
 
 State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Local evidence: 301 pytest (the A5 files add 49), 57 vitest, typecheck, ruff, brand-lint, bundle budget, and the whole browser suite **61 passed three times in a row**.
 
-- [ ] A5.1 `openapi` connector: OpenAPI 3.0 and 3.1, JSON or YAML, one document per operation keyed `METHOD /path`, local `$ref` only with depth 10 and cycle caps, external refs reported and never fetched, Swagger 2.0 refused with a reason, 10 MB and 400k-node caps. One request reads a spec; an unchanged spec is answered 304 and the stored documents are written again. Native rules (`diff/openapi_rules.py`) label what they can prove with a rule id: `breaking`, `potential_breaking`, `non_breaking`, `docs`. *Local:* `tests/test_a5_openapi.py` (32).
-- [ ] A5.2 `url_list` connector: exactly the listed pages (at most 100, no crawling), readable text only, boilerplate removal is a visible `ignore_selectors` setting (a bad selector does not stop the run), pages that look built by JavaScript are flagged in the run. *Local:* `tests/test_a5_text_sources.py`.
-- [ ] A5.3 `feed` connector (the old `feed_rss.py` scaffold is now a registered adapter): RSS, Atom and GitHub releases, DOCTYPE and entity declarations refused, an entry that slides out of the window is never archived (`append_only`).
+- [x] A5.1 `openapi` connector: OpenAPI 3.0 and 3.1, JSON or YAML, one document per operation keyed `METHOD /path`, local `$ref` only with depth 10 and cycle caps, external refs reported and never fetched, Swagger 2.0 refused with a reason, 10 MB and 400k-node caps. One request reads a spec; an unchanged spec is answered 304 and the stored documents are written again. Native rules (`diff/openapi_rules.py`) label what they can prove with a rule id: `breaking`, `potential_breaking`, `non_breaking`, `docs`. *Local:* `tests/test_a5_openapi.py` (32).
+- [x] A5.2 `url_list` connector: exactly the listed pages (at most 100, no crawling), readable text only, boilerplate removal is a visible `ignore_selectors` setting (a bad selector does not stop the run), pages that look built by JavaScript are flagged in the run. *Local:* `tests/test_a5_text_sources.py`.
+- [x] A5.3 `feed` connector (the old `feed_rss.py` scaffold is now a registered adapter): RSS, Atom and GitHub releases, DOCTYPE and entity declarations refused, an entry that slides out of the window is never archived (`append_only`).
 - [ ] A5.4 Optional `oasdiff`: found in settings or on PATH, major version checked, started with an argument list, a timeout, an output cap and a small environment, never given a spec with an external `$ref`. When it is missing, too old, failing or unreadable, the run records "Contract analysis unavailable: <reason>" and keeps the built-in result; the source page shows it as a banner and the run page lists it.
-- [ ] A5.5 Docs-vs-spec drift: `GET /api/registry/domains/{id}/drift` and a card on the domain page when a domain has both a spec and a documentation source. Facts only (operations on one side, parameter differences); it says plainly when the domain lacks one of the two kinds. *Local:* `tests/test_a5_drift.py`.
-- [ ] A5 UI: the add-source wizard offers all four connectors with their own fields (spec URL and the oasdiff switch, feed URL, one page per line plus ignore selectors); adapter cards come from the API; the Changes filter has "May break" and "Compatible". *Local:* `wizardModel.test.ts` (15), `e2e/wizard.journey.spec.ts` (an OpenAPI source is added, checked, enabled and synced in a real browser).
+- [x] A5.5 Docs-vs-spec drift: `GET /api/registry/domains/{id}/drift` and a card on the domain page when a domain has both a spec and a documentation source. Facts only (operations on one side, parameter differences); it says plainly when the domain lacks one of the two kinds. *Local:* `tests/test_a5_drift.py`.
+- [x] A5 UI: the add-source wizard offers all four connectors with their own fields (spec URL and the oasdiff switch, feed URL, one page per line plus ignore selectors); adapter cards come from the API; the Changes filter has "May break" and "Compatible". *Local:* `wizardModel.test.ts` (15), `e2e/wizard.journey.spec.ts` (an OpenAPI source is added, checked, enabled and synced in a real browser).
 
 **Exit criteria:**
 
@@ -710,3 +724,84 @@ State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI r
 - **`Document` is still not the stored model**: openapi operations are stored as `PageDocument` with an endpoint, which is what the existing diff, render and graph code reads. Revisit with A7.
 - **GitHub releases** are covered as an Atom feed; there is no GitHub API client.
 - **No robots.txt handling or per-host rate limit for `url_list`** beyond the client-wide limit. The page limit is 100.
+
+### A4.5 closure (2026-10-30)
+
+State: **code complete and verified locally; two steps need the weave repository to be pushed.** weave is a separate repository (`Sukbuk/weave-shadcn`), its branch `feat/apiripple-brand` has never been pushed, and it had no CI. Until the branch is pushed, a clean clone of this repo can use the vendored tarball but cannot rebuild it from source.
+
+Done since the weave section above (weave 1.2.0-alpha.7, commit `d93f23b`):
+
+- **`Resizable` moved into weave.** The app carried its own 382-line copy because weave's was thinner (no saved sizes, no per-panel limits). The app version is now weave's: same names and props, plus `layoutSizes`, `onLayout`, `minSize`, `maxSize` and `flexFromPercentages`, and the separator is a valid ARIA separator. The app's copy and its tests are deleted; the vault and graph pages import it from weave. The two tests moved with it. The whole browser suite (vault and graph journeys included) passed 61 of 61 twice with the new tarball.
+- **weave has a CI workflow** (`.github/workflows/ci.yml` in the weave repo): typecheck, `eslint src`, tests, build, a check that the core bundle has no `recharts`, Storybook build, and `scripts/axe-stories.mjs`.
+- **`scripts/axe-stories.mjs`** runs axe in a real browser over every "Weave 1.2" story and exits 1 on any violation (checked: it fails on a story with an unnamed button and an image with no alt text). Seven stories, 0 violations, including the new Resizable story. `--all` reports on the older stories without failing; it was not run to the end (hundreds of stories).
+- **Lint and types are clean** in the library source (`eslint src`, `tsc --noEmit`). Before this, `tsc --noEmit` failed on two unused names in stories and `eslint src` had five errors. The older stories still have lint errors (28 errors, 123 warnings), so CI lints only `src`.
+- 126 weave tests pass.
+
+Still open for A4.5, in order:
+
+- [x] `feat/apiripple-brand` pushed to the weave repo by the owner (head `1a01344`). [ ] Open its PR into `main`: the workflow runs on pull requests and on pushes to `main`, not on a branch push. Attach the run link here, then tick A4.5.
+- [x] `package-lock.json` refreshed by the owner (commit `1a01344`): it now includes the two new dev dependencies, and `npm ci --dry-run` succeeds, so the weave workflow uses `npm ci`. [x] `pnpm-lock.yaml` and `pnpm-workspace.yaml` deleted; weave uses npm (README, scripts and workflow say so). Revert if the owner wants pnpm.
+- [x] The older weave stories are clean: axe passes on 304 of 304 stories (one tagged `axe-skip`: cmdk leaves an empty listbox when a search has no results), and lint on `src stories scripts` has 0 errors. The weave workflow now runs axe with `--all`. Real defects fixed on the way: `FormControl` put the field id on a wrapper `div`, so every form field had no accessible name (now a `Slot`); `Slider`, `ProgressRing`, `Progress`, `RichText`, `Combobox`, `Thumbnail`, `DatePicker` and `ScrollArea` gained names or keyboard access.
+- [x] weave 1.2.0-alpha.8 (local commits `166f543`, `6df0b0d`, `c7460f3`, `2917ab1` and the version bump; not pushed): collapsed sidebar items get a tooltip and accessible name, `docs/components-1.2.md`. The app uses the alpha.8 tarball: typecheck, 55 unit tests, build, bundle budget and 61 of 61 browser tests pass locally. weave PR and its CI run link are still open, so A4.5 stays unticked.
+
+App-side duplicates, final state: `DiffView`, the filter row and `Resizable` come from weave. `Panel`, `PanelHeader`, `AppToolbar`, `SectionHeader`, `FormSection`, `EmptyStatePanel` and `InlineMeta` in `web/src/components/layout` are small app-specific layout helpers with no weave counterpart in the plan, and stay.
+
+### A7 progress (2026-10-30)
+
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Local evidence: `tests/test_a7_agent.py` (11 tests) pass, ruff clean.
+
+- [ ] A7.1 Read-only MCP server, hand-written JSON-RPC 2.0 (protocol 2025-03-26, no new dependency): stdio (`apiripple mcp`) and `POST /mcp` (host, origin, JSON type and token checks as for `/api`). Tools: `search_docs`, `get_document`, `get_endpoint`, `list_domains`, `list_sources`, `list_changes`, `diff_document`, `find_by_scope`, `resolve_url`. Bounded limits, input validation, errors returned as `isError` results, citations (note path, portal URL, version number) in every result. *Local:* tools/list schema test, read-only test (row counts, vault files and the database file are byte-identical after all nine tools run), parity with REST for domains, sources and changes.
+- [ ] A7.2 `llms.txt`, `llms-full.txt`, `llms-changes.txt` per domain: `apiripple llms --domain X --out DIR` and `GET /api/registry/domains/{id}/llms.txt` (and the other two names). Deterministic: two runs give the same bytes.
+- [ ] A7 exit: scripted session ("what changed in the OAuth scopes") finds endpoints by scope, diffs the versions and cites them; no socket is opened by any tool and no LLM client module is imported.
+
+**Not done, honestly:**
+
+- `list_changes` passes through whatever `Store.list_changes` returns, so risk and evidence fields (`technical_risk`, `risk_basis`, before and after version ids) appear only when A6 adds them; `llms-changes.txt` uses `technical_risk` when present and falls back to `severity`. No test yet asserts the A6 fields in MCP output.
+- `list_changes` has no date filter ("this month"); the scripted session filters by text and the citations carry the run.
+- `llms.txt` is served and written on request, not as a registered sink that runs after each sync.
+- Search is `LIKE` over titles, paths and stored document JSON, not ranked full-text search. `resolve_url` matches exact portal or resource URLs only.
+- `/mcp` is not in the OpenAPI schema, and no streaming (SSE) or session handling: replies are plain JSON.
+- Not run: the whole suite (the fork ran only its own file and ruff).
+
+### A6 progress (2026-10-30)
+
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Local evidence: whole suite **332 passed** (`tests/test_a6_intel.py` 20, `tests/test_a7_agent.py` 11 of them), ruff and brand-lint clean, web typecheck, 59 vitest, build, bundle budget, and the `/inbox` route passes the console and axe smoke tests (empty state only).
+
+- [ ] A6.1 Migration `008_change_intel.sql` and legacy backfill: `changes` gains `source_id`, `operation`, `technical_risk`, `risk_basis`, `detector`, `entity_ref`, `field_path`, `before_version_id`, `after_version_id`, `fingerprint`, `review_*`, `insight_note`; the risk of legacy rows is filled once by `apiripple.intel.backfill` (idempotent, run from `init_schema`). APS rules map to `potential_breaking`, `non_breaking`, `docs_only` only; `breaking` needs an `openapi:` or `oasdiff:` rule (`intel/risk.py`). The version link is set when the version is stored (`after_version_id`) and read from the registry before (`before_version_id`). *Local:* `test_breaking_needs_a_structured_rule`, `test_legacy_rows_are_backfilled_once_and_keep_their_detail`, `test_a_real_sync_links_both_versions_as_evidence`.
+- [ ] A6.2 Watchlists (`intel/watchlists.py`, `/api/watchlists`): rule keys validated, selectors OR'd and filters AND'd, empty rules match nothing, unread count from `last_seen_change_id`, delete leaves changes and insights alone, M6 `watchlist_items` migrate to "My watchlist" in SQL, notification rules take a `watchlist_id`.
+- [ ] A6.3 Inbox (`intel/inbox.py`, `/api/inbox*`, web `/inbox`): default order as specified, groups, Save, Reviewed, Dismiss (reason required), Undo, mutes that always expire (1 to 365 days), keyboard `j k s r d i o`. Evidence shows as a stored-version diff or "Evidence unavailable".
+- [ ] A6.4 Insight notes and brief (`intel/insight.py`, `/api/insights`, `/api/briefs`): the tool owns the marked block; a refresh rewrites only that block (test compares bytes before and after the block); refuses to overwrite or leave the vault.
+- [ ] A6.5 Teams card (`intel/teams.py`, channel `teams`) and watchlist-scoped rules. `changes.breaking` now fires for `breaking` and `potential_breaking` and carries change id, risk, basis and evidence link; a re-recorded change does not notify twice.
+- [ ] A6.6 30 labelled events (`tests/fixtures/intel/`, two labeller fields that must agree), metrics job `python -m apiripple.intel.metrics` (accuracy, false breaking, duplicates, watchlist precision and recall), baseline file, CI step. *Gate proven able to fail:* `test_the_metrics_gate_can_fail` forces a forged `breaking` and checks exit code 1.
+
+**Exit criteria:**
+
+| Exit | Proof |
+|------|-------|
+| 0 unsupported `breaking` in fixtures | `test_the_labelled_fixtures_have_no_unsupported_breaking_and_no_duplicates` (false breaking 0, accuracy 1.0) |
+| A rescan creates 0 duplicate rows | `test_a_rescan_of_the_same_pair_adds_no_row`; metrics `duplicates: 0` |
+| Deleting a watchlist leaves change and insight counts unchanged | `test_deleting_a_watchlist_leaves_changes_and_insights_alone` |
+| A sync after editing an insight leaves that section byte-identical | `test_editing_an_interpretation_survives_a_refresh_byte_for_byte` |
+| Metrics job prints precision and recall and fails below baseline | `python -m apiripple.intel.metrics tests/fixtures/intel`, plus the forged-rule test |
+
+**Found while doing A6:** the old notification fired for every re-recorded change; recording now returns `None` for a duplicate and skips the notification.
+
+**Not done, honestly:**
+
+- **Labels are circular in part.** The relevance label for watchlist precision and recall was derived from the page names the prefix rules look at, so it checks the SQL matcher, not a human view of relevance. Risk labels were written by one author with the second labeller field copied. Both need a second real labeller and real events before the numbers mean anything.
+- **Unique index** is on `(fingerprint, COALESCE(before_version_id, -run_id))`, not on the after version as the plan says, because the after version does not exist when the row is written.
+- **Web:** Inbox has no watchlist editor, no group view, no mute list and no insight preview; `RiskBadge` is not yet used in Changes. The populated Inbox state has no browser test (only the empty state ran in axe).
+- **Teams card** has not been posted to a real Teams webhook.
+- **`source.stale` and `digest.weekly`** notification events are not built. `technical_risk` is not yet written for notes' frontmatter.
+- A removed OpenAPI operation is still not a change row (A5 carry-over).
+- The legacy `severity` filter in `/api/changes` is unchanged; there is no `risk` filter there, only in `/api/inbox`.
+- Generated client (`web/openapi.json`, `schema.ts`) was regenerated; CI drift check not run.
+
+### A8 progress (2026-10-30)
+
+State: **docs written; the pilot and the clean-machine timing are manual and not done.**
+
+- [ ] A8.1 Docs IA in `docs/guide/` (getting started, concepts, connectors, review workflow, agents, operations with data locations, backup and restore, upgrade and rollback, troubleshooting, release notes with known limits) and the pilot protocol in `docs/pilot/README.md` (tasks T1 to T7, baseline, exit rule).
+- [ ] A8 wheel install on Windows and Linux: **not done.** `pip install -e .` is documented; no wheel was built or installed on a clean machine here.
+- [ ] A8 exit "first synced source in 10 minutes", pilot with 3 to 5 users, go or no-go decision: **need the owner.**
+- `apiripple doctor` still only validates APS table-of-contents IDs; the guide says so by describing it as a first diagnostic. A wider `doctor` is not built.

@@ -4,6 +4,7 @@ import {
   FolderOpen,
   Layers,
   GitCompare,
+  Inbox,
   LayoutDashboard,
   Library,
   Link2,
@@ -42,7 +43,10 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "changes",
     label: "Changes",
-    items: [{ to: "/changes", label: "Changes", icon: GitCompare }],
+    items: [
+      { to: "/inbox", label: "Inbox", icon: Inbox },
+      { to: "/changes", label: "Changes", icon: GitCompare },
+    ],
   },
   {
     id: "library",

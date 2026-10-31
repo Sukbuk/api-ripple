@@ -20,9 +20,11 @@ from apiripple.web.jobs import start_job_worker, stop_job_worker
 from apiripple.web.retention import run_retention
 from apiripple.web.routers.changes_router import router as changes_router
 from apiripple.web.routers.config_router import router as config_router
+from apiripple.web.routers.intel_router import router as intel_router
 from apiripple.web.routers.jobs_router import events_router
 from apiripple.web.routers.jobs_router import router as jobs_router
 from apiripple.web.routers.links_router import router as links_router
+from apiripple.web.routers.mcp_router import router as mcp_router
 from apiripple.web.routers.notifications_router import router as notifications_router
 from apiripple.web.routers.registry_router import router as registry_router
 from apiripple.web.routers.schedule_router import router as schedule_router
@@ -201,4 +203,6 @@ app.include_router(links_router)
 app.include_router(changes_router)
 app.include_router(vault_router)
 app.include_router(notifications_router)
+app.include_router(mcp_router)
+app.include_router(intel_router)
 app.include_router(system_router)

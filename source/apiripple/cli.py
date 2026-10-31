@@ -59,6 +59,36 @@ def init_cmd(
     raise typer.Exit(run_init(target, vault_path=vault, json_out=json_out))
 
 
+@app.command("mcp")
+def mcp_cmd() -> None:
+    """Serve the read-only MCP tools over stdio (one JSON message per line)."""
+    import sys
+
+    from apiripple.agent.stdio import serve_stdio
+    from apiripple.store.db import Store
+
+    serve_stdio(lambda: Store(get_settings().db_path()), sys.stdin, sys.stdout)
+
+
+@app.command("llms")
+def llms_cmd(
+    domain: str = typer.Option(..., "--domain", "-d", help="Domain id"),
+    out: Path = typer.Option(..., "--out", "-o", help="Folder for llms*.txt"),
+) -> None:
+    """Write llms.txt, llms-full.txt and llms-changes.txt for one domain."""
+    from apiripple.agent.llms import write_llms
+    from apiripple.registry.repo import RegistryError
+    from apiripple.store.db import Store
+
+    try:
+        paths = write_llms(Store(get_settings().db_path()), domain, out)
+    except RegistryError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
+    for path in paths:
+        console.print(str(path))
+
+
 @app.command("status")
 def status_cmd(json_out: bool = typer.Option(False, "--json", help="JSON output")) -> None:
     """Show sync health, schedule, and job queue."""

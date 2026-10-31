@@ -37,6 +37,8 @@ jobs:
         run: python scripts/brand_lint.py
       - name: Pytest
         run: pytest tests/ -q
+      - name: Change intelligence metrics (fails below baseline)
+        run: python -m apiripple.intel.metrics tests/fixtures/intel
       - name: Schemathesis smoke
         run: pytest tests/test_schemathesis_smoke.py -q
       # After the tests, so an advisory can never hide a test result. The project itself is not on

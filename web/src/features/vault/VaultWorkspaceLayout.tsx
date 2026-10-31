@@ -1,5 +1,5 @@
 import { Sheet, SheetContent } from "@adsk/weave-shadcn";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/layout";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@adsk/weave-shadcn";
 import { vaultLayoutFromPercentages, vaultLayoutPercentages } from "@/components/layout/resizableLayout";
 import type { ReactNode } from "react";
 import { useMemo } from "react";

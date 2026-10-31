@@ -52,7 +52,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, api, postJson } from "@/api/client";
 import PageFrame from "@/components/PageFrame";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/layout";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@adsk/weave-shadcn";
 import GraphViewSettings from "@/features/graph/GraphViewSettings";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useJobAction } from "@/jobs/useJobAction";

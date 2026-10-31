@@ -8,6 +8,7 @@ const routes = [
   "/cypher",
   "/ontology",
   "/changes",
+  "/inbox",
   "/search",
   "/jobs",
   "/schedule",
