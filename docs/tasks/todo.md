@@ -834,3 +834,16 @@ State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI r
 - **A removed operation could never be confirmed while its spec file stayed the same.** On a 304 every stored page counted as seen, which cleared the "missing" flag, so the second healthy read never confirmed anything unless the file changed again (the A5 test only passed because it switched the file format between reads). A page flagged missing no longer counts as seen on a 304. This changes the A5 behaviour; the A5 and A3 tests still pass.
 
 **Still not done:** a second human labeller for the metrics fixtures; Teams post test; web: watchlist notes and tags, a brief builder, and browser tests for "Mark seen" and the delete button; the digest and stale checks have no UI to switch them on, only notification rules.
+
+### A9 plan: Postman collection builder (2026-10-31)
+
+State: **plan only, awaiting owner check-in before implementation.** Spec: `docs/plan/v4/37-postman-collections.md`. Decisions: dedicated builder page, collection plus environment zip, saved and re-exportable definitions, auth derived from endpoints with an override.
+
+- [ ] A9.0 Data prep: `Parameter.location`, `HttpEndpoint.server_urls` and `request_example` filled by the OpenAPI parser; new fields left out of the hash when empty; test that an unchanged spec keeps its `content_hash`.
+- [ ] A9.1 Generator core (`source/apiripple/postman/`): URL, headers, body, auth, variables, folders, stable IDs; every `{{var}}` defined; no secret values; validates against the vendored v2.1.0 schema; golden files.
+- [ ] A9.2 Storage and API: migration `009_postman_collections.sql`, backup coverage, `postman_router.py` (catalogue, CRUD, preview, export), `/api/v1` mirror, regenerated TS types.
+- [ ] A9.3 UI: nav item, `/postman` list, three-step builder (endpoints and basket, settings and variables, review and download), URL state, axe clean, bundle budget.
+- [ ] A9.4 Change awareness and docs: changed and missing counts after re-sync, `docs/guide/` page for Postman collections, release notes.
+- [ ] A9 manual: import into Postman desktop and run one 2-legged and one 3-legged request against a real APS app (**needs the owner**).
+
+**Risks:** the OpenAPI hash covers the whole model, so a careless field addition would write a change row for every operation (A9.0 guards it); curl samples are hand-written and may not parse (fallback to a skeleton with a warning); mixed 2LO and 3LO selections need two token types in one collection.

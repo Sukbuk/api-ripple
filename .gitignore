@@ -31,3 +31,5 @@ source/apiripple.egg-info/
 .copilot/
 web/test-results/
 web/playwright-report/
+/.vs/apiripple/v18
+/.vs/apiripple/FileContentIndex
