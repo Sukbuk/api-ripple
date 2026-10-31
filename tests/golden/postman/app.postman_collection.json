@@ -1,0 +1,141 @@
+{
+  "info": {
+    "_postman_id": "5c08f26d-b253-5e35-a8ab-b51406c0a95f",
+    "name": "Golden app",
+    "description": "## Setup\n1. Import this collection and its environment file, then select the environment.\n2. Fill in `client_id` and `client_secret` from your APS app.\n3. Fill in the IDs the requests use: `projectId`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Data Management API",
+      "id": "5ef2c818-731f-5176-90e1-47ac5865e4fb",
+      "item": [
+        {
+          "name": "Items",
+          "id": "3d5a232f-d8a7-55ca-b20e-05b990ab08ba",
+          "item": [
+            {
+              "name": "PUT upload",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/data/v1/projects/:projectId/items",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "data",
+                    "v1",
+                    "projects",
+                    ":projectId",
+                    "items"
+                  ],
+                  "variable": [
+                    {
+                      "key": "projectId",
+                      "value": "{{projectId}}",
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "Does upload.\n\n**Authentication:** app only  \n**Scopes:** `data:create`\n\n[Documentation](https://aps.autodesk.com/en/docs/upload)",
+                "body": {
+                  "mode": "file",
+                  "file": {}
+                }
+              },
+              "response": [],
+              "id": "b750fe4e-aeb2-5a22-b2f8-77a12cd6b943"
+            },
+            {
+              "name": "POST open",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/authentication/v2/token",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "authentication",
+                    "v2",
+                    "token"
+                  ]
+                },
+                "description": "Does open.\n\n**Authentication:** no security required\n\n[Documentation](https://aps.autodesk.com/en/docs/open)",
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": ""
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": [],
+              "id": "8b91f40e-4290-5adb-822e-78709fec3be4"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.request.auth && pm.request.auth.type !== \"bearer\") { return; }",
+          "const token = pm.environment.get(\"access_token\");",
+          "const expires = Number(pm.environment.get(\"token_expires_at\") || 0);",
+          "if (token && Date.now() < expires - 60000) { return; }",
+          "pm.sendRequest({",
+          "  url: pm.environment.get(\"auth_base_url\") + \"/authentication/v2/token\",",
+          "  method: \"POST\",",
+          "  header: {",
+          "    \"Content-Type\": \"application/x-www-form-urlencoded\",",
+          "    Authorization: \"Basic \" + btoa(",
+          "      pm.environment.get(\"client_id\") + \":\" + pm.environment.get(\"client_secret\")",
+          "    ),",
+          "  },",
+          "  body: { mode: \"urlencoded\", urlencoded: [",
+          "    { key: \"grant_type\", value: \"client_credentials\" },",
+          "    { key: \"scope\", value: pm.environment.get(\"scopes_2lo\") },",
+          "  ] },",
+          "}, (err, res) => {",
+          "  if (err || res.code !== 200) {",
+          "    console.error(\"APS token request failed\", err || res.text());",
+          "    return;",
+          "  }",
+          "  const body = res.json();",
+          "  pm.environment.set(\"access_token\", body.access_token);",
+          "  pm.environment.set(\"token_expires_at\", String(Date.now() + body.expires_in * 1000));",
+          "});"
+        ]
+      }
+    }
+  ]
+}

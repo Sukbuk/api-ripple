@@ -23,6 +23,9 @@ class Parameter(BaseModel):
     description: str = ""
     level: int = 1
     parent_path: str = ""
+    # Where the parameter goes ("path", "query", "header", "cookie"); empty when the page does
+    # not say. Enrichment for exports: never part of a content hash (see ENRICHMENT_KEYS).
+    location: str = ""
 
     @property
     def path(self) -> str:
@@ -73,6 +76,23 @@ class HttpEndpoint(BaseModel):
     response_bodies: list[ResponseBody] = Field(default_factory=list)
     status_codes: list[StatusCode] = Field(default_factory=list)
     code_samples: list[CodeSample] = Field(default_factory=list)
+    # Enrichment for exports (A9): never part of a content hash (see ENRICHMENT_KEYS).
+    server_urls: list[str] = Field(default_factory=list)
+    request_example: str = ""
+
+
+# Fields added for Postman export. They are left out of every hash so that adding them does not
+# make each stored page look changed; they only appear on a page that changes for another reason.
+ENRICHMENT_KEYS = frozenset({"location", "server_urls", "request_example"})
+
+
+def strip_enrichment(value: Any) -> Any:
+    """``value`` without the enrichment keys, recursively, for hashing."""
+    if isinstance(value, dict):
+        return {k: strip_enrichment(v) for k, v in value.items() if k not in ENRICHMENT_KEYS}
+    if isinstance(value, list):
+        return [strip_enrichment(v) for v in value]
+    return value
 
 
 class PageDocument(BaseModel):

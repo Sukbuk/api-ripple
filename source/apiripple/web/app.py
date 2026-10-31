@@ -26,6 +26,7 @@ from apiripple.web.routers.jobs_router import router as jobs_router
 from apiripple.web.routers.links_router import router as links_router
 from apiripple.web.routers.mcp_router import router as mcp_router
 from apiripple.web.routers.notifications_router import router as notifications_router
+from apiripple.web.routers.postman_router import router as postman_router
 from apiripple.web.routers.registry_router import router as registry_router
 from apiripple.web.routers.schedule_router import router as schedule_router
 from apiripple.web.routers.sources_router import router as sources_router
@@ -138,7 +139,11 @@ async def http_problem_handler(_request: Request, exc: StarletteHTTPException) -
 async def validation_problem_handler(
     _request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    return _problem_response(422, title="Validation error", detail=str(exc.errors()))
+    # Never echo the submitted values: a rejected field can be a secret the user just typed.
+    errors = [
+        {k: v for k, v in e.items() if k not in ("input", "ctx", "url")} for e in exc.errors()
+    ]
+    return _problem_response(422, title="Validation error", detail=str(errors))
 
 
 def _registry_problem(status: int, code: str, detail: str, **extra: object) -> JSONResponse:
@@ -205,4 +210,5 @@ app.include_router(vault_router)
 app.include_router(notifications_router)
 app.include_router(mcp_router)
 app.include_router(intel_router)
+app.include_router(postman_router)
 app.include_router(system_router)

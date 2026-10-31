@@ -26,6 +26,8 @@ import {
   JobsPage,
   OntologyPage,
   OverviewPage,
+  PostmanBuilderPage,
+  PostmanListPage,
   RunsPage,
   SchedulePage,
   SearchPage,
@@ -86,6 +88,9 @@ export default function App() {
                     <Route path="search" element={<ExploreRedirect to="/explore/search" />} />
                     <Route path="changes" element={<ChangesPage />} />
                     <Route path="inbox" element={<InboxPage />} />
+                    <Route path="postman" element={<PostmanListPage />} />
+                    <Route path="postman/new" element={<PostmanBuilderPage />} />
+                    <Route path="postman/:id" element={<PostmanBuilderPage />} />
                     <Route path="jobs" element={<JobsPage />} />
                     <Route path="schedule" element={<SchedulePage />} />
                     <Route path="sources" element={<SourcesPage />} />

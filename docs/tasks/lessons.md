@@ -1,5 +1,11 @@
 # Lessons
 
+## 2026-10-31 — Three defects found while building the Postman builder (A9)
+- **Pattern:** (1) FastAPI's default 422 body echoes every submitted value, so a secret typed into a rejected form came straight back in the response (found by a test that sent `client_secret=hunter2`). (2) `Parameter` and `HttpEndpoint` are hashed by dumping the whole model, so a new field with a default would have changed every stored page's hash and written a change row for each. (3) weave `FormControl` does not link its label to the child input, so new text boxes had no accessible name until `htmlFor` plus `id` were set.
+- **Rule:** the validation handler drops `input`, `ctx` and `url` from errors; any new error path must not echo user input.
+- **Rule:** before adding a field to a model that feeds a hash, find every hashing site (`grep model_dump`), keep the new field out of them, and pin the hashes recorded on `main` in a test (`tests/test_a9_postman.py::PINNED`).
+- **Rule:** every form input gets `htmlFor` and `id` (or an `aria-label`), and a browser journey asserts axe with the project's own call (`disableRules(["color-contrast"])`, zero violations), not a stricter tag set that fails on shell parts.
+
 ## 2026-10-22 — CSP `default-src 'self'` broke CodeMirror layout
 - **Pattern:** `SecurityHeadersMiddleware` set only `default-src 'self'`, so browsers blocked CodeMirror's `style-mod` injected `<style>` tags. The vault edit view showed line numbers stacked in a column with document text displaced below.
 - **Rule:** CSP must include `style-src 'self' 'unsafe-inline'` (or ship equivalent layout CSS from `'self'` files). After adding headers, smoke-test CodeMirror and any library that injects runtime styles.

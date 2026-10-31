@@ -5,6 +5,7 @@
 3. [Connectors](adapters.md): what each connector reads and what it can claim.
 4. [Review workflow](review.md): inbox, watchlists, mutes, insights, briefs, notifications.
 5. [Agents](agents.md): the read-only MCP server and the `llms.txt` files.
-6. [Operations](operations.md): data locations, backup and restore, upgrade and rollback.
-7. [Troubleshooting](troubleshooting.md)
-8. [Release notes and known limits](release-notes.md)
+6. [Postman collections](postman-collections.md): build a collection and environment from synced endpoints.
+7. [Operations](operations.md): data locations, backup and restore, upgrade and rollback.
+8. [Troubleshooting](troubleshooting.md)
+9. [Release notes and known limits](release-notes.md)

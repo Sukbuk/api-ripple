@@ -1,0 +1,440 @@
+{
+  "info": {
+    "_postman_id": "4e363c46-40ac-5bf1-9cc3-6c32de35ff5e",
+    "name": "Golden mixed",
+    "description": "## Setup\n1. Import this collection and its environment file, then select the environment.\n2. Fill in `client_id` and `client_secret` from your APS app.\n3. Register `callback_url` as a callback URL on the APS app, then use Get New Access Token on the collection's Authorization tab.\n4. Fill in the IDs the requests use: `projectId`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Data Management API",
+      "id": "67d57a04-0f2a-51d5-9fd6-c5968acf8b61",
+      "item": [
+        {
+          "name": "Items",
+          "id": "0cb93844-320b-558f-9e5d-9a4c8e55bac5",
+          "item": [
+            {
+              "name": "GET list",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/data/v1/projects/:projectId/items",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "data",
+                    "v1",
+                    "projects",
+                    ":projectId",
+                    "items"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "projectId",
+                      "value": "{{projectId}}",
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "Does list.\n\n**Authentication:** user context required  \n**Scopes:** `data:read`\n\n[Documentation](https://aps.autodesk.com/en/docs/list)",
+                "auth": {
+                  "type": "oauth2",
+                  "oauth2": [
+                    {
+                      "key": "grant_type",
+                      "value": "authorization_code",
+                      "type": "string"
+                    },
+                    {
+                      "key": "authUrl",
+                      "value": "{{auth_base_url}}/authentication/v2/authorize",
+                      "type": "string"
+                    },
+                    {
+                      "key": "accessTokenUrl",
+                      "value": "{{auth_base_url}}/authentication/v2/token",
+                      "type": "string"
+                    },
+                    {
+                      "key": "clientId",
+                      "value": "{{client_id}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "clientSecret",
+                      "value": "{{client_secret}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "scope",
+                      "value": "{{scopes_3lo}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "redirect_uri",
+                      "value": "{{callback_url}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "client_authentication",
+                      "value": "header",
+                      "type": "string"
+                    },
+                    {
+                      "key": "tokenName",
+                      "value": "aps-3lo",
+                      "type": "string"
+                    },
+                    {
+                      "key": "addTokenTo",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "200 example",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{base_url}}/data/v1/projects/:projectId/items",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "data",
+                        "v1",
+                        "projects",
+                        ":projectId",
+                        "items"
+                      ],
+                      "query": [
+                        {
+                          "key": "limit",
+                          "value": "",
+                          "disabled": true
+                        }
+                      ],
+                      "variable": [
+                        {
+                          "key": "projectId",
+                          "value": "{{projectId}}",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Does list.\n\n**Authentication:** user context required  \n**Scopes:** `data:read`\n\n[Documentation](https://aps.autodesk.com/en/docs/list)",
+                    "auth": {
+                      "type": "oauth2",
+                      "oauth2": [
+                        {
+                          "key": "grant_type",
+                          "value": "authorization_code",
+                          "type": "string"
+                        },
+                        {
+                          "key": "authUrl",
+                          "value": "{{auth_base_url}}/authentication/v2/authorize",
+                          "type": "string"
+                        },
+                        {
+                          "key": "accessTokenUrl",
+                          "value": "{{auth_base_url}}/authentication/v2/token",
+                          "type": "string"
+                        },
+                        {
+                          "key": "clientId",
+                          "value": "{{client_id}}",
+                          "type": "string"
+                        },
+                        {
+                          "key": "clientSecret",
+                          "value": "{{client_secret}}",
+                          "type": "string"
+                        },
+                        {
+                          "key": "scope",
+                          "value": "{{scopes_3lo}}",
+                          "type": "string"
+                        },
+                        {
+                          "key": "redirect_uri",
+                          "value": "{{callback_url}}",
+                          "type": "string"
+                        },
+                        {
+                          "key": "client_authentication",
+                          "value": "header",
+                          "type": "string"
+                        },
+                        {
+                          "key": "tokenName",
+                          "value": "aps-3lo",
+                          "type": "string"
+                        },
+                        {
+                          "key": "addTokenTo",
+                          "value": "header",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"results\": []\n}"
+                }
+              ],
+              "id": "fb54bfd0-acde-5d80-b459-2d53e9f6e5d6"
+            },
+            {
+              "name": "POST create",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "x-ads-region",
+                    "value": "{{region}}",
+                    "type": "text",
+                    "disabled": true
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/data/v1/projects/:projectId/items",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "data",
+                    "v1",
+                    "projects",
+                    ":projectId",
+                    "items"
+                  ],
+                  "variable": [
+                    {
+                      "key": "projectId",
+                      "value": "{{projectId}}",
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "Does create.\n\n**Authentication:** user context required  \n**Scopes:** `data:read`\n\n[Documentation](https://aps.autodesk.com/en/docs/create)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"n\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "oauth2",
+                  "oauth2": [
+                    {
+                      "key": "grant_type",
+                      "value": "authorization_code",
+                      "type": "string"
+                    },
+                    {
+                      "key": "authUrl",
+                      "value": "{{auth_base_url}}/authentication/v2/authorize",
+                      "type": "string"
+                    },
+                    {
+                      "key": "accessTokenUrl",
+                      "value": "{{auth_base_url}}/authentication/v2/token",
+                      "type": "string"
+                    },
+                    {
+                      "key": "clientId",
+                      "value": "{{client_id}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "clientSecret",
+                      "value": "{{client_secret}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "scope",
+                      "value": "{{scopes_3lo}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "redirect_uri",
+                      "value": "{{callback_url}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "client_authentication",
+                      "value": "header",
+                      "type": "string"
+                    },
+                    {
+                      "key": "tokenName",
+                      "value": "aps-3lo",
+                      "type": "string"
+                    },
+                    {
+                      "key": "addTokenTo",
+                      "value": "header",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": [],
+              "id": "1520fc09-f3ae-5d89-90d4-0ec714bbbda6"
+            },
+            {
+              "name": "PUT upload",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/data/v1/projects/:projectId/items",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "data",
+                    "v1",
+                    "projects",
+                    ":projectId",
+                    "items"
+                  ],
+                  "variable": [
+                    {
+                      "key": "projectId",
+                      "value": "{{projectId}}",
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "Does upload.\n\n**Authentication:** app only  \n**Scopes:** `data:create`\n\n[Documentation](https://aps.autodesk.com/en/docs/upload)",
+                "body": {
+                  "mode": "file",
+                  "file": {}
+                }
+              },
+              "response": [],
+              "id": "9bd96791-f3cf-5414-9130-344ade7c7b22"
+            },
+            {
+              "name": "POST open",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/authentication/v2/token",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "authentication",
+                    "v2",
+                    "token"
+                  ]
+                },
+                "description": "Does open.\n\n**Authentication:** no security required\n\n[Documentation](https://aps.autodesk.com/en/docs/open)",
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "grant_type",
+                      "value": ""
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": [],
+              "id": "1545b7cb-90fc-57fe-ab00-313bd8ae2925"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.request.auth && pm.request.auth.type !== \"bearer\") { return; }",
+          "const token = pm.environment.get(\"access_token\");",
+          "const expires = Number(pm.environment.get(\"token_expires_at\") || 0);",
+          "if (token && Date.now() < expires - 60000) { return; }",
+          "pm.sendRequest({",
+          "  url: pm.environment.get(\"auth_base_url\") + \"/authentication/v2/token\",",
+          "  method: \"POST\",",
+          "  header: {",
+          "    \"Content-Type\": \"application/x-www-form-urlencoded\",",
+          "    Authorization: \"Basic \" + btoa(",
+          "      pm.environment.get(\"client_id\") + \":\" + pm.environment.get(\"client_secret\")",
+          "    ),",
+          "  },",
+          "  body: { mode: \"urlencoded\", urlencoded: [",
+          "    { key: \"grant_type\", value: \"client_credentials\" },",
+          "    { key: \"scope\", value: pm.environment.get(\"scopes_2lo\") },",
+          "  ] },",
+          "}, (err, res) => {",
+          "  if (err || res.code !== 200) {",
+          "    console.error(\"APS token request failed\", err || res.text());",
+          "    return;",
+          "  }",
+          "  const body = res.json();",
+          "  pm.environment.set(\"access_token\", body.access_token);",
+          "  pm.environment.set(\"token_expires_at\", String(Date.now() + body.expires_in * 1000));",
+          "});"
+        ]
+      }
+    }
+  ]
+}

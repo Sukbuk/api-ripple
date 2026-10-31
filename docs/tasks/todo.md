@@ -835,15 +835,22 @@ State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI r
 
 **Still not done:** a second human labeller for the metrics fixtures; Teams post test; web: watchlist notes and tags, a brief builder, and browser tests for "Mark seen" and the delete button; the digest and stale checks have no UI to switch them on, only notification rules.
 
-### A9 plan: Postman collection builder (2026-10-31)
+### A9 progress: Postman collection builder (2026-10-31)
 
-State: **plan only, awaiting owner check-in before implementation.** Spec: `docs/plan/v4/37-postman-collections.md`. Decisions: dedicated builder page, collection plus environment zip, saved and re-exportable definitions, auth derived from endpoints with an override.
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Spec: `docs/plan/v4/37-postman-collections.md` (section 10 lists where the build differs from the plan). Decisions: dedicated builder page, collection plus environment zip, saved and re-exportable definitions, auth derived from endpoints with an override. Local evidence: 396 pytest (60 new), 77 vitest (12 new), browser suite 74 of 74 (4 new), typecheck, build, bundle budget, ruff.
 
-- [ ] A9.0 Data prep: `Parameter.location`, `HttpEndpoint.server_urls` and `request_example` filled by the OpenAPI parser; new fields left out of the hash when empty; test that an unchanged spec keeps its `content_hash`.
-- [ ] A9.1 Generator core (`source/apiripple/postman/`): URL, headers, body, auth, variables, folders, stable IDs; every `{{var}}` defined; no secret values; validates against the vendored v2.1.0 schema; golden files.
-- [ ] A9.2 Storage and API: migration `009_postman_collections.sql`, backup coverage, `postman_router.py` (catalogue, CRUD, preview, export), `/api/v1` mirror, regenerated TS types.
-- [ ] A9.3 UI: nav item, `/postman` list, three-step builder (endpoints and basket, settings and variables, review and download), URL state, axe clean, bundle budget.
-- [ ] A9.4 Change awareness and docs: changed and missing counts after re-sync, `docs/guide/` page for Postman collections, release notes.
-- [ ] A9 manual: import into Postman desktop and run one 2-legged and one 3-legged request against a real APS app (**needs the owner**).
+- [ ] A9.0 Data prep: `Parameter.location`, `HttpEndpoint.server_urls` and `request_example` filled by the OpenAPI parser and kept out of both hashes. *Local:* `test_an_unchanged_spec_keeps_the_hashes_it_had_before_the_new_fields` (hashes pinned from `main`), `test_servers_and_examples_do_not_move_a_hash_but_are_kept`.
+- [ ] A9.1 Generator (`source/apiripple/postman/`): URL, headers, body, auth, variables, folders, stable ids, zip; every `{{var}}` defined; no secret values. *Local:* `tests/test_a9_postman.py` (42 tests plus 4 golden files in `tests/golden/postman/`), output validated against the vendored v2.1.0 schema. Also built every one of the 2,037 synced HTTP endpoints (23 sources, in batches of 400) from a read-only copy of `data/state.db`: 0 build errors, 0 schema errors, no `Bearer` text in any request.
+- [ ] A9.2 Storage and API: migration `009_postman_collections.sql`, `postman_router.py` (catalogue, CRUD, preview, export), `/api/v1` alias. *Local:* `tests/test_a9_postman_api.py` (14 tests); the schemathesis smoke covers the new routes. Backup needs no change (the tar holds the whole data folder).
+- [ ] A9.3 UI: nav item, `/postman` list, three-step builder (endpoints and basket, settings and variables, review and download), step and filters in the URL, unsaved-changes guard. *Local:* `postmanModel.test.ts` (12), `web/e2e/postman.journey.spec.ts` (3 journeys, axe clean on every step), `/postman` added to `a11y.smoke.spec.ts`.
+- [ ] A9.4 Change awareness and docs: changed and missing shown as text in the list and the basket; `docs/guide/postman-collections.md`, guide index and release notes.
+- [ ] A9 manual: import into Postman desktop and run one 2-legged and one 3-legged request against a real APS app (**needs the owner**). The token script and the OAuth 2.0 helper block have not been run; the 2-legged script's `pm.request.auth` check in particular needs a real run.
 
-**Risks:** the OpenAPI hash covers the whole model, so a careless field addition would write a change row for every operation (A9.0 guards it); curl samples are hand-written and may not parse (fallback to a skeleton with a warning); mixed 2LO and 3LO selections need two token types in one collection.
+**Found while doing this:**
+
+- **The 422 handler echoed submitted values.** A rejected `client_secret` came back in the response body. The handler now drops `input`, `ctx` and `url`. Affects every endpoint, not just Postman.
+- **A new model field would have changed every hash.** Both hashing sites strip the enrichment fields; hashes pinned from `main`.
+- **Two buttons were both named "Next"** (table paging and the wizard). Paging is now "Previous page" and "Next page".
+- **`FormControl` does not label its input.** New inputs use `htmlFor` and `id`.
+
+**Still not done:** the manual Postman run; chained ID scripts; `b.` prefix handling for ACC and BIM 360; Inbox events for a saved collection that changed; an MCP tool; generated TypeScript types for the new API (hand-written, like the Inbox); OpenAPI endpoints stored before A9 have no server address until their page changes.

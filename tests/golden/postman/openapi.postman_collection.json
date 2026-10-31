@@ -1,0 +1,163 @@
+{
+  "info": {
+    "_postman_id": "1e1be568-fef0-5657-8398-c9e6069c0457",
+    "name": "Golden openapi",
+    "description": "## Setup\n1. Import this collection and its environment file, then select the environment.\n2. Fill in `client_id` and `client_secret` from your APS app.\n3. Fill in the IDs the requests use: `id`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Items API",
+      "id": "d2498e97-92a5-51db-80cc-1217cbf358dd",
+      "item": [
+        {
+          "name": "items",
+          "id": "3f401fc8-e7b0-57fa-974f-3c2c61990186",
+          "item": [
+            {
+              "name": "GET /items",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/items",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "items"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "GET /items\n\n**Authentication:** oauth  \n**Scopes:** `items:read`\n\n[Documentation](https://api.example.com/openapi.yaml#/paths/~1items/get)"
+              },
+              "response": [],
+              "id": "8cba71eb-e568-522c-b196-68c71cf57c30"
+            },
+            {
+              "name": "POST /items",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/v1/items",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "items"
+                  ]
+                },
+                "description": "POST /items\n\n**Authentication:** oauth  \n**Scopes:** `items:read`\n\n[Documentation](https://api.example.com/openapi.yaml#/paths/~1items/post)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"pen\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "id": "81fb636b-be0b-5739-a0ee-7ce1e80079f6"
+            },
+            {
+              "name": "GET /items/{id}",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/items/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "items",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{id}}",
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "GET /items/{id}\n\n**Authentication:** oauth  \n**Scopes:** `items:read`\n\n[Documentation](https://api.example.com/openapi.yaml#/paths/~1items~1{id}/get)"
+              },
+              "response": [],
+              "id": "2e0fde47-255d-57cb-9cf8-97b24b5fbe70"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.request.auth && pm.request.auth.type !== \"bearer\") { return; }",
+          "const token = pm.environment.get(\"access_token\");",
+          "const expires = Number(pm.environment.get(\"token_expires_at\") || 0);",
+          "if (token && Date.now() < expires - 60000) { return; }",
+          "pm.sendRequest({",
+          "  url: pm.environment.get(\"auth_base_url\") + \"/authentication/v2/token\",",
+          "  method: \"POST\",",
+          "  header: {",
+          "    \"Content-Type\": \"application/x-www-form-urlencoded\",",
+          "    Authorization: \"Basic \" + btoa(",
+          "      pm.environment.get(\"client_id\") + \":\" + pm.environment.get(\"client_secret\")",
+          "    ),",
+          "  },",
+          "  body: { mode: \"urlencoded\", urlencoded: [",
+          "    { key: \"grant_type\", value: \"client_credentials\" },",
+          "    { key: \"scope\", value: pm.environment.get(\"scopes_2lo\") },",
+          "  ] },",
+          "}, (err, res) => {",
+          "  if (err || res.code !== 200) {",
+          "    console.error(\"APS token request failed\", err || res.text());",
+          "    return;",
+          "  }",
+          "  const body = res.json();",
+          "  pm.environment.set(\"access_token\", body.access_token);",
+          "  pm.environment.set(\"token_expires_at\", String(Date.now() + body.expires_in * 1000));",
+          "});"
+        ]
+      }
+    }
+  ]
+}

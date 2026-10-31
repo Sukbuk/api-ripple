@@ -10,6 +10,7 @@ import {
   Link2,
   ListChecks,
   Network,
+  Package,
   Play,
   Search,
   Settings,
@@ -51,7 +52,10 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "library",
     label: "Library",
-    items: [{ to: "/vault", label: "Library", icon: FolderOpen }],
+    items: [
+      { to: "/vault", label: "Library", icon: FolderOpen },
+      { to: "/postman", label: "Postman collections", icon: Package },
+    ],
   },
   {
     id: "sources",

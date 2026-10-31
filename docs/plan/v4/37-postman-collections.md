@@ -1,6 +1,6 @@
 # 37. Postman collection builder (A9)
 
-Status: **plan, not built.** Owner decisions taken 2026-10-31:
+Status: **built locally on 2026-10-31, not yet proven in CI.** Section 10 lists where the build differs from this plan. Owner decisions taken 2026-10-31:
 
 | Question | Decision |
 |---|---|
@@ -69,7 +69,7 @@ Auth context values in the local store, compared case-insensitively:
 | `Parameter` has no location; OpenAPI query parameters are only marked by a "(query)" prefix on the description, and APS pages put path and query parameters together in `uri_parameters` | We cannot tell path from query parameters | Add `Parameter.location: "" \| "path" \| "query" \| "header" \| "cookie"`, filled by the OpenAPI parser. For APS pages and older documents, the generator infers it: a name inside `{...}` in `resource_url` means path, otherwise query |
 | OpenAPI request body examples are discarded | Body skeletons only | Keep the first media-type `example` (or the first of `examples`) as `HttpEndpoint.request_example: str` |
 
-**Hash safety (must hold).** `parse/openapi.py:323` hashes the whole model dump, so a new field changes every operation's `content_hash` and the next sync would write a change row for every operation. The new fields are excluded from the hash when they are empty, and a test proves that an unchanged spec gives the same hash as on `main`. `html_parser.py` hashes its own digest and is not affected. The APS HTML parser gets no new fields in A9.
+**Hash safety (must hold).** `parse/openapi.py:323` hashes the whole model dump, so a new field changes every operation's `content_hash` and the next sync would write a change row for every operation. `normalize.py` does the same for the normalized hash. The new fields are always left out of both (`ENRICHMENT_KEYS`, `strip_enrichment`), and a test pins the hashes recorded on `main`. `html_parser.py` hashes its own digest and is not affected. The APS HTML parser gets no new fields in A9.
 
 ## 4. Generator design
 
@@ -91,7 +91,7 @@ New package `source/apiripple/postman/`, built from pure functions with no I/O, 
 - OpenAPI operations use `server_urls[0]`. With no server, they use `{{base_url}}` and a warning.
 - Build `url.raw`, `host` and `path` together and check them: the raw URL equals host + `/` + path.
 - Path templates become `:name`, with `url.variable[{key, value: "{{name}}", description}]`.
-- Query parameters go in `url.query`. Optional ones are disabled. Each gets a description and a `{{name}}` value only if the name is shared with another request; otherwise the value is blank.
+- Query parameters go in `url.query`. Optional ones are disabled. Each gets a description and a blank value.
 - A regional path segment such as `/da/us-east/v3` is left as documented, and the request description notes it.
 
 ### 4.2 Headers
@@ -106,7 +106,7 @@ New package `source/apiripple/postman/`, built from pure functions with no I/O, 
 Bodies are built in this order:
 
 1. OpenAPI `request_example`.
-2. The `-d`/`--data`/`--data-raw` payload of a curl `code_samples` entry, parsed with `shlex`. A hard-coded bearer token in the sample is never copied. If the payload is not valid JSON, it is used as raw text with a warning.
+2. The `-d`/`--data`/`--data-raw` payload of a curl `code_samples` entry, parsed with `shlex`. Only the data argument is read, so a bearer token in the sample's headers is never copied. If the payload is not valid JSON (samples often hold `...`), the skeleton is used when the page lists fields; with no fields it is kept as raw text with a warning.
 3. A skeleton built from `body_parameters` (nested through `parent_path`), with typed placeholders: `""`, `0`, `false`, `[]`, `{}`.
 
 The mode is `raw` with `options.raw.language: "json"`, `urlencoded` for form endpoints, or `file` for octet-stream uploads.
@@ -222,11 +222,11 @@ New router `web/routers/postman_router.py`, mirrored under `/api/v1` by `api_v1.
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/postman/endpoints?q=&source_id=&method=&auth=&cursor=&limit=` | Endpoint catalogue across sources (`http_reference` only): `page_id`, source, API title, method, path, title, auth context, scopes |
+| `GET /api/postman/endpoints?q=&source_id=&method=&auth=&limit=&offset=` | Endpoint catalogue across sources (`http_reference` only): `page_id`, source, API title, method, path, title, auth context, scopes |
 | `GET /api/postman/collections` | List with item count, last export, changed and missing counts |
 | `POST /api/postman/collections` | Create from a `CollectionSpec`; 409 on a duplicate name |
 | `GET`, `PUT`, `DELETE /api/postman/collections/{id}` | Read, replace, delete |
-| `POST /api/postman/preview` | Build an unsaved draft spec: returns collection, environment, warnings and a summary (folders, requests, auth mode, variables) |
+| `POST /api/postman/preview` | Body `{spec, collection_id?}`. Builds an unsaved draft: returns collection, environment, warnings, missing page ids and a summary (folders, requests, auth mode, scopes, variables). `collection_id` keeps the saved collection's ids |
 | `GET /api/postman/collections/{id}/export?part=zip\|collection\|environment` | Download with `Content-Disposition: attachment`; records `last_exported_at` and the hash of each item. A build error returns 422 with the problem list |
 
 Builds run inline: a selection of a few hundred endpoints is built from in-memory JSON in milliseconds, so no job is needed. Limit: 1,000 items per collection; above that, the API returns 422.
@@ -278,3 +278,15 @@ Dev dependency: add `jsonschema` to the dev extras (it is not installed now).
 - Importing Postman collections.
 - Postman cloud API sync.
 - GraphQL pages.
+
+## 10. Differences between this plan and the build
+
+- **Hashes:** the enrichment fields are always excluded from the content and normalized hashes, not only when empty (a spec with servers would otherwise change every hash). A change to a server URL or an example is therefore not itself a change row; the fields appear on a stored page only when it changes for another reason. Pages stored before A9 have no server address until then (the guide lists it as a known limit).
+- **Names** are unique ignoring case (`COLLATE NOCASE`).
+- **Item state:** `missing` means the page is not in the registry, is removed, or has no current version. `changed` is only reported for a page that has been exported before.
+- **Editing** a saved collection keeps the exported version of each page that stays in it.
+- **Catalogue paging** uses `limit` and `offset`, as the other list endpoints do, not a cursor.
+- **Errors:** a build problem is a 422 with `detail.message` and `detail.problems`. Export returns an `X-Postman-Warnings` count. The app-wide validation handler no longer echoes submitted values (a rejected secret came straight back in the response).
+- **Export** records the exported versions only after a successful build; a failed export marks nothing.
+- **Variables:** a user value for a variable that has a generated default cannot be cleared back to empty.
+- **Not done:** the manual Postman desktop run (section 8), and `npm run generate:api` types; the UI uses hand-written types in `web/src/api/endpoints.ts`, as the Inbox does.

@@ -288,3 +288,126 @@ export function fetchMutes(): Promise<{ items: ChangeMute[] }> {
 export function deleteMute(id: number): Promise<void> {
   return api(`/api/inbox/mutes/${id}`, { method: "DELETE" });
 }
+
+// -- Postman collection builder (A9) -------------------------------------------------------
+
+export type PostmanEndpoint = {
+  page_id: string;
+  source_id: string;
+  api_title: string | null;
+  title: string | null;
+  method: string | null;
+  path: string | null;
+  auth_context: string | null;
+  scopes: string[];
+};
+export type PostmanEndpointPage = {
+  items: PostmanEndpoint[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+export type PostmanItemState = "ok" | "changed" | "missing";
+export type PostmanVariableSpec = {
+  name: string;
+  value: string;
+  secret: boolean;
+  description: string;
+  rename_to: string | null;
+};
+export type PostmanSpec = {
+  name: string;
+  description: string;
+  folder_strategy: "by_api_resource" | "by_api" | "flat";
+  auth: "auto" | "2lo" | "3lo" | "bearer_only";
+  variables: PostmanVariableSpec[];
+  items: { page_id: string; folder: string | null; name: string | null }[];
+};
+export type PostmanSaved = Omit<PostmanSpec, "items"> & {
+  id: number;
+  created_at: string;
+  updated_at: string;
+  last_exported_at: string | null;
+  items: (PostmanSpec["items"][number] & { state: PostmanItemState })[];
+  pages: Record<string, PostmanEndpoint>;
+};
+export type PostmanListRow = {
+  id: number;
+  name: string;
+  description: string;
+  updated_at: string;
+  last_exported_at: string | null;
+  items: number;
+  changed: number;
+  missing: number;
+};
+export type PostmanVariableRow = {
+  name: string;
+  value: string;
+  secret: boolean;
+  description: string;
+  used_by: number;
+  custom: boolean;
+};
+export type PostmanFolderNode = {
+  name: string;
+  item?: PostmanFolderNode[];
+  request?: { method: string };
+};
+export type PostmanPreview = {
+  collection: { info: { name: string }; item: PostmanFolderNode[] } & Record<string, unknown>;
+  environment: Record<string, unknown>;
+  warnings: string[];
+  missing: string[];
+  summary: {
+    requests: number;
+    folders: number;
+    auth_mode: "none" | "3lo" | "2lo" | "bearer_only" | "mixed";
+    scopes_2lo: string[];
+    scopes_3lo: string[];
+    variables: PostmanVariableRow[];
+  };
+};
+
+export function fetchPostmanEndpoints(params: {
+  q?: string;
+  source_id?: string;
+  method?: string;
+  auth?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<PostmanEndpointPage> {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") search.set(key, String(value));
+  }
+  return api(`/api/postman/endpoints?${search.toString()}`);
+}
+
+export function fetchPostmanCollections(): Promise<{ items: PostmanListRow[] }> {
+  return api("/api/postman/collections");
+}
+
+export function fetchPostmanCollection(id: number): Promise<PostmanSaved> {
+  return api(`/api/postman/collections/${id}`);
+}
+
+export function createPostmanCollection(spec: PostmanSpec): Promise<PostmanSaved> {
+  return postJson("/api/postman/collections", spec);
+}
+
+export function updatePostmanCollection(id: number, spec: PostmanSpec): Promise<PostmanSaved> {
+  return putJson(`/api/postman/collections/${id}`, spec);
+}
+
+export function deletePostmanCollection(id: number): Promise<void> {
+  return api(`/api/postman/collections/${id}`, { method: "DELETE" });
+}
+
+export function previewPostman(spec: PostmanSpec, collectionId: number | null): Promise<PostmanPreview> {
+  return postJson("/api/postman/preview", { spec, collection_id: collectionId });
+}
+
+export function postmanExportUrl(id: number, part: "zip" | "collection" | "environment" = "zip"): string {
+  return `/api/postman/collections/${id}/export?part=${part}`;
+}
