@@ -37,7 +37,7 @@ class _AliasFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
         if not fullname.startswith("tas_sync."):
             return None
-        real = "apiripple." + fullname[len("tas_sync."):]
+        real = "apiripple." + fullname[len("tas_sync.") :]
         if importlib.util.find_spec(real) is None:
             return None
         return importlib.util.spec_from_loader(fullname, _AliasLoader(real))
