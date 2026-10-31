@@ -270,11 +270,13 @@ Dev dependency: add `jsonschema` to the dev extras (it is not installed now).
 
 ## 9. Deferred
 
-- Chained test scripts that set IDs from responses.
-- A "Run first" folder.
-- Automatic handling of the `b.` prefix on ACC and BIM 360 account and project IDs.
-- Inbox events for "a saved collection's endpoint changed".
-- An MCP `build_postman_collection` tool.
+Delivered after the first build (see section 10): chained ID scripts, `b.` prefix handling, the
+`postman.collection_changed` event, the MCP tool, generated TypeScript types, and a backfill for
+OpenAPI pages stored before the export-only fields existed.
+
+Still deferred:
+
+- A "Run first" folder and request ordering by dependency.
 - Importing Postman collections.
 - Postman cloud API sync.
 - GraphQL pages.
@@ -289,4 +291,38 @@ Dev dependency: add `jsonschema` to the dev extras (it is not installed now).
 - **Errors:** a build problem is a 422 with `detail.message` and `detail.problems`. Export returns an `X-Postman-Warnings` count. The app-wide validation handler no longer echoes submitted values (a rejected secret came straight back in the response).
 - **Export** records the exported versions only after a successful build; a failed export marks nothing.
 - **Variables:** a user value for a variable that has a generated default cannot be cleared back to empty.
-- **Not done:** the manual Postman desktop run (section 8), and `npm run generate:api` types; the UI uses hand-written types in `web/src/api/endpoints.ts`, as the Inbox does.
+- **Manual run:** the owner imported both files into Postman desktop and ran requests against a real APS app on 2026-10-31; it passed.
+- **Added after the first build:**
+  - *Backfill:* a page whose normalized hash is unchanged now has its stored model refreshed when only the export-only fields differ (`Store._refresh_enrichment`), so OpenAPI pages stored before A9 gain a server address the next time the spec file is downloaded again (a 304 does not re-read it).
+  - *`b.` prefix (`postman/ids.py`):* account, hub and project IDs share one variable per concept (`projectId` and `project_id` are one). A page that asks for a form gets `<name>_with_b` or `<name>_without_b`, set by a collection script; the form is read from the description (all wordings found in the synced ACC, BIM 360 and Data Management pages are tested). A segment such as `b.{account_id}` always uses the bare ID.
+  - *Chained IDs (`postman/chain.py`, `chain_ids` on the spec):* opt-in test scripts on list and create requests with a saved JSON example; never overwrites a value that is set.
+  - *Event:* `postman.collection_changed`, from the daily intel check, once per distinct state.
+  - *MCP:* `build_postman_collection` (read-only).
+  - *Types:* response models in `postman/schemas.py`, so `web/openapi.json` and the generated TypeScript describe the API (CI fails if they are stale); the UI aliases them in `generated/models.ts`.
+- **Event wording:** a collection that still has a removed page after a download is a new state and is reported once more, then not again.
+
+## 11. Ideas for later
+
+Grounded in what the app already has (change intelligence, watchlists, the registry, the MCP
+server, notification rules, the guide pages). Ordered by how well I think they pay off.
+
+| # | Idea | Why it fits | Effort |
+|---|------|-------------|--------|
+| 1 | **Collection health check.** Upload a collection a person already has; list each request as current, changed, deprecated or gone, with the evidence diff and the page to read. | The app knows every endpoint and every change. Teams' hand-made collections rot silently, which is the pain the reference repos show. Uses `resolve_url` plus the diff already stored. | M |
+| 2 | **Collections that follow a rule.** Select by watchlist, scope, path prefix or API instead of by fixed pages, so new endpoints appear on their own. | Watchlist rules already match endpoints (`sources`, `path_prefixes`, `scopes`, `methods`); `find_by_scope` exists. | M |
+| 3 | **Publish on change.** `apiripple postman build <name> --out <folder>` plus an optional step after each sync that rewrites the files in a folder or git repo. | Mirrors the vault publish step; makes collections a release artifact, not a manual download. The builder is already pure and byte-stable, so a commit only happens when something real changed. | S |
+| 4 | **Tutorial collections from How-to guides.** Turn a guide's numbered tasks and their curl blocks into a collection with `Task 1 - ...` folders, like the official tutorial repos. | The guide pages are synced and their code samples are stored; the reference repos' best collections are exactly this shape. | M |
+| 5 | **Generated checks.** A `pm.test` for the documented status codes and, from the stored response fields, a JSON schema check; plus a Newman command and a CI snippet. | `status_codes` and `response_bodies` are stored but unused. Turns a collection into a contract test of the live API. | M |
+| 6 | **Collection changelog.** When a saved collection is downloaded again, show what was added, removed and changed, with the risk of each documentation change. | Joins the Postman list to change intelligence: "2 requests are affected by a Breaking change". Could drive the Inbox. | M |
+| 7 | **Add from anywhere.** "Add to collection" on the Documents tab, a Library note and Inbox rows; select every row that matches the filter, not only the page; edit folders and drag to reorder. | The first design offered "both" entry points; the catalogue is the only one built. | S |
+| 8 | **Other formats from the same builder.** OpenAPI 3.1 (research IDEA-15 in the v3 findings), Bruno, Insomnia, `.http` files for VS Code, plain curl scripts. | One selection model and one variable model; only the serialiser changes. | S each |
+| 9 | **More environments.** Dev, staging and production base URLs, US and EMEA regions, and a ready Postman environment for each. | `region` and `base_url` are already variables; a few more generated files. | S |
+| 10 | **Richer bodies.** For OpenAPI, build the body from the schema (required fields only, first enum value, formats) rather than from an example or a flat field list. | `parse/openapi.py` already walks the schema; it flattens it. | M |
+| 11 | **Auth extras.** Refresh-token handling for 3-legged collections, secure service account tokens, `x-user-id` for 2-legged calls on behalf of a user, a pointer to the Postman Vault for secrets. | Pitfalls seen in the reference collections. | S to M |
+| 12 | **Share a definition.** Export and import a collection definition as YAML or JSON (no secrets), so a team can version it in git. | `registry/config/export` already does this for sources. | S |
+| 13 | **Ask for a collection in words.** An agent finds endpoints for a task with `search_docs` and `get_endpoint`, then calls `build_postman_collection`. A `suggest_endpoints` tool could rank them from the How-to guides. | The MCP tool exists; this is about retrieval quality, and fits after the pilot. | M |
+| 14 | **Push to Postman.** Create or update a collection in a Postman workspace through its API. | Convenient, but it sends data outside the app and needs an API key, so it should be opt-in per collection and confirmed each time. | M |
+
+**Recommended next:** 3 (publish on change, small and makes the feature part of the release flow),
+then 1 (the health check, the most distinctive use of what this app knows), then 7 (finish the entry
+points, small and removes friction). Ideas 2 and 6 become cheap once 1 exists.

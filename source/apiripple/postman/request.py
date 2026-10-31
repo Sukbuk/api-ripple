@@ -10,6 +10,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from apiripple.parse.models import HttpEndpoint, PageDocument, Parameter
 from apiripple.postman import auth as auth_mod
+from apiripple.postman.ids import FAMILY, WITHOUT, concept
 from apiripple.postman.variables import Context
 
 DEFAULT_ORIGIN = "https://developer.api.autodesk.com"
@@ -86,10 +87,12 @@ def _url(doc: PageDocument, ctx: Context, primary: str) -> tuple[dict[str, Any],
     for seg in segments:
         whole = re.fullmatch(r"\{([^{}/]+)\}", seg)
         if whole:
-            name = ctx.path_variable(
-                whole.group(1),
-                _clean(documented.get(whole.group(1), Parameter(name="")).description),
-            )
+            raw = whole.group(1)
+            described = _clean(documented.get(raw, Parameter(name="")).description)
+            if concept(raw) in FAMILY:
+                name = ctx.id_variable(raw, described)
+            else:
+                name = ctx.path_variable(raw, described)
             ctx.use(name)
             path.append(f":{whole.group(1)}")
             if not any(v["key"] == whole.group(1) for v in variables):
@@ -99,8 +102,14 @@ def _url(doc: PageDocument, ctx: Context, primary: str) -> tuple[dict[str, Any],
                 )
         elif _TEMPLATE_RE.search(seg):  # part of a segment, such as b.{account_id}
 
-            def inline(m: re.Match[str]) -> str:
-                name = ctx.path_variable(m.group(1))
+            def inline(m: re.Match[str], seg: str = seg) -> str:
+                raw = m.group(1)
+                if concept(raw) in FAMILY:
+                    # The segment already spells the prefix ("b.{account_id}"): use the bare ID.
+                    after_prefix = seg[: m.start()].endswith("b.")
+                    name = ctx.id_variable(raw, form=WITHOUT if after_prefix else None)
+                else:
+                    name = ctx.path_variable(raw)
                 ctx.use(name)
                 return ctx.ref(name)
 

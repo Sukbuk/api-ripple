@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from apiripple.postman.ids import WITH, WITHOUT, concept, derived_name, id_form
 from apiripple.postman.models import ALWAYS_SECRET, NAME_RE, VariableSpec
 
 _REF_RE = re.compile(r"\{\{\s*([^{}\s]+)\s*\}\}")
@@ -30,6 +31,9 @@ class Context:
     renames: dict[str, str] = field(default_factory=dict)
     variables: dict[str, VarInfo] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    # The "b." prefix family: concept -> the variable the user fills in, and the forms derived.
+    families: dict[str, str] = field(default_factory=dict)
+    derived: dict[str, set[str]] = field(default_factory=dict)
     _path_names: dict[str, str] = field(default_factory=dict)
 
     def warn(self, message: str) -> None:
@@ -38,7 +42,13 @@ class Context:
 
     def n(self, name: str) -> str:
         """The final name of a variable, after a user rename."""
-        return self.renames.get(name, name)
+        if name in self.renames:
+            return self.renames[name]
+        for suffix in ("_with_b", "_without_b"):  # derived names follow their variable's rename
+            base = name.removesuffix(suffix)
+            if base != name and base in self.renames:
+                return self.renames[base] + suffix
+        return name
 
     def ref(self, name: str) -> str:
         return "{{" + self.n(name) + "}}"
@@ -70,6 +80,23 @@ class Context:
             )
         self.define(canonical, description=description)
         return canonical
+
+    def id_variable(self, raw: str, description: str = "", *, form: str | None = None) -> str:
+        """The variable a request uses for an account, hub or project ID.
+
+        One variable holds the ID as the user has it. When the page asks for a specific form (with
+        or without the ``b.`` prefix) the request uses a derived variable that the collection's
+        script sets from it.
+        """
+        canonical = self.families.setdefault(concept(raw), raw)
+        self.define(canonical, description=description)
+        wanted = form or id_form(description)
+        if wanted not in (WITH, WITHOUT):
+            return canonical
+        self.derived.setdefault(canonical, set()).add(wanted)
+        name = derived_name(canonical, wanted)
+        self.define(name, description=f"Set by the collection's script from {self.n(canonical)}")
+        return name
 
 
 class BuildError(ValueError):

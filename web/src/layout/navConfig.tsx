@@ -30,7 +30,7 @@ export type NavGroup = {
   id: string;
   label: string;
   items: NavItem[];
-  /** The group can be folded away; its state is remembered. */
+  /** Set false to keep the group label static; otherwise it folds and state is remembered. */
   collapsible?: boolean;
 };
 
@@ -77,7 +77,6 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "explore",
     label: "Explore",
-    collapsible: true,
     items: [
       { to: "/explore/links", label: "Links", icon: Link2 },
       { to: "/explore/search", label: "Search", icon: Search },

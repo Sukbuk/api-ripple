@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from apiripple.config import get_settings
 from apiripple.parse.models import CodeSample, Parameter
+from apiripple.postman.repo import PostmanRepo
 from apiripple.store.db import Store
 from tests.test_a9_postman import doc
 from tests.test_openapi_v1 import _client
@@ -391,3 +392,161 @@ def test_the_migration_is_applied_once_and_is_safe_to_rerun(tmp_path: Path) -> N
         applied = [r[0] for r in conn.execute("SELECT version FROM schema_migrations ORDER BY 1")]
     assert {"postman_collections", "postman_collection_items"} <= tables
     assert applied.count(9) == 1
+
+
+# -- pages stored before the export-only fields existed -----------------------------------------
+
+
+def test_an_unchanged_page_gains_the_export_only_fields_but_nothing_else_is_rewritten(
+    tmp_path: Path,
+) -> None:
+    store = Store(tmp_path / "t.db")
+    store.init_schema()
+    run_id = store.start_run()
+    old = doc("op", url="/items", server_urls=[], request_example="")
+    new = json.loads(json.dumps(old))
+    new["endpoint"]["server_urls"] = ["https://api.example.com/v1"]
+    new["endpoint"]["uri_parameters"] = [
+        {**p, "location": "path"} for p in new["endpoint"]["uri_parameters"]
+    ]
+
+    def record(model: dict[str, Any]) -> int | None:
+        return store.record_page_version(
+            page_id="op",
+            page_key="pk-op",
+            source_id="dm_v1",
+            content_hash="sha256:same",
+            parser_version="2.0.0",
+            model_json=model,
+            normalized_hash="norm-same",  # the hash ignores the export-only fields
+            run_id=run_id,
+            markdown="# x",
+            render_version="2.0.0",
+            note_path="APS/op.md",
+            kind="http_reference",
+        )
+
+    assert record(old) is not None
+    assert record(new) is None  # unchanged: no new version
+    assert PostmanRepo(store).documents(["op"])["op"]["endpoint"]["server_urls"] == [
+        "https://api.example.com/v1"
+    ]
+
+    # A real difference under the same normalized hash is not written by this path.
+    other = json.loads(json.dumps(new))
+    other["display_name"] = "Something else"
+    assert record(other) is None
+    assert PostmanRepo(store).documents(["op"])["op"]["display_name"] != "Something else"
+
+
+def test_pass_ids_setting_is_saved_previewed_and_exported(client: TestClient) -> None:
+    world = World()
+    world.add(
+        doc(
+            "hubs",
+            url=APS + "/project/v1/hubs",
+            samples=[CodeSample(content='{"data": [{"id": "b.1"}]}')],
+        )
+    )
+    world.add(doc("projects", url=APS + "/project/v1/hubs/{hubId}/projects"))
+    body = spec("hubs", "projects", chain_ids=True)
+    created = client.post("/api/postman/collections", json=body).json()
+    assert created["chain_ids"] is True
+    cid = created["id"]
+    preview = client.post("/api/postman/preview", json={"spec": body, "collection_id": cid}).json()
+    assert preview["summary"]["chained"] == [{"request": "GET hubs", "variable": "hubId"}]
+    exported = client.get(f"/api/postman/collections/{cid}/export", params={"part": "collection"})
+    assert "pm.environment.set" in exported.text
+    off = client.put(f"/api/postman/collections/{cid}", json=spec("hubs", "projects")).json()
+    assert off["chain_ids"] is False
+    assert (
+        "pm.environment.set"
+        not in client.get(
+            f"/api/postman/collections/{cid}/export", params={"part": "collection"}
+        ).text
+    )
+
+
+# -- the notification event ---------------------------------------------------------------------
+
+
+def test_a_collection_that_fell_behind_is_reported_once_per_state(client: TestClient) -> None:
+    from apiripple.intel.events import check_postman_collections, run_intel_checks
+
+    world = seeded()
+    cid = client.post(
+        "/api/postman/collections", json=spec("list-items", "create-item", name="Team")
+    ).json()["id"]
+    url = f"/api/postman/collections/{cid}"
+    assert check_postman_collections(world.store) == []  # nothing exported, nothing to report
+    assert client.get(url + "/export").status_code == 200
+    assert check_postman_collections(world.store) == []  # up to date
+
+    world.add(doc("list-items", uri=[Parameter(name="projectId"), Parameter(name="cursor")]))
+    assert check_postman_collections(world.store) == [cid]
+    assert check_postman_collections(world.store) == []  # same state: not sent again
+    assert run_intel_checks(world.store)["postman"] == []
+
+    with world.store.connect() as conn:
+        rows = conn.execute(
+            "SELECT payload_json FROM notify_events WHERE event_type = 'postman.collection_changed'"
+        ).fetchall()
+    assert len(rows) == 1
+    payload = json.loads(rows[0][0])
+    assert payload["collection_id"] == cid and payload["changed"] == 1 and payload["missing"] == 0
+    assert "1 changed" in payload["message"] and "Team" in payload["message"]
+
+    world.remove("create-item")  # a different state: reported again
+    assert check_postman_collections(world.store) == [cid]
+
+    assert client.get(url + "/export").status_code == 200  # the download catches up on the change
+    # One page is still gone, which is a new state (no longer "1 changed"): reported once.
+    assert check_postman_collections(world.store) == [cid]
+    assert check_postman_collections(world.store) == []
+    client.put(url, json=spec("list-items", name="Team"))  # dropping the missing page clears it
+    assert check_postman_collections(world.store) == []
+    world.add(doc("list-items", uri=[Parameter(name="projectId")]))  # changes again later
+    assert check_postman_collections(world.store) == [cid]
+
+
+# -- the MCP tool -------------------------------------------------------------------------------
+
+
+def test_the_mcp_tool_builds_a_collection_saves_nothing_and_explains_bad_input(
+    client: TestClient,
+) -> None:
+    from apiripple.agent.mcp import handle_message
+
+    world = seeded()
+
+    def call(arguments: dict[str, Any]) -> dict[str, Any]:
+        reply = handle_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "build_postman_collection", "arguments": arguments},
+            },
+            lambda: world.store,
+        )
+        assert reply is not None
+        return reply["result"]
+
+    ok = call({"page_ids": ["list-items", "create-item"], "name": "Agent", "chain_ids": True})
+    assert ok["isError"] is False
+    data = ok["structuredContent"]
+    assert data["collection"]["info"]["name"] == "Agent"
+    assert data["summary"]["requests"] == 2 and "variables" not in data["summary"]
+    assert data["environment"]["_postman_variable_scope"] == "environment"
+    assert client.get("/api/postman/collections").json()["items"] == []  # read-only
+
+    def message(arguments: dict[str, Any]) -> str:
+        result = call(arguments)
+        assert result["isError"] is True
+        return result["content"][0]["text"]
+
+    assert "1 to 100" in message({"page_ids": [], "name": "x"})
+    assert "at least one" in message({"page_ids": ["nope"], "name": "x"})
+    assert message({"page_ids": ["list-items"], "name": "x", "auth": "weird"})
+    assert "page id strings" in message({"page_ids": [1], "name": "x"})
+    assert "name is required" in message({"page_ids": ["list-items"]})

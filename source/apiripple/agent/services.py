@@ -285,3 +285,49 @@ def resolve_url(store: Store, url: str) -> dict[str, Any]:
                 }
             )
     return {"url": url, "results": results, "citations": [r["citation"] for r in results]}
+
+
+MAX_POSTMAN_PAGES = 100
+
+
+def build_postman_collection(
+    store: Store,
+    page_ids: list[str],
+    *,
+    name: str,
+    auth: str = "auto",
+    folder_strategy: str = "by_api_resource",
+    chain_ids: bool = False,
+) -> dict[str, Any]:
+    """Build a Postman collection and environment from endpoint pages, and return them.
+
+    Nothing is saved and nothing is marked as downloaded. Raises ``ValueError`` (a message the
+    caller can show) for a bad selection, an unknown option or a build problem.
+    """
+    from pydantic import ValidationError
+
+    from apiripple.postman import CollectionSpec, ItemSpec, build
+    from apiripple.postman.repo import PostmanRepo
+
+    if not page_ids or len(page_ids) > MAX_POSTMAN_PAGES:
+        raise ValueError(f"page_ids needs 1 to {MAX_POSTMAN_PAGES} page ids")
+    if not all(isinstance(p, str) and p for p in page_ids):
+        raise ValueError("page_ids must be a list of page id strings")
+    try:
+        spec = CollectionSpec(
+            name=name,
+            auth=auth,  # type: ignore[arg-type]
+            folder_strategy=folder_strategy,  # type: ignore[arg-type]
+            chain_ids=chain_ids,
+            items=[ItemSpec(page_id=p) for p in page_ids],
+        )
+    except ValidationError as exc:
+        raise ValueError("; ".join(e["msg"] for e in exc.errors(include_input=False))) from exc
+    result = build(spec, PostmanRepo(store).documents(page_ids))
+    return {
+        "collection": result.collection,
+        "environment": result.environment,
+        "warnings": result.warnings,
+        "missing": result.missing,
+        "summary": {k: v for k, v in result.summary.items() if k != "variables"},
+    }

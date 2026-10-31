@@ -172,6 +172,37 @@ TOOLS: tuple[Tool, ...] = (
         ),
     ),
     Tool(
+        "build_postman_collection",
+        "Build a Postman collection and environment (JSON) from HTTP endpoint page ids. Read-only:"
+        " nothing is saved. Get page ids from search_docs or get_endpoint.",
+        _schema(
+            {
+                "page_ids": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "minItems": 1,
+                    "maxItems": services.MAX_POSTMAN_PAGES,
+                },
+                "name": _STR,
+                "auth": {"type": "string", "enum": ["auto", "2lo", "3lo", "bearer_only"]},
+                "folder_strategy": {
+                    "type": "string",
+                    "enum": ["by_api_resource", "by_api", "flat"],
+                },
+                "chain_ids": {"type": "boolean"},
+            },
+            ["page_ids", "name"],
+        ),
+        lambda s, a: services.build_postman_collection(
+            s,
+            _need(a, "page_ids") if isinstance(a.get("page_ids"), list) else [],
+            name=str(_need(a, "name")),
+            auth=a.get("auth", "auto"),
+            folder_strategy=a.get("folder_strategy", "by_api_resource"),
+            chain_ids=bool(a.get("chain_ids", False)),
+        ),
+    ),
+    Tool(
         "resolve_url",
         "Map a portal URL or endpoint URL to the stored documents that describe it.",
         _schema({"url": _STR}, ["url"]),

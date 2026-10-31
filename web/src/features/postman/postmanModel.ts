@@ -30,6 +30,7 @@ export type Draft = {
   description: string;
   folder_strategy: PostmanSpec["folder_strategy"];
   auth: PostmanSpec["auth"];
+  chain_ids: boolean;
   variables: PostmanVariableSpec[];
   items: BasketItem[];
 };
@@ -39,6 +40,7 @@ export const EMPTY_DRAFT: Draft = {
   description: "",
   folder_strategy: "by_api_resource",
   auth: "auto",
+  chain_ids: false,
   variables: [],
   items: [],
 };
@@ -102,6 +104,7 @@ export function toSpec(draft: Draft): PostmanSpec {
     description: draft.description.trim(),
     folder_strategy: draft.folder_strategy,
     auth: draft.auth,
+    chain_ids: draft.chain_ids,
     variables: draft.variables.map((v) => ({
       name: v.name,
       value: v.secret ? "" : v.value,
@@ -123,6 +126,7 @@ export function fromSaved(saved: PostmanSaved): Draft {
     description: saved.description,
     folder_strategy: saved.folder_strategy,
     auth: saved.auth,
+    chain_ids: saved.chain_ids,
     variables: saved.variables,
     items: saved.items.map((i) => {
       const page = saved.pages[i.page_id];
@@ -200,12 +204,14 @@ export function customVariableProblem(name: string, taken: string[]): string | n
 
 /** Folder and request tree from a built collection, as plain rows for display. */
 export type TreeRow = { depth: number; name: string; method?: string };
-export function treeRows(nodes: { name: string; item?: unknown[]; request?: { method: string } }[], depth = 0): TreeRow[] {
+/** A folder or request in a built collection: folders have `item`, requests have `request`. */
+export type TreeNode = { name: string; item?: TreeNode[]; request?: { method: string } };
+export function treeRows(nodes: TreeNode[], depth = 0): TreeRow[] {
   const rows: TreeRow[] = [];
   for (const node of nodes) {
     rows.push({ depth, name: node.name, method: node.request?.method });
     if (node.item) {
-      rows.push(...treeRows(node.item as typeof nodes, depth + 1));
+      rows.push(...treeRows(node.item, depth + 1));
     }
   }
   return rows;

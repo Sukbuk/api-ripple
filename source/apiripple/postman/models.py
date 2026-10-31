@@ -54,6 +54,7 @@ class CollectionSpec(BaseModel):
     description: str = Field(default="", max_length=4000)
     folder_strategy: FolderStrategy = "by_api_resource"
     auth: AuthMode = "auto"
+    chain_ids: bool = False  # set IDs from list and create responses for later requests
     variables: list[VariableSpec] = Field(default_factory=list, max_length=200)
     items: list[ItemSpec] = Field(default_factory=list, max_length=MAX_ITEMS)
 

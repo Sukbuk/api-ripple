@@ -41,6 +41,7 @@ const ROWS = [
 type Spec = {
   name: string;
   items: { page_id: string }[];
+  chain_ids: boolean;
   variables: { name: string; value: string; rename_to: string | null }[];
 };
 
@@ -67,6 +68,7 @@ function previewFor(spec: Spec) {
       auth_mode: "3lo",
       scopes_2lo: [],
       scopes_3lo: ["data:read", "data:write"],
+      chained: [{ request: "GET list items", variable: "projectId" }],
       variables: [
         { name: "base_url", value: "https://developer.api.autodesk.com", secret: false, description: "Server for the requests", used_by: spec.items.length, custom: false },
         { name: "client_id", value: "", secret: false, description: "Client ID of your APS app", used_by: 0, custom: false },
@@ -173,6 +175,7 @@ test.describe("postman collection builder", () => {
     await expect(page.getByRole("cell", { name: /base_url/ })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByLabel("Value of client_secret")).toBeDisabled();
     await page.getByLabel("Rename projectId").fill("project");
+    await page.getByRole("checkbox", { name: "Pass IDs between requests" }).click();
     await page.getByLabel("New variable name").fill("team");
     await page.getByLabel("Value", { exact: true }).fill("blue");
     await page.getByRole("button", { name: "Add variable" }).click();
@@ -182,6 +185,7 @@ test.describe("postman collection builder", () => {
     await expect(page.getByRole("heading", { name: "Review and download", level: 2 })).toBeVisible();
     await expect(page.getByText(/2 requests in 1 folder/)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText("Check these before you use it")).toBeVisible();
+    await expect(page.getByText(/GET list items sets/)).toBeVisible();
     await expect(page.getByText("Folder: Data Management API")).toBeVisible();
     await expect(page.getByRole("link", { name: "Download .zip" })).toHaveCount(0);
     await expectNoAxeViolations(page);
@@ -191,6 +195,7 @@ test.describe("postman collection builder", () => {
     expect(seen.saved).toHaveLength(1);
     const body = seen.saved[0]!;
     expect(body.name).toBe("Team items");
+    expect(body.chain_ids).toBe(true);
     expect(body.items.map((i) => i.page_id)).toEqual(["list-items", "create-item"]);
     expect(body.variables).toEqual(
       expect.arrayContaining([

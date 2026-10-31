@@ -1,5 +1,10 @@
 import { api, patchJson, postJson, putJson } from "@/api/client";
 import type {
+  PostmanEndpointPage,
+  PostmanListRow,
+  PostmanPreview,
+  PostmanSaved,
+  PostmanSpec,
   ChangeRecord,
   ChangesPage,
   ChangesSummary,
@@ -291,83 +296,17 @@ export function deleteMute(id: number): Promise<void> {
 
 // -- Postman collection builder (A9) -------------------------------------------------------
 
-export type PostmanEndpoint = {
-  page_id: string;
-  source_id: string;
-  api_title: string | null;
-  title: string | null;
-  method: string | null;
-  path: string | null;
-  auth_context: string | null;
-  scopes: string[];
-};
-export type PostmanEndpointPage = {
-  items: PostmanEndpoint[];
-  total: number;
-  limit: number;
-  offset: number;
-};
-export type PostmanItemState = "ok" | "changed" | "missing";
-export type PostmanVariableSpec = {
-  name: string;
-  value: string;
-  secret: boolean;
-  description: string;
-  rename_to: string | null;
-};
-export type PostmanSpec = {
-  name: string;
-  description: string;
-  folder_strategy: "by_api_resource" | "by_api" | "flat";
-  auth: "auto" | "2lo" | "3lo" | "bearer_only";
-  variables: PostmanVariableSpec[];
-  items: { page_id: string; folder: string | null; name: string | null }[];
-};
-export type PostmanSaved = Omit<PostmanSpec, "items"> & {
-  id: number;
-  created_at: string;
-  updated_at: string;
-  last_exported_at: string | null;
-  items: (PostmanSpec["items"][number] & { state: PostmanItemState })[];
-  pages: Record<string, PostmanEndpoint>;
-};
-export type PostmanListRow = {
-  id: number;
-  name: string;
-  description: string;
-  updated_at: string;
-  last_exported_at: string | null;
-  items: number;
-  changed: number;
-  missing: number;
-};
-export type PostmanVariableRow = {
-  name: string;
-  value: string;
-  secret: boolean;
-  description: string;
-  used_by: number;
-  custom: boolean;
-};
-export type PostmanFolderNode = {
-  name: string;
-  item?: PostmanFolderNode[];
-  request?: { method: string };
-};
-export type PostmanPreview = {
-  collection: { info: { name: string }; item: PostmanFolderNode[] } & Record<string, unknown>;
-  environment: Record<string, unknown>;
-  warnings: string[];
-  missing: string[];
-  summary: {
-    requests: number;
-    folders: number;
-    auth_mode: "none" | "3lo" | "2lo" | "bearer_only" | "mixed";
-    scopes_2lo: string[];
-    scopes_3lo: string[];
-    variables: PostmanVariableRow[];
-  };
-};
+export type {
+  PostmanEndpoint,
+  PostmanEndpointPage,
+  PostmanItemState,
+  PostmanListRow,
+  PostmanPreview,
+  PostmanSaved,
+  PostmanSpec,
+  PostmanVariableRow,
+  PostmanVariableSpec,
+} from "@/api/generated/models";
 
 export function fetchPostmanEndpoints(params: {
   q?: string;

@@ -837,14 +837,14 @@ State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI r
 
 ### A9 progress: Postman collection builder (2026-10-31)
 
-State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Spec: `docs/plan/v4/37-postman-collections.md` (section 10 lists where the build differs from the plan). Decisions: dedicated builder page, collection plus environment zip, saved and re-exportable definitions, auth derived from endpoints with an override. Local evidence: 396 pytest (60 new), 77 vitest (12 new), browser suite 74 of 74 (4 new), typecheck, build, bundle budget, ruff.
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached. Spec: `docs/plan/v4/37-postman-collections.md` (section 10 lists where the build differs from the plan). Decisions: dedicated builder page, collection plus environment zip, saved and re-exportable definitions, auth derived from endpoints with an override. Local evidence (after the follow-up below): 425 pytest, 77 vitest, browser suite 74 of 74, typecheck, build, bundle budget, ruff.
 
 - [ ] A9.0 Data prep: `Parameter.location`, `HttpEndpoint.server_urls` and `request_example` filled by the OpenAPI parser and kept out of both hashes. *Local:* `test_an_unchanged_spec_keeps_the_hashes_it_had_before_the_new_fields` (hashes pinned from `main`), `test_servers_and_examples_do_not_move_a_hash_but_are_kept`.
 - [ ] A9.1 Generator (`source/apiripple/postman/`): URL, headers, body, auth, variables, folders, stable ids, zip; every `{{var}}` defined; no secret values. *Local:* `tests/test_a9_postman.py` (42 tests plus 4 golden files in `tests/golden/postman/`), output validated against the vendored v2.1.0 schema. Also built every one of the 2,037 synced HTTP endpoints (23 sources, in batches of 400) from a read-only copy of `data/state.db`: 0 build errors, 0 schema errors, no `Bearer` text in any request.
 - [ ] A9.2 Storage and API: migration `009_postman_collections.sql`, `postman_router.py` (catalogue, CRUD, preview, export), `/api/v1` alias. *Local:* `tests/test_a9_postman_api.py` (14 tests); the schemathesis smoke covers the new routes. Backup needs no change (the tar holds the whole data folder).
 - [ ] A9.3 UI: nav item, `/postman` list, three-step builder (endpoints and basket, settings and variables, review and download), step and filters in the URL, unsaved-changes guard. *Local:* `postmanModel.test.ts` (12), `web/e2e/postman.journey.spec.ts` (3 journeys, axe clean on every step), `/postman` added to `a11y.smoke.spec.ts`.
 - [ ] A9.4 Change awareness and docs: changed and missing shown as text in the list and the basket; `docs/guide/postman-collections.md`, guide index and release notes.
-- [ ] A9 manual: import into Postman desktop and run one 2-legged and one 3-legged request against a real APS app (**needs the owner**). The token script and the OAuth 2.0 helper block have not been run; the 2-legged script's `pm.request.auth` check in particular needs a real run.
+- [x] A9 manual: import into Postman desktop and run requests against a real APS app. The owner reported on 2026-10-31 that it passed (a person's check; no CI run applies).
 
 **Found while doing this:**
 
@@ -853,4 +853,20 @@ State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI r
 - **Two buttons were both named "Next"** (table paging and the wizard). Paging is now "Previous page" and "Next page".
 - **`FormControl` does not label its input.** New inputs use `htmlFor` and `id`.
 
-**Still not done:** the manual Postman run; chained ID scripts; `b.` prefix handling for ACC and BIM 360; Inbox events for a saved collection that changed; an MCP tool; generated TypeScript types for the new API (hand-written, like the Inbox); OpenAPI endpoints stored before A9 have no server address until their page changes.
+### A9 follow-up after the manual run (2026-10-31)
+
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached.
+
+- [ ] Stored-before-A9 OpenAPI pages gain server URLs, parameter locations and the request example when the spec file is downloaded again: `Store._refresh_enrichment` rewrites the stored model only when the difference is in those fields alone. *Local:* `test_an_unchanged_page_gains_the_export_only_fields_but_nothing_else_is_rewritten`.
+- [ ] `b.` prefix (`postman/ids.py`): one variable per account, hub or project ID; `<name>_with_b` and `<name>_without_b` set by a collection script, chosen per request from the parameter's wording. *Local:* `test_the_b_prefix_form_is_read_from_the_parameter_description` (every wording found in the synced pages), `test_one_id_variable_serves_every_form_and_a_script_derives_the_rest`, rename and ordering tests. Re-ran all 2,037 real endpoints: 0 build errors, 0 schema errors.
+- [ ] Pass IDs between requests (`postman/chain.py`, `chain_ids` on the spec, a checkbox in Settings, a list in Review): opt-in; only from a saved JSON example into a path variable used by another request; never overwrites a set value. *Local:* `tests/test_a9_postman_chain.py`, the API round trip, the browser journey.
+- [ ] `postman.collection_changed` event from the daily intel check, once per distinct state. *Local:* `test_a_collection_that_fell_behind_is_reported_once_per_state`.
+- [ ] MCP tool `build_postman_collection` (read-only, at most 100 pages). *Local:* `test_the_mcp_tool_builds_a_collection_saves_nothing_and_explains_bad_input`; the tool is in the "no tool writes" guard in `tests/test_a7_agent.py`, which now expects ten tools.
+- [ ] Response models for the Postman routes; `web/openapi.json` and `web/src/api/generated/` regenerated (CI fails on a stale copy); the UI aliases the generated types instead of hand-writing them.
+
+**Found while doing this:**
+
+- **CI would have failed.** `.github/workflows/ci.yml` regenerates `openapi.json` and the generated types and runs `git diff --exit-code`; the first build of A9 added routes without regenerating them. They are regenerated now. Run `npm run generate:api` (with the repo's Python first on `PATH`) whenever a route changes.
+- **A collection that still has a removed page after a download is a new state** and is reported once more; that is the "once per distinct state" rule, and the test now says so.
+
+**Still not done:** a "Run first" folder and request ordering by dependency; importing a Postman collection; Postman cloud sync; GraphQL pages. Ideas for later, with a recommendation, are in section 11 of `docs/plan/v4/37-postman-collections.md`.

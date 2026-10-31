@@ -9,7 +9,7 @@ import {
 } from "@adsk/weave-shadcn";
 import type { PostmanPreview } from "@/api/endpoints";
 import { postmanExportUrl } from "@/api/endpoints";
-import { AUTH_MODE_LABELS, treeRows } from "./postmanModel";
+import { AUTH_MODE_LABELS, treeRows, type TreeNode } from "./postmanModel";
 
 type Props = {
   preview: PostmanPreview | undefined;
@@ -73,6 +73,21 @@ export default function ReviewStep({
             </Typography>
           ) : null}
 
+          {summary.chained.length > 0 ? (
+            <section aria-label="IDs passed between requests">
+              <Typography variant="title" as="h3">
+                IDs passed between requests
+              </Typography>
+              <ul className="m-0 mt-2 list-disc pl-5">
+                {summary.chained.map((c) => (
+                  <li key={c.request}>
+                    {c.request} sets <span className="font-mono">{c.variable}</span> when it is empty
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {preview.warnings.length > 0 ? (
             <Banner variant="warning" role="status">
               <BannerTitle>Check these before you use it</BannerTitle>
@@ -91,7 +106,7 @@ export default function ReviewStep({
               Contents
             </Typography>
             <ul className="m-0 mt-2 list-none p-0">
-              {treeRows(preview.collection.item).map((row, i) => (
+              {treeRows(preview.collection.item as TreeNode[]).map((row, i) => (
                 <li key={`${i}-${row.name}`} style={{ paddingLeft: `${row.depth * 1.25}rem` }}>
                   {row.method ? <Badge variant="outline">{row.method}</Badge> : null}{" "}
                   <span className={row.method ? "" : "font-medium"}>

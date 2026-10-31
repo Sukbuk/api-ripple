@@ -190,13 +190,14 @@ export default function AppShell() {
   const renderNav = (onNavigate?: () => void) => (
     <>
       {navGroups.map((group) => {
+        const groupCollapsible = group.collapsible !== false;
         return (
           <SidebarGroup
             key={group.id}
             label={group.label}
-            collapsible={group.collapsible}
-            open={group.collapsible ? !collapsedGroups.includes(group.id) : undefined}
-            onOpenChange={group.collapsible ? () => toggleGroup(group.id) : undefined}
+            collapsible={groupCollapsible}
+            open={groupCollapsible ? !collapsedGroups.includes(group.id) : undefined}
+            onOpenChange={groupCollapsible ? () => toggleGroup(group.id) : undefined}
           >
             {group.items.map((item) => {
                   const Icon = item.icon;

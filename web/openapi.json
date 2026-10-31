@@ -4660,6 +4660,383 @@
         }
       }
     },
+    "/api/postman/endpoints": {
+      "get": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Endpoints",
+        "operationId": "api_endpoints_api_postman_endpoints_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Method"
+            }
+          },
+          {
+            "name": "auth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Auth"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanEndpointPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/postman/collections": {
+      "get": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api List Collections",
+        "operationId": "api_list_collections_api_postman_collections_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanCollectionList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Create Collection",
+        "operationId": "api_create_collection_api_postman_collections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanSavedCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/postman/collections/{collection_id}": {
+      "get": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Get Collection",
+        "operationId": "api_get_collection_api_postman_collections__collection_id__get",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanSavedCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Replace Collection",
+        "operationId": "api_replace_collection_api_postman_collections__collection_id__put",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionSpec"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanSavedCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Delete Collection",
+        "operationId": "api_delete_collection_api_postman_collections__collection_id__delete",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/postman/preview": {
+      "post": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Preview",
+        "operationId": "api_preview_api_postman_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanPreviewResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/postman/collections/{collection_id}/export": {
+      "get": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Export",
+        "operationId": "api_export_api_postman_collections__collection_id__export_get",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Collection Id"
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "zip",
+                "collection",
+                "environment"
+              ],
+              "type": "string",
+              "default": "zip",
+              "title": "Part"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dashboard": {
       "get": {
         "tags": [
@@ -9795,6 +10172,383 @@
         }
       }
     },
+    "/api/v1/postman/endpoints": {
+      "get": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Endpoints",
+        "operationId": "api_endpoints_api_postman_endpoints_get_v1",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Method"
+            }
+          },
+          {
+            "name": "auth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Auth"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanEndpointPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/postman/collections": {
+      "get": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api List Collections",
+        "operationId": "api_list_collections_api_postman_collections_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanCollectionList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Create Collection",
+        "operationId": "api_create_collection_api_postman_collections_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanSavedCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/postman/collections/{collection_id}": {
+      "get": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Get Collection",
+        "operationId": "api_get_collection_api_postman_collections__collection_id__get_v1",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanSavedCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Replace Collection",
+        "operationId": "api_replace_collection_api_postman_collections__collection_id__put_v1",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionSpec"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanSavedCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Delete Collection",
+        "operationId": "api_delete_collection_api_postman_collections__collection_id__delete_v1",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/postman/preview": {
+      "post": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Preview",
+        "operationId": "api_preview_api_postman_preview_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostmanPreviewResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/postman/collections/{collection_id}/export": {
+      "get": {
+        "tags": [
+          "postman"
+        ],
+        "summary": "Api Export",
+        "operationId": "api_export_api_postman_collections__collection_id__export_get_v1",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Collection Id"
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "zip",
+                "collection",
+                "environment"
+              ],
+              "type": "string",
+              "default": "zip",
+              "title": "Part"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "tags": [
@@ -10768,6 +11522,69 @@
           "by_severity"
         ],
         "title": "ChangesSummary"
+      },
+      "CollectionSpec": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Description",
+            "default": ""
+          },
+          "folder_strategy": {
+            "type": "string",
+            "enum": [
+              "by_api_resource",
+              "by_api",
+              "flat"
+            ],
+            "title": "Folder Strategy",
+            "default": "by_api_resource"
+          },
+          "auth": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "2lo",
+              "3lo",
+              "bearer_only"
+            ],
+            "title": "Auth",
+            "default": "auto"
+          },
+          "chain_ids": {
+            "type": "boolean",
+            "title": "Chain Ids",
+            "default": false
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/VariableSpec"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Variables"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemSpec"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CollectionSpec"
       },
       "ConfigImport": {
         "properties": {
@@ -11843,6 +12660,45 @@
         ],
         "title": "InsightRefreshBody"
       },
+      "ItemSpec": {
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Page Id"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_id"
+        ],
+        "title": "ItemSpec"
+      },
       "JobCreate": {
         "properties": {
           "kind": {
@@ -12387,6 +13243,513 @@
           "clamped"
         ],
         "title": "PolicyValue"
+      },
+      "PostmanChainedRow": {
+        "properties": {
+          "request": {
+            "type": "string",
+            "title": "Request"
+          },
+          "variable": {
+            "type": "string",
+            "title": "Variable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request",
+          "variable"
+        ],
+        "title": "PostmanChainedRow"
+      },
+      "PostmanCollectionList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostmanCollectionRow"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "PostmanCollectionList"
+      },
+      "PostmanCollectionRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "last_exported_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Exported At"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items"
+          },
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "created_at",
+          "updated_at",
+          "items",
+          "changed",
+          "missing"
+        ],
+        "title": "PostmanCollectionRow"
+      },
+      "PostmanEndpointPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostmanEndpointRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "PostmanEndpointPage"
+      },
+      "PostmanEndpointRow": {
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "title": "Page Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "api_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Title"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "auth_context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auth Context"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_id",
+          "source_id",
+          "scopes"
+        ],
+        "title": "PostmanEndpointRow"
+      },
+      "PostmanPreviewResult": {
+        "properties": {
+          "collection": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Collection"
+          },
+          "environment": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Environment"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PostmanPreviewSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "collection",
+          "environment",
+          "warnings",
+          "missing",
+          "summary"
+        ],
+        "title": "PostmanPreviewResult"
+      },
+      "PostmanPreviewSummary": {
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "folders": {
+            "type": "integer",
+            "title": "Folders"
+          },
+          "auth_mode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "3lo",
+              "2lo",
+              "bearer_only",
+              "mixed"
+            ],
+            "title": "Auth Mode"
+          },
+          "scopes_2lo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes 2Lo"
+          },
+          "scopes_3lo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes 3Lo"
+          },
+          "chained": {
+            "items": {
+              "$ref": "#/components/schemas/PostmanChainedRow"
+            },
+            "type": "array",
+            "title": "Chained"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/PostmanVariableRow"
+            },
+            "type": "array",
+            "title": "Variables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requests",
+          "folders",
+          "auth_mode",
+          "scopes_2lo",
+          "scopes_3lo",
+          "chained",
+          "variables"
+        ],
+        "title": "PostmanPreviewSummary"
+      },
+      "PostmanSavedCollection": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "folder_strategy": {
+            "type": "string",
+            "enum": [
+              "by_api_resource",
+              "by_api",
+              "flat"
+            ],
+            "title": "Folder Strategy"
+          },
+          "auth": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "2lo",
+              "3lo",
+              "bearer_only"
+            ],
+            "title": "Auth"
+          },
+          "chain_ids": {
+            "type": "boolean",
+            "title": "Chain Ids"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/VariableSpec"
+            },
+            "type": "array",
+            "title": "Variables"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "last_exported_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Exported At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostmanSavedItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "pages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PostmanEndpointRow"
+            },
+            "type": "object",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "folder_strategy",
+          "auth",
+          "chain_ids",
+          "variables",
+          "created_at",
+          "updated_at",
+          "items",
+          "pages"
+        ],
+        "title": "PostmanSavedCollection"
+      },
+      "PostmanSavedItem": {
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "title": "Page Id"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "changed",
+              "missing"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_id",
+          "state"
+        ],
+        "title": "PostmanSavedItem"
+      },
+      "PostmanVariableRow": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "secret": {
+            "type": "boolean",
+            "title": "Secret"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "used_by": {
+            "type": "integer",
+            "title": "Used By"
+          },
+          "custom": {
+            "type": "boolean",
+            "title": "Custom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "secret",
+          "description",
+          "used_by",
+          "custom"
+        ],
+        "title": "PostmanVariableRow"
+      },
+      "PreviewBody": {
+        "properties": {
+          "spec": {
+            "$ref": "#/components/schemas/CollectionSpec"
+          },
+          "collection_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spec"
+        ],
+        "title": "PreviewBody"
       },
       "PreviewTarget": {
         "properties": {
@@ -14129,6 +15492,48 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VariableSpec": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Value",
+            "default": ""
+          },
+          "secret": {
+            "type": "boolean",
+            "title": "Secret",
+            "default": false
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description",
+            "default": ""
+          },
+          "rename_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rename To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "VariableSpec",
+        "description": "Overrides a generated variable, or adds a custom one when the name is not generated."
       },
       "VaultConflict": {
         "properties": {

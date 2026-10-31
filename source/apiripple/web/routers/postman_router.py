@@ -11,6 +11,12 @@ from apiripple.config import get_settings
 from apiripple.postman import BuildError, BuildResult, CollectionSpec, build, package_zip, serialize
 from apiripple.postman.export import file_names
 from apiripple.postman.repo import DuplicateName, PostmanRepo
+from apiripple.postman.schemas import (
+    PostmanCollectionList,
+    PostmanEndpointPage,
+    PostmanPreviewResult,
+    PostmanSavedCollection,
+)
 from apiripple.store.db import Store
 
 router = APIRouter(prefix="/api/postman", tags=["postman"])
@@ -45,7 +51,7 @@ class PreviewBody(BaseModel):
     collection_id: int | None = None  # keeps the same ids as the saved collection
 
 
-@router.get("/endpoints")
+@router.get("/endpoints", response_model=PostmanEndpointPage)
 def api_endpoints(
     q: str = "",
     source_id: str = "",
@@ -59,12 +65,12 @@ def api_endpoints(
     )
 
 
-@router.get("/collections")
+@router.get("/collections", response_model=PostmanCollectionList)
 def api_list_collections() -> dict[str, Any]:
     return {"items": _repo().list()}
 
 
-@router.post("/collections", status_code=201)
+@router.post("/collections", status_code=201, response_model=PostmanSavedCollection)
 def api_create_collection(spec: CollectionSpec) -> dict[str, Any]:
     repo = _repo()
     try:
@@ -82,12 +88,12 @@ def _detail(repo: PostmanRepo, collection_id: int) -> dict[str, Any]:
     return found
 
 
-@router.get("/collections/{collection_id}")
+@router.get("/collections/{collection_id}", response_model=PostmanSavedCollection)
 def api_get_collection(collection_id: int) -> dict[str, Any]:
     return _detail(_repo(), collection_id)
 
 
-@router.put("/collections/{collection_id}")
+@router.put("/collections/{collection_id}", response_model=PostmanSavedCollection)
 def api_replace_collection(collection_id: int, spec: CollectionSpec) -> dict[str, Any]:
     repo = _repo()
     try:
@@ -106,7 +112,7 @@ def api_delete_collection(collection_id: int) -> Response:
     return Response(status_code=204)
 
 
-@router.post("/preview")
+@router.post("/preview", response_model=PostmanPreviewResult)
 def api_preview(body: PreviewBody) -> dict[str, Any]:
     result = _build(_repo(), body.spec, _key(body.collection_id))
     return {

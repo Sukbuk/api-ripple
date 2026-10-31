@@ -82,6 +82,7 @@ describe("postman builder model", () => {
       description: "d",
       folder_strategy: "by_api_resource",
       auth: "auto",
+      chain_ids: false,
       variables: [
         { name: "client_secret", value: "", secret: true, description: "", rename_to: null },
         { name: "projectId", value: "b.1", secret: false, description: "", rename_to: "project" },
@@ -100,6 +101,7 @@ describe("postman builder model", () => {
       description: "",
       folder_strategy: "flat",
       auth: "2lo",
+      chain_ids: true,
       variables: [],
       created_at: "",
       updated_at: "",
@@ -111,6 +113,7 @@ describe("postman builder model", () => {
       pages: { a: row("a") },
     };
     const draft = fromSaved(saved);
+    expect(draft.chain_ids).toBe(true);
     expect(draft.items[0]).toMatchObject({ page_id: "a", folder: "F", state: "changed", method: "GET" });
     expect(draft.items[1]).toMatchObject({ page_id: "gone", title: "gone", state: "missing", name: "Old" });
     expect(isDirty(draft, JSON.stringify(toSpec(draft)))).toBe(false);

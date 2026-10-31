@@ -1580,6 +1580,7 @@ class Store:
                     current_norm = row["normalized_hash"]
 
             if current_norm == normalized_hash:
+                self._refresh_enrichment(conn, reg, model_json)
                 page_id = self._touch_page_registry(
                     conn,
                     page_id=page_id,
@@ -1649,6 +1650,31 @@ class Store:
 
             conn.execute("UPDATE pages SET page_id = ? WHERE page_key = ?", (page_id, page_key))
             return version_id
+
+    @staticmethod
+    def _refresh_enrichment(
+        conn: sqlite3.Connection, reg: sqlite3.Row | None, model_json: dict[str, Any]
+    ) -> None:
+        """Store the export-only fields (server URLs, parameter locations, request example) on a
+        page that has not otherwise changed. They are in no hash, so a page stored before they
+        existed would never get them. Only a difference in those fields alone is written."""
+        if not reg or not reg["current_version_id"]:
+            return
+        row = conn.execute(
+            "SELECT d.content_hash, d.model_json FROM page_versions v "
+            "JOIN documents d ON d.content_hash = v.content_hash WHERE v.id = ?",
+            (reg["current_version_id"],),
+        ).fetchone()
+        if not row or not row["model_json"]:
+            return
+        from apiripple.parse.models import strip_enrichment
+
+        old = json.loads(row["model_json"])
+        if old != model_json and strip_enrichment(old) == strip_enrichment(model_json):
+            conn.execute(
+                "UPDATE documents SET model_json = ? WHERE content_hash = ?",
+                (json.dumps(model_json), row["content_hash"]),
+            )
 
     def get_document_model_json(self, content_hash: str) -> dict[str, Any] | None:
         with self.connect() as conn:

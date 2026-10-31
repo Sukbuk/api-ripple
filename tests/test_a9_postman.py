@@ -280,22 +280,23 @@ def test_a_bare_path_with_no_server_uses_base_url_and_warns() -> None:
 def test_a_template_inside_a_segment_becomes_an_inline_variable() -> None:
     result = run([doc("a", url=APS + "/project/v1/hubs/b.{account_id}/projects")])
     req = requests_of(result.collection)[0]["request"]["url"]
-    assert req["path"] == ["project", "v1", "hubs", "b.{{account_id}}", "projects"]
-    assert "account_id" in env_of(result)
+    # The segment already spells "b.", so the request uses the ID without it.
+    assert req["path"] == ["project", "v1", "hubs", "b.{{account_id_without_b}}", "projects"]
+    assert {"account_id", "account_id_without_b"} <= set(env_of(result))
 
 
 def test_path_names_that_differ_only_by_case_share_a_variable_and_warn() -> None:
     result = run(
         [
-            doc("a", url=APS + "/x/{projectId}"),
-            doc("b", url=APS + "/y/{projectid}"),
+            doc("a", url=APS + "/x/{itemId}"),
+            doc("b", url=APS + "/y/{itemid}"),
         ]
     )
     env = env_of(result)
-    assert "projectId" in env and "projectid" not in env
+    assert "itemId" in env and "itemid" not in env
     assert any("differ only by case" in w for w in result.warnings)
     second = requests_of(result.collection)[1]["request"]["url"]["variable"][0]
-    assert second["value"] == "{{projectId}}"
+    assert second["value"] == "{{itemId}}"
 
 
 # -- headers and bodies -----------------------------------------------------------------------
@@ -815,3 +816,94 @@ def test_golden_collections_and_environments(case: str, request: pytest.FixtureR
             assert content == path.read_bytes(), (
                 f"{filename} changed; review it, then --update-golden"
             )
+
+
+# -- the "b." prefix on account, hub and project IDs --------------------------------------------
+
+from apiripple.postman.ids import id_form  # noqa: E402
+
+B_WORDINGS = [
+    ("The Forma project ID. Must be a UUID or a project ID of the form “b.{UUID}”.", "either"),
+    ("You can use a project ID either with a “b.” prefix or without a “b.” prefix.", "either"),
+    ('you need to remove the " b. " prefix. For example', "without"),
+    ("call GET hubs in the Data Management API and remove the “b.” prefix.", "without"),
+    ('the hub ID used in the Data Management API, with the " b. " prefix removed.', "without"),
+    ("Project IDs to Data Management Project IDs, prefix them withb.For example", "with"),
+    ("Prefix the ID with b. for Data Management.", "with"),
+    ("The ID of the hub.", ""),
+    ("", ""),
+]
+
+
+@pytest.mark.parametrize(("text", "form"), B_WORDINGS)
+def test_the_b_prefix_form_is_read_from_the_parameter_description(text: str, form: str) -> None:
+    assert id_form(text) == form
+
+
+def ids_selection() -> list[dict[str, Any]]:
+    return [
+        doc(
+            "dm",
+            url=APS + "/project/v1/hubs/{hub_id}/projects/{project_id}",
+            uri=[
+                Parameter(name="hub_id", description="Prefix the ID with b. for Data Management."),
+                Parameter(
+                    name="project_id", description="Prefix the ID with b. for Data Management."
+                ),
+            ],
+        ),
+        doc(
+            "issues",
+            url=APS + "/construction/issues/v1/projects/{projectId}/issues",
+            uri=[Parameter(name="projectId", description="Remove the “b.” prefix.")],
+        ),
+        doc(
+            "either",
+            url=APS + "/construction/forms/v1/projects/{projectId}/forms",
+            uri=[Parameter(name="projectId", description="A UUID or the form “b.{UUID}”.")],
+        ),
+    ]
+
+
+def test_one_id_variable_serves_every_form_and_a_script_derives_the_rest() -> None:
+    result = run(ids_selection())
+    urls = [r["request"]["url"] for r in requests_of(result.collection)]
+    values = [{v["key"]: v["value"] for v in u["variable"]} for u in urls]
+    assert values[0] == {"hub_id": "{{hub_id_with_b}}", "project_id": "{{project_id_with_b}}"}
+    assert values[1] == {"projectId": "{{project_id_without_b}}"}
+    assert values[2] == {"projectId": "{{project_id}}"}  # either form: as the user entered it
+    env = env_of(result)
+    assert {"project_id", "project_id_with_b", "project_id_without_b", "hub_id"} <= set(env)
+    assert "projectId" not in env and "hub_id_without_b" not in env
+    script = "\n".join(result.collection["event"][0]["script"]["exec"])
+    assert 'pm.environment.get("project_id")' in script
+    assert 'set("project_id_with_b"' in script and 'set("project_id_without_b"' in script
+    assert 'set("hub_id_with_b"' in script and 'set("hub_id_without_b"' not in script
+    notes = result.collection["info"]["description"]
+    assert "with or without the `b.` prefix" in notes
+    assert "`project_id`" in notes and "project_id_with_b" not in notes
+    jsonschema.Draft4Validator(SCHEMA).validate(result.collection)
+
+
+def test_the_derived_forms_follow_a_rename_and_the_id_script_comes_before_the_token_script() -> (
+    None
+):
+    docs = [
+        *ids_selection(),
+        doc("app", auth="app only", scopes=("s",), url=APS + "/x/{projectId}"),
+    ]
+    result = run(docs, variables=[VariableSpec(name="project_id", rename_to="proj")])
+    env = env_of(result)
+    assert {"proj", "proj_with_b", "proj_without_b"} <= set(env) and "project_id" not in env
+    text = serialize(result.collection).decode()
+    assert "{{proj_with_b}}" in text and "{{project_id" not in text
+    lines = result.collection["event"][0]["script"]["exec"]
+    joined = "\n".join(lines)
+    assert joined.index('get("proj")') < joined.index("/authentication/v2/token")
+
+
+def test_a_collection_with_no_prefix_sensitive_ids_has_no_id_script() -> None:
+    plain = run([doc("a", url=APS + "/things/{thingId}")])
+    assert "event" not in plain.collection
+    mentioned = run([doc("b", url=APS + "/x/{projectId}", uri=[Parameter(name="projectId")])])
+    assert "event" not in mentioned.collection  # nothing says which form, so no derived variables

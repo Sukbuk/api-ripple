@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from typing import Any
@@ -59,6 +60,7 @@ def _settings(spec: CollectionSpec) -> str:
         {
             "folder_strategy": spec.folder_strategy,
             "auth": spec.auth,
+            "chain_ids": spec.chain_ids,
             "variables": [v.model_dump(mode="json") for v in spec.variables],
         }
     )
@@ -90,6 +92,38 @@ class PostmanRepo:
             for c in collections
         ]
 
+    def attention(self) -> list[dict[str, Any]]:
+        """Saved collections with a changed or removed page, each with a fingerprint of exactly
+        which pages and versions, so a notification is sent once per state, not once per check."""
+        with self.store.connect() as conn:
+            names = {
+                r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM postman_collections")
+            }
+            rows = conn.execute(_ITEM_STATE).fetchall()
+        found: dict[int, dict[str, Any]] = {}
+        for row in rows:
+            state = _state(row)
+            if state == "ok" or row["collection_id"] not in names:
+                continue
+            entry = found.setdefault(
+                row["collection_id"],
+                {
+                    "id": row["collection_id"],
+                    "name": names[row["collection_id"]],
+                    "changed": 0,
+                    "missing": 0,
+                    "parts": [],
+                },
+            )
+            entry[state] += 1
+            entry["parts"].append(f"{row['page_id']}:{state}:{row['current_hash']}")
+        out = []
+        for entry in found.values():
+            parts = sorted(entry.pop("parts"))
+            entry["fingerprint"] = hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
+            out.append(entry)
+        return sorted(out, key=lambda e: e["id"])
+
     def get(self, collection_id: int) -> dict[str, Any] | None:
         """The definition, with each item's state, or None."""
         with self.store.connect() as conn:
@@ -114,6 +148,7 @@ class PostmanRepo:
             "description": row["description"],
             "folder_strategy": settings.get("folder_strategy", "by_api_resource"),
             "auth": settings.get("auth", "auto"),
+            "chain_ids": bool(settings.get("chain_ids", False)),
             "variables": settings.get("variables", []),
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
@@ -138,6 +173,7 @@ class PostmanRepo:
             description=found["description"],
             folder_strategy=found["folder_strategy"],
             auth=found["auth"],
+            chain_ids=found["chain_ids"],
             variables=[VariableSpec(**v) for v in found["variables"]],
             items=[
                 ItemSpec(page_id=i["page_id"], folder=i["folder"], name=i["name"])

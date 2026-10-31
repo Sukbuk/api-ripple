@@ -13,7 +13,9 @@ from typing import Any
 
 from apiripple.parse.models import PageDocument, PageKind
 from apiripple.postman import auth as auth_mod
+from apiripple.postman import chain as chain_mod
 from apiripple.postman.export import slugify
+from apiripple.postman.ids import derived_name, id_script
 from apiripple.postman.models import CollectionSpec
 from apiripple.postman.request import DEFAULT_ORIGIN, build_item, method_of, origin_of
 from apiripple.postman.variables import (
@@ -105,6 +107,11 @@ def _setup_notes(mode: str, path_names: list[str], ctx: Context) -> str:
         )
     if mode == "bearer_only":
         steps.append(f"Paste a token into `{n('access_token')}`.")
+    if ctx.derived:
+        steps.append(
+            "Enter account, hub and project IDs as you have them, with or without the `b.` prefix; "
+            "the collection works out the form each request needs."
+        )
     if path_names:
         steps.append(
             "Fill in the IDs the requests use: " + ", ".join(f"`{x}`" for x in path_names) + "."
@@ -182,26 +189,32 @@ def build(
 
     tree = _Tree(key)
     requests = 0
+    built_items: list[dict[str, Any]] = []
     for item, doc in chosen:
         name = (item.name or doc.display_name).strip() or doc.display_name
         built = build_item(doc, ctx, primary, plan, name)
         built["id"] = _uid(key, item.page_id)
         tree.add(_folder_path(doc, spec.folder_strategy, item.folder), built)
+        built_items.append(built)
         requests += 1
 
-    path_names = sorted(
-        {
-            v["key"]
-            for node in _walk_items(tree.root)
-            for v in node["request"]["url"].get("variable", [])
-        }
-    )
+    chained = chain_mod.apply(built_items, ctx) if spec.chain_ids else []
+
+    # The IDs the user fills in: what the path variables point at, but not the derived forms,
+    # which the collection's script sets from the one ID that was entered.
+    referenced = {
+        v["value"].strip("{}")
+        for node in _walk_items(tree.root)
+        for v in node["request"]["url"].get("variable", [])
+    }
+    derived = {ctx.n(derived_name(c, f)) for c, forms in ctx.derived.items() for f in forms}
+    path_names = sorted((referenced - derived) | {ctx.n(c) for c in ctx.derived})
     rows = finalize(ctx)
     description = "\n\n".join(
         p
         for p in (
             spec.description.strip(),
-            "## Setup\n" + _setup_notes(plan.mode, [ctx.n(x) for x in path_names], ctx),
+            "## Setup\n" + _setup_notes(plan.mode, path_names, ctx),
         )
         if p
     )
@@ -221,12 +234,14 @@ def build(
         collection["auth"] = auth_mod.oauth2_block(ctx.n)
     else:
         collection["auth"] = auth_mod.bearer_block(ctx.n)
+    script: list[str] = []
+    if ctx.derived:
+        script += id_script(ctx.derived, ctx.n)
     if plan.uses_2lo_script:
+        script += auth_mod.two_legged_script(ctx.n)
+    if script:
         collection["event"] = [
-            {
-                "listen": "prerequest",
-                "script": {"type": "text/javascript", "exec": auth_mod.two_legged_script(ctx.n)},
-            }
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": script}}
         ]
 
     environment = {
@@ -259,6 +274,7 @@ def build(
             "auth_mode": plan.mode,
             "scopes_2lo": plan.scopes_2lo,
             "scopes_3lo": plan.scopes_3lo,
+            "chained": chained,
             "variables": [
                 {
                     "name": name,

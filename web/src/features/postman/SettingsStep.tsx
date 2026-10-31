@@ -3,6 +3,7 @@ import {
   Banner,
   BannerDescription,
   Button,
+  Checkbox,
   FormControl,
   Input,
   Select,
@@ -124,6 +125,21 @@ export default function SettingsStep({ draft, patch, preview, previewError }: Pr
             </SelectContent>
           </Select>
         </FormControl>
+        <label className="flex items-start gap-2">
+          <Checkbox
+            aria-label="Pass IDs between requests"
+            checked={draft.chain_ids}
+            onCheckedChange={(v: boolean | "indeterminate") => patch({ chain_ids: v === true })}
+          />
+          <span>
+            Pass IDs between requests
+            <Typography variant="caption" className="block text-[var(--foreground-muted)]">
+              A list or create request that has a saved example fills in the ID that a later request
+              puts in its path, such as the first project in a list. It never replaces a value you
+              entered.
+            </Typography>
+          </span>
+        </label>
       </Stack>
 
       <Stack gap="sm">
