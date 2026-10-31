@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const distCandidates = [
-  join(process.cwd(), "..", "source", "tas_sync", "web", "static", "assets"),
+  join(process.cwd(), "..", "source", "apiripple", "web", "static", "assets"),
   join(process.cwd(), "dist", "assets"),
 ];
 const dist = distCandidates.find((p) => {

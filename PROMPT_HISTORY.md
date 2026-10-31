@@ -84,3 +84,49 @@ now complete m3 - m5
 complete m3 - m6
 
 Make the banner notifications on the overview page dismissible.
+
+The notification flyouts are horizontally cutting off and not containing all the components.
+
+Add a field in the setting for the neo4j password
+
+Analyze the project to understand the functionality and architecture. Pay special attention to the .copilot/ and docs/plan folders. Professionally critique and evaluate the .copilot/ folder. The new interim name for this tool is "APIRIPPLE". Plan to implement the new branding and functionality, add all additional plans and scoping to the existing docs and plan folder, and assimilate the copilot plans into your own. The intent is a more scalable, agnostic and configurable product. For theming and UI/UX, based on the dashboard image and UI plan, plan any needed changes to the weave-shadcn library (it remains the default). Keep a holistic view; seek approval.
+
+Start v4 implementation (A1 first commit: rename the Python package, solution and project files from tas_sync to apiripple, with a deprecated tas_sync shim).
+
+Continue with A1 (brand module and shims, workspace migrate, web brand and storage keys, weave-shadcn brand layer and ADSK schemes, brand-lint).
+
+analyze the current state of the project and the plans - pick up where plan v4 left off and continue implementation. If there are any gaps, propose a plan and close them. Think critically and ask clarifying questions if needed.
+
+continue with plans v4 & prerequisites as needed
+
+continue with implementation
+
+complete up to a3
+
+continue make sure to complete and update the todo checklist
+
+push, then next steps
+
+start a4
+
+keep all changes on current branch, complete a4 outstanding tasks
+
+complete weave work
+
+continue with a5
+
+pr merge complete
+
+https://github.com/Sukbuk/tas-sync/pull/4/checks (and CI screenshots, then the passing run on the CI fix)
+
+complete a4.5
+
+weave branch is pushed
+
+I do not what to merge the weave branch just yet. continue with w4-w8
+
+complete the open weave items as much as you can
+
+What needs to happen nexts
+
+Analyze the solution and plans. Get as much implementation done as possible before the usage budget runs out. Skip steps that need my action, do as much as you can to complete the remaining tasks.

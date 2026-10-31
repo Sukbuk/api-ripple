@@ -4,7 +4,7 @@ Playwright starts a **hermetic** API via `scripts/e2e_serve.py` (golden vault wo
 
 ```bash
 cd web
-npm run build   # required once so tas-sync can serve the SPA bundle
+npm run build   # required once so APIRipple can serve the SPA bundle
 npx playwright install
 npm run test:e2e
 ```

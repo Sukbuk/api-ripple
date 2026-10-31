@@ -6,7 +6,7 @@ if (-not (Test-Path $venvPip)) {
     Write-Error "Create .venv and pip install -e '.[dev]' first."
 }
 $outDir = Join-Path $PSScriptRoot "wheelhouse"
-$tmpDir = Join-Path $env:TEMP "tas-sync-wheel-tmp"
+$tmpDir = Join-Path $env:TEMP "apiripple-wheel-tmp"
 New-Item -ItemType Directory -Force -Path $outDir, $tmpDir | Out-Null
 Get-ChildItem $outDir -Filter *.whl -ErrorAction SilentlyContinue | Remove-Item -Force
 Get-ChildItem $outDir -Filter .offline-ready -ErrorAction SilentlyContinue | Remove-Item -Force
@@ -16,7 +16,7 @@ $trusted = @(
     "--trusted-host", "pypi.python.org",
     "--trusted-host", "files.pythonhosted.org"
 )
-$freeze = Join-Path $env:TEMP "tas-sync-freeze.txt"
+$freeze = Join-Path $env:TEMP "apiripple-freeze.txt"
 & $venvPip freeze | Where-Object {
     $_ -notmatch 'tas[-_]sync' -and $_ -notmatch 'git\+'
 } | Set-Content -Path $freeze -Encoding utf8

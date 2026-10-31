@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tas_sync.migrate.verify import repair_metrics, vault_note_scan
-from tas_sync.store.db import Store
-from tas_sync.vault.regions import merge_with_existing
+from apiripple.migrate.verify import repair_metrics, vault_note_scan
+from apiripple.store.db import Store
+from apiripple.vault.regions import merge_with_existing
 
 
 def test_vault_scan_counts_markers(tmp_path: Path) -> None:

@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from tas_sync.adapters.registry import default_adapter
-from tas_sync.fetch.policy import FetchPolicyError, validate_fetch_url
-from tas_sync.init_workspace import run_init
-from tas_sync.store.db import Store
-from tas_sync.workspace import ensure_workspace_layout, user_workspace_root
+from apiripple.adapters.registry import default_adapter
+from apiripple.fetch.policy import FetchPolicyError, validate_fetch_url
+from apiripple.init_workspace import run_init
+from apiripple.store.db import Store
+from apiripple.workspace import ensure_workspace_layout, user_workspace_root
 
 
 def test_fetch_policy_blocks_localhost(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -23,7 +23,7 @@ def test_fetch_policy_blocks_localhost(tmp_path: Path, monkeypatch: pytest.Monke
     )
     monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
     monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
-    from tas_sync.config import clear_settings_cache, get_settings
+    from apiripple.config import clear_settings_cache, get_settings
 
     clear_settings_cache()
     settings = get_settings()
@@ -48,17 +48,23 @@ def test_job_queue_two_queued(tmp_path: Path) -> None:
 def test_init_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ws = tmp_path / "ws"
     monkeypatch.chdir(tmp_path)
+    # run_init exports the workspace paths into os.environ; register them so teardown
+    # removes them and they can't outrank other tests' TAS_* settings.
+    for name in ("DATA_DIR", "CONFIG_DIR", "VAULT_DIR"):
+        for prefix in ("APIRIPPLE_", "TAS_"):
+            monkeypatch.setenv(prefix + name, "")
+            monkeypatch.delenv(prefix + name)
     code = run_init(ws, json_out=True)
     assert code == 0
     assert (ws / "config" / "settings.yaml").is_file()
-    assert (ws / "vault" / ".tas-sync-owned").is_file()
+    assert (ws / "vault" / ".apiripple-owned").is_file()
 
 
 def test_workspace_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("TAS_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.setenv("TAS_VAULT_DIR", str(tmp_path / "vault"))
-    from tas_sync.config import clear_settings_cache, get_settings
+    from apiripple.config import clear_settings_cache, get_settings
 
     clear_settings_cache()
     paths = ensure_workspace_layout(get_settings())

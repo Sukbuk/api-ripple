@@ -1,1 +1,2 @@
 docker/*.sh text eol=lf
+tests/golden/** text eol=lf

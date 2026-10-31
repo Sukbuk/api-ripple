@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "@/brand";
 import {
   Button,
   Card,
@@ -12,7 +13,7 @@ import {
 import { Link } from "react-router-dom";
 import { useJobAction } from "@/jobs/useJobAction";
 
-const STORAGE_KEY = "tas-sync-onboarding-dismissed";
+const STORAGE_KEY = STORAGE_KEYS.onboardingDismissed.key;
 
 type SetupChecklistProps = {
   vaultDir?: string;
@@ -122,7 +123,7 @@ export default function SetupChecklist({
             Rebuild the knowledge graph after sync. Neo4j is optional for Cypher — skip if you only need the vault.
           </Typography>
           <Button variant="outline" size="sm" asChild>
-            <Link to="/graph">Open graph explorer</Link>
+            <Link to="/explore/graph">Open graph explorer</Link>
           </Button>
         </Stack>
       ),

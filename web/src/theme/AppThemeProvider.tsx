@@ -17,8 +17,10 @@ import {
   readStoredThemePrefs,
   resolveThemeName,
   STORAGE_KEY,
+  type BrandChoice,
   type DarkColorPalette,
   type AppearanceMode,
+  type SchemeFamily,
   type ThemePrefs,
 } from "@/theme/themePrefs";
 
@@ -28,6 +30,8 @@ type ThemePrefsContextValue = {
   setAppearance: (appearance: AppearanceMode) => void;
   setDarkColor: (darkColor: DarkColorPalette) => void;
   setDensity: (density: Density) => void;
+  setFamily: (family: SchemeFamily) => void;
+  setBrand: (brand: BrandChoice) => void;
   setPrefs: (prefs: ThemePrefs) => void;
 };
 
@@ -98,8 +102,22 @@ export default function AppThemeProvider({ children }: { children: ReactNode }) 
     [prefs, setPrefs],
   );
 
+  const setFamily = useCallback(
+    (family: SchemeFamily) => {
+      setPrefs({ ...prefs, family });
+    },
+    [prefs, setPrefs],
+  );
+
+  const setBrand = useCallback(
+    (brand: BrandChoice) => {
+      setPrefs({ ...prefs, brand });
+    },
+    [prefs, setPrefs],
+  );
+
   useEffect(() => {
-    document.documentElement.dataset.tasTheme = prefs.appearance;
+    document.documentElement.dataset.appearance = prefs.appearance;
   }, [prefs.appearance]);
 
   useEffect(() => {
@@ -113,14 +131,21 @@ export default function AppThemeProvider({ children }: { children: ReactNode }) 
       setAppearance,
       setDarkColor,
       setDensity,
+      setFamily,
+      setBrand,
       setPrefs,
     }),
-    [prefs, themeName, setAppearance, setDarkColor, setDensity, setPrefs],
+    [prefs, themeName, setAppearance, setDarkColor, setDensity, setFamily, setBrand, setPrefs],
   );
 
   return (
     <ThemePrefsContext.Provider value={contextValue}>
-      <ThemeProvider theme={themeName} onThemeChange={() => undefined} applyToDocument>
+      <ThemeProvider
+        theme={themeName}
+        brand={prefs.brand}
+        onThemeChange={() => undefined}
+        applyToDocument
+      >
         {children}
       </ThemeProvider>
     </ThemePrefsContext.Provider>

@@ -17,7 +17,7 @@ staging/
 web/node_modules/
 web/dist/
 web/build/
-web/public/
+web/public/fonts/
 weave-shadcn/
 docker/certs/*.crt
 docker/certs/*.pem
@@ -26,6 +26,8 @@ docker/wheelhouse/*.whl
 docker/wheelhouse/.offline-ready
 docs/reference/
 web/static/
-source/tas_sync/web/static/
-source/tas_sync.egg-info/
+source/apiripple/web/static/
+source/apiripple.egg-info/
 .copilot/
+web/test-results/
+web/playwright-report/

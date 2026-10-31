@@ -14,6 +14,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  DiffView,
+  FilterBar,
   Tabs,
   TabsContent,
   TabsList,
@@ -34,8 +36,7 @@ import {
   fetchChangesSummary,
   fetchVersionDiff,
   type ChangeRecord,
-} from "@/api/tasSyncApi";
-import DiffView from "@/ui/adapters/DiffView";
+} from "@/api/endpoints";
 
 const PAGE_SIZE = 40;
 
@@ -57,6 +58,32 @@ function intervalRuns(
   }
   return {};
 }
+
+const CHANGE_FACETS = [
+  {
+    id: "type",
+    label: "Category",
+    options: [
+      { value: "endpoint", label: "Endpoint" },
+      { value: "body", label: "Body" },
+      { value: "param", label: "Parameter" },
+      { value: "scope", label: "Scope" },
+      { value: "prose", label: "Prose" },
+      { value: "page", label: "Page" },
+    ],
+  },
+  {
+    id: "severity",
+    label: "Severity",
+    options: [
+      { value: "breaking", label: "Breaking" },
+      { value: "potential_breaking", label: "May break" },
+      { value: "non_breaking", label: "Compatible" },
+      { value: "additive", label: "Additive" },
+      { value: "docs", label: "Docs" },
+    ],
+  },
+];
 
 export default function ChangesPage() {
   useDocumentTitle("Changes");
@@ -138,7 +165,7 @@ export default function ChangesPage() {
     enabled: Boolean(selected?.page_id && diffMode === "unified"),
     queryFn: async () => {
       const pageId = selected!.page_id!;
-      const { fetchPageVersions } = await import("@/api/tasSyncApi");
+      const { fetchPageVersions } = await import("@/api/endpoints");
       const versions = await fetchPageVersions(pageId, 10);
       const list = versions.versions;
       if (list.length < 2) return null;
@@ -226,31 +253,20 @@ export default function ChangesPage() {
             onChange={(e: ChangeEvent<HTMLInputElement>) => setFilter("q", e.target.value)}
             aria-label="Search changes"
           />
-          <Select value={changeType || "all"} onValueChange={(v: string) => setFilter("type", v === "all" ? "" : v)}>
-            <SelectTrigger className="w-36" aria-label="Category">
-              <SelectValue placeholder="Category" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
-              <SelectItem value="endpoint">Endpoint</SelectItem>
-              <SelectItem value="body">Body</SelectItem>
-              <SelectItem value="param">Parameter</SelectItem>
-              <SelectItem value="scope">Scope</SelectItem>
-              <SelectItem value="prose">Prose</SelectItem>
-              <SelectItem value="page">Page</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={severity || "all"} onValueChange={(v: string) => setFilter("severity", v === "all" ? "" : v)}>
-            <SelectTrigger className="w-36" aria-label="Severity">
-              <SelectValue placeholder="Severity" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All severities</SelectItem>
-              <SelectItem value="breaking">Breaking</SelectItem>
-              <SelectItem value="additive">Additive</SelectItem>
-              <SelectItem value="docs">Docs</SelectItem>
-            </SelectContent>
-          </Select>
+          <FilterBar
+            facets={CHANGE_FACETS}
+            value={{ ...(changeType ? { type: changeType } : {}), ...(severity ? { severity } : {}) }}
+            onChange={(next) => {
+              const merged = new URLSearchParams(params);
+              for (const k of ["type", "severity"]) {
+                if (next[k]) merged.set(k, next[k]);
+                else merged.delete(k);
+              }
+              merged.set("offset", "0");
+              setParams(merged);
+            }}
+            resultCount={data?.total}
+          />
         </Stack>
         </PageBlock>
         </Stack>

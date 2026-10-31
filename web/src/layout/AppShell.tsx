@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/brand";
 import {
   Box,
   Breadcrumb,
@@ -29,7 +30,7 @@ import {
   TopNav,
   Typography,
 } from "@adsk/weave-shadcn";
-import { HelpCircle, Menu, Search } from "lucide-react";
+import { ChevronRight, HelpCircle, Menu, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -41,7 +42,9 @@ type CommandPaletteDialogProps = {
   children?: ReactNode;
 };
 const CommandPaletteDialog = CommandDialog as (props: CommandPaletteDialogProps) => JSX.Element;
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useBreadcrumbItems } from "@/layout/breadcrumbs";
+import ContextPanel from "@/layout/ContextPanel";
+import { Link, Outlet, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import HelpDrawer from "@/components/HelpDrawer";
@@ -57,6 +60,7 @@ import { useConnectionToast } from "@/jobs/useConnectionToast";
 import { useJobAction } from "@/jobs/useJobAction";
 import { resetOnboardingDismissed } from "@/features/overview/SetupChecklist";
 import { useShellUiStore } from "@/stores/shellUiStore";
+import type { GlobalOverview, RegistrySearch } from "@/api/generated/models";
 import QuickOpenDialog from "@/components/QuickOpenDialog";
 import ThemeMenu from "@/theme/ThemeMenu";
 
@@ -72,6 +76,14 @@ export default function AppShell() {
   const [quickOpen, setQuickOpen] = useState(false);
   const sidebarCollapsed = useShellUiStore((s) => s.sidebarCollapsed);
   const setSidebarCollapsed = useShellUiStore((s) => s.setSidebarCollapsed);
+  const collapsedGroups = useShellUiStore((s) => s.collapsedGroups);
+  const toggleGroup = useShellUiStore((s) => s.toggleGroup);
+  const contextOpen = useShellUiStore((s) => s.contextPanelOpen);
+  const setContextOpen = useShellUiStore((s) => s.setContextPanelOpen);
+  const contextWidth = useShellUiStore((s) => s.contextPanelWidth);
+  const setContextWidth = useShellUiStore((s) => s.setContextPanelWidth);
+  const domainMatch = useMatch("/d/:domainId/*");
+  const [paletteAllDomains, setPaletteAllDomains] = useState(false);
 
   const syncJob = useJobAction("sync");
   const graphJob = useJobAction("graph_rebuild");
@@ -80,6 +92,7 @@ export default function AppShell() {
   const features = useFeatures();
   const navGroups = useMemo(() => navGroupsForFeatures(features), [features]);
   const currentNav = navItemForPath(location.pathname);
+  const crumbs = useBreadcrumbItems();
   useJobDocumentTitle(currentNav?.label);
   useConnectionToast();
 
@@ -97,6 +110,24 @@ export default function AppShell() {
     refetchInterval: 15000,
   });
 
+  const { data: registryOverview } = useQuery({
+    queryKey: ["registry-overview"],
+    queryFn: () => api<GlobalOverview>("/api/registry/overview"),
+    refetchInterval: 30_000,
+  });
+  const attention = registryOverview?.needs_attention.length ?? 0;
+  const paletteDomain = domainMatch && !paletteAllDomains ? domainMatch.params.domainId : undefined;
+  const { data: registryHits } = useQuery({
+    queryKey: ["palette-registry", cmdSearch, paletteDomain ?? ""],
+    enabled: cmdOpen && cmdSearch.trim().length >= 2,
+    queryFn: () =>
+      api<RegistrySearch>(
+        `/api/registry/search?q=${encodeURIComponent(cmdSearch.trim())}${
+          paletteDomain ? `&domain_id=${encodeURIComponent(paletteDomain)}` : ""
+        }`,
+      ),
+    staleTime: 10_000,
+  });
   const { data: searchHits } = useQuery({
     queryKey: ["palette-search", cmdSearch],
     enabled: cmdOpen && cmdSearch.trim().length >= 2,
@@ -124,7 +155,7 @@ export default function AppShell() {
           size="sm"
           className="hidden sm:inline-flex"
           onClick={() => setCmdOpen(true)}
-          aria-label="Open command palette"
+          aria-label="Open command palette, Ctrl K"
         >
           <Search className="mr-1 size-4" aria-hidden />
           <span className="text-[var(--foreground-muted)]">Ctrl K</span>
@@ -145,29 +176,49 @@ export default function AppShell() {
     [jobTrayOpen],
   );
 
+  const badgeFor = (to: string): ReactNode => {
+    if (to === "/domains" && attention > 0) {
+      return (
+        <span aria-label={`${attention} source${attention === 1 ? "" : "s"} need attention`}>
+          {attention}
+        </span>
+      );
+    }
+    return undefined;
+  };
+
   const renderNav = (onNavigate?: () => void) => (
     <>
-      {navGroups.map((group) => (
-        <SidebarGroup key={group.id} label={group.label}>
-          {group.items.map((item) => {
-            const Icon = item.icon;
-            return (
-              <SidebarNavItem
-                key={item.to}
-                id={item.to}
-                href={item.to}
-                icon={<Icon className="size-4" aria-hidden />}
-                onClick={() => {
-                  navigate(item.to);
-                  onNavigate?.();
-                }}
-              >
-                {item.label}
-              </SidebarNavItem>
-            );
-          })}
-        </SidebarGroup>
-      ))}
+      {navGroups.map((group) => {
+        return (
+          <SidebarGroup
+            key={group.id}
+            label={group.label}
+            collapsible={group.collapsible}
+            open={group.collapsible ? !collapsedGroups.includes(group.id) : undefined}
+            onOpenChange={group.collapsible ? () => toggleGroup(group.id) : undefined}
+          >
+            {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <SidebarNavItem
+                      key={item.to}
+                      id={item.to}
+                      href={item.to}
+                      icon={<Icon className="size-4" aria-hidden />}
+                      badge={badgeFor(item.to)}
+                      onClick={() => {
+                        navigate(item.to);
+                        onNavigate?.();
+                      }}
+                    >
+                      {item.label}
+                    </SidebarNavItem>
+                  );
+                })}
+          </SidebarGroup>
+        );
+      })}
     </>
   );
 
@@ -183,6 +234,11 @@ export default function AppShell() {
         e.preventDefault();
         setQuickOpen(true);
       }
+      if (e.key === "[" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        setContextOpen(!useShellUiStore.getState().contextPanelOpen);
+      }
       if (e.altKey && (e.key === "j" || e.key === "J")) {
         e.preventDefault();
         setJobTrayOpen((v) => !v);
@@ -196,7 +252,19 @@ export default function AppShell() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [setContextOpen]);
+
+  const mainArea = (
+    <Box
+      id="main"
+      className="flex h-full min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden p-[var(--space-page)]"
+      role="main"
+    >
+      <Outlet />
+    </Box>
+  );
+  const showContext =
+    !isNarrow && (location.pathname.startsWith("/domains") || location.pathname.startsWith("/d/"));
 
   return (
     <>
@@ -204,7 +272,8 @@ export default function AppShell() {
       <NotificationToaster />
       <Box className="flex h-full min-h-screen flex-col">
         <TopNav
-          productName="TAS Sync"
+          logo={<img src="/brand/apiripple-dark.svg" alt="" width={24} height={24} />}
+          productName={APP_NAME}
           actions={topNavActions}
           contextSwitcher={
             isNarrow ? (
@@ -224,11 +293,23 @@ export default function AppShell() {
                       <Link to="/">Home</Link>
                     </BreadcrumbLink>
                   </BreadcrumbItem>
-                  {currentNav && currentNav.to !== "/" ? (
-                    <BreadcrumbItem>
-                      <BreadcrumbPage>{currentNav.label}</BreadcrumbPage>
-                    </BreadcrumbItem>
-                  ) : null}
+                  {crumbs
+                    ? crumbs.map((c, i) => (
+                        <BreadcrumbItem key={`${c.label}-${i}`}>
+                          {c.to && i < crumbs.length - 1 ? (
+                            <BreadcrumbLink asChild>
+                              <Link to={c.to}>{c.label}</Link>
+                            </BreadcrumbLink>
+                          ) : (
+                            <BreadcrumbPage>{c.label}</BreadcrumbPage>
+                          )}
+                        </BreadcrumbItem>
+                      ))
+                    : currentNav && currentNav.to !== "/" ? (
+                        <BreadcrumbItem>
+                          <BreadcrumbPage>{currentNav.label}</BreadcrumbPage>
+                        </BreadcrumbItem>
+                      ) : null}
                 </BreadcrumbList>
               </Breadcrumb>
             )
@@ -245,7 +326,7 @@ export default function AppShell() {
               onCollapsedChange={setSidebarCollapsed}
             >
               <SidebarHeader>
-                <Typography variant="label">tas-sync</Typography>
+                <Typography variant="label">{APP_NAME}</Typography>
               </SidebarHeader>
               <SidebarContent>{renderNav()}</SidebarContent>
               <SidebarFooter>
@@ -263,13 +344,31 @@ export default function AppShell() {
             </Sidebar>
             </nav>
           ) : null}
-          <Box
-            id="main"
-            className="flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden p-[var(--space-page)]"
-            role="main"
-          >
-            <Outlet />
-          </Box>
+          {showContext && contextOpen ? (
+            <>
+              <ContextPanel
+                width={contextWidth}
+                onResize={setContextWidth}
+                onCollapse={() => setContextOpen(false)}
+              />
+              {mainArea}
+            </>
+          ) : (
+            <>
+              {showContext ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="self-start"
+                  aria-label="Show the domain panel ([)"
+                  onClick={() => setContextOpen(true)}
+                >
+                  <ChevronRight className="size-4" aria-hidden />
+                </Button>
+              ) : null}
+              {mainArea}
+            </>
+          )}
         </Box>
         <StatusBar>
           <StatusBarItem label={<Status variant={health ? "success" : "warning"}>API</Status>} />
@@ -322,6 +421,21 @@ export default function AppShell() {
           value={cmdSearch}
           onValueChange={setCmdSearch}
         />
+        {domainMatch ? (
+          <div className="flex items-center gap-2 px-3 py-1 text-sm">
+            <span>
+              Searching {paletteAllDomains ? "all domains" : `in ${domainMatch.params.domainId}`}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-pressed={paletteAllDomains}
+              onClick={() => setPaletteAllDomains((v) => !v)}
+            >
+              All domains
+            </Button>
+          </div>
+        ) : null}
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>
           <CommandGroup heading="Navigate">
@@ -343,13 +457,45 @@ export default function AppShell() {
             <CommandItem onSelect={() => { runGraph(); setCmdOpen(false); }}>Rebuild knowledge graph</CommandItem>
             <CommandItem onSelect={() => { runNeo(); setCmdOpen(false); }}>Publish to Neo4j</CommandItem>
           </CommandGroup>
+          {(registryHits?.sources ?? []).length > 0 ? (
+            <CommandGroup heading="Sources">
+              {(registryHits?.sources ?? []).map((src) => (
+                <CommandItem
+                  key={src.id}
+                  onSelect={() => {
+                    navigate(`/d/${src.domain_id}/s/${src.id}`);
+                    setCmdOpen(false);
+                    setCmdSearch("");
+                  }}
+                >
+                  {src.display_name}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
+          {(registryHits?.documents ?? []).length > 0 ? (
+            <CommandGroup heading="Documents">
+              {(registryHits?.documents ?? []).map((doc) => (
+                <CommandItem
+                  key={doc.page_id}
+                  onSelect={() => {
+                    navigate(`/d/${doc.domain_id}/s/${doc.source_id}/documents`);
+                    setCmdOpen(false);
+                    setCmdSearch("");
+                  }}
+                >
+                  {doc.display_name ?? doc.page_id}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
           {(searchHits ?? []).length > 0 ? (
             <CommandGroup heading="Entities">
               {(searchHits ?? []).map((hit) => (
                 <CommandItem
                   key={`${hit.kind}-${hit.id}`}
                   onSelect={() => {
-                    navigate(`/graph?focus=${encodeURIComponent(hit.id)}`);
+                    navigate(`/explore/graph?focus=${encodeURIComponent(hit.id)}`);
                     setCmdOpen(false);
                     setCmdSearch("");
                   }}

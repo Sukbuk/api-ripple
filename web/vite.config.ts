@@ -12,7 +12,7 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
   },
   build: {
-    outDir: path.resolve(__dirname, "../source/tas_sync/web/static"),
+    outDir: path.resolve(__dirname, "../source/apiripple/web/static"),
     emptyOutDir: true,
     rollupOptions: {
       output: {

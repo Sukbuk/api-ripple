@@ -6,11 +6,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tas_sync.config import Settings, clear_settings_cache
-from tas_sync.fetch.client import FetchClient
-from tas_sync.path_safety import PATH_MARKER
-from tas_sync.run import run_sync
-from tas_sync.store.db import Store
+from apiripple.config import Settings, clear_settings_cache
+from apiripple.fetch.client import FetchClient
+from apiripple.fetch.policy import FetchPolicy
+from apiripple.path_safety import PATH_MARKER
+from apiripple.run import run_sync
+from apiripple.store.db import Store
 from tests.helpers.aps_mock_transport import aps_mock_transport
 
 FIXTURE_HTML = Path(__file__).parent / "fixtures" / "assets-batch-create.html"
@@ -35,7 +36,6 @@ def _setup_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     _mark_owned(vault)
     _mark_owned(staging)
 
-    toc = json.loads(FIXTURE_TOC.read_text(encoding="utf-8"))
     (cfg / "sources.yaml").write_text(
         yaml.safe_dump(
             {
@@ -65,12 +65,14 @@ def _setup_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
         requests_per_second=100.0,
         max_retries=0,
     )
-    monkeypatch.setattr("tas_sync.config.get_settings", lambda: settings)
+    monkeypatch.setattr("apiripple.config.get_settings", lambda: settings)
     return settings
 
 
 @pytest.mark.asyncio
-async def test_sync_twice_all_304_preserves_vault_note(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_sync_twice_all_304_preserves_vault_note(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     settings = _setup_env(tmp_path, monkeypatch)
     html = FIXTURE_HTML.read_bytes()
     toc = json.loads(FIXTURE_TOC.read_text(encoding="utf-8"))
@@ -81,6 +83,7 @@ async def test_sync_twice_all_304_preserves_vault_note(tmp_path: Path, monkeypat
     )
     client = FetchClient(
         user_agent=settings.user_agent,
+        policy=FetchPolicy.unrestricted_for_tests(),
         max_concurrency=2,
         requests_per_second=100.0,
         max_retries=0,

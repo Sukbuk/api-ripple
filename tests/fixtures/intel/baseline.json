@@ -1,0 +1,7 @@
+{
+ "min_accuracy": 1.0,
+ "max_false_breaking": 0,
+ "max_duplicates": 0,
+ "min_precision": 0.8,
+ "min_recall": 0.8
+}

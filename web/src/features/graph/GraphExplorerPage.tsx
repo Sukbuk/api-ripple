@@ -52,7 +52,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, api, postJson } from "@/api/client";
 import PageFrame from "@/components/PageFrame";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/layout";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@adsk/weave-shadcn";
 import GraphViewSettings from "@/features/graph/GraphViewSettings";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useJobAction } from "@/jobs/useJobAction";
@@ -664,7 +664,7 @@ export default function GraphExplorerPage() {
         <Banner variant="warning">
           <BannerTitle>Neo4j offline — showing SQLite subset</BannerTitle>
           <BannerDescription>
-            Set `TAS_NEO4J_PASSWORD`, run `docker compose up neo4j`, then publish to Neo4j for the full canvas.
+            Set `APIRIPPLE_NEO4J_PASSWORD`, run `docker compose up neo4j`, then publish to Neo4j for the full canvas.
           </BannerDescription>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" variant="outline" asChild>

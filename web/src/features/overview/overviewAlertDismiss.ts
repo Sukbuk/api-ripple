@@ -1,4 +1,5 @@
-const STORAGE_KEY = "tas-sync-overview-alerts-dismissed";
+import { STORAGE_KEYS } from "@/brand";
+const STORAGE_KEY = STORAGE_KEYS.overviewAlertsDismissed.key;
 
 function readDismissedKeys(): string[] {
   try {

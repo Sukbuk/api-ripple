@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/brand";
 import {
   Alert,
   AlertDescription,
@@ -35,7 +36,7 @@ import {
   fetchVaultTree,
   putVaultFile,
   restoreVaultTrash,
-} from "@/api/tasSyncApi";
+} from "@/api/endpoints";
 import VaultWorkspaceLayout from "./VaultWorkspaceLayout";
 import "./vaultWorkspace.css";
 import VaultExplorerHeader from "./explorer/VaultExplorerHeader";
@@ -501,7 +502,7 @@ export default function VaultWorkspacePage() {
           <Alert variant="warning">
             <AlertTitle>{conflicts!.items.length} vault conflict(s)</AlertTitle>
             <AlertDescription>
-              Generated sections were edited outside TAS Sync. Open affected notes to compare and resolve.
+              Generated sections were edited outside {APP_NAME}. Open affected notes to compare and resolve.
             </AlertDescription>
           </Alert>
         ) : null

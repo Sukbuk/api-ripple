@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tas_sync.discovery.toc import DiscoveredPage
-from tas_sync.identity.page_id import assign_page_ids, compute_page_id
-from tas_sync.parse.models import PageDocument, PageKind
-from tas_sync.pipeline.normalize import normalized_document_hash
-from tas_sync.store.db import Store
+from apiripple.discovery.toc import DiscoveredPage
+from apiripple.identity.page_id import assign_page_ids, compute_page_id
+from apiripple.parse.models import PageDocument, PageKind
+from apiripple.pipeline.normalize import normalized_document_hash
+from apiripple.store.db import Store
 
 
 def test_compute_page_id_from_chain() -> None:
@@ -203,5 +203,7 @@ def test_record_page_version_handles_insert_race_on_page_key(tmp_path: Path) -> 
         **{**common, "normalized_hash": "norm2", "content_hash": "sha256:2", "markdown": "# v2"},
     )
     with store.connect() as conn:
-        n = conn.execute("SELECT COUNT(*) AS n FROM page_registry WHERE page_key = ?", ("pk-race",)).fetchone()["n"]
+        n = conn.execute(
+            "SELECT COUNT(*) AS n FROM page_registry WHERE page_key = ?", ("pk-race",)
+        ).fetchone()["n"]
     assert n == 1

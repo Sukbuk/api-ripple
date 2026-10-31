@@ -1,11 +1,11 @@
 {
-  "name": "tas-sync-dashboard",
+  "name": "apiripple-dashboard",
   "private": true,
   "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "generate:api": "python scripts/export-openapi.py",
+    "generate:api": "python scripts/export-openapi.py && openapi-typescript openapi.json -o src/api/generated/schema.ts",
     "build": "node scripts/theme-first-paint.mjs && vite build",
     "check:budget": "node scripts/check-bundle-budget.mjs",
     "preview": "vite preview",
@@ -14,7 +14,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@adsk/weave-shadcn": "file:vendor/adsk-weave-shadcn-1.1.0.tgz",
+    "@adsk/weave-shadcn": "file:vendor/adsk-weave-shadcn-1.2.0-alpha.8.tgz",
     "@codemirror/autocomplete": "^6.18.6",
     "@codemirror/commands": "^6.8.0",
     "@codemirror/lang-markdown": "^6.3.2",
@@ -53,6 +53,7 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^25.0.1",
+    "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.1.5",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",

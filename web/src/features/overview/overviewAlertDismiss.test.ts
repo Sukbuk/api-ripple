@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { STORAGE_KEYS } from "@/brand";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   dismissOverviewAlert,
@@ -6,7 +7,7 @@ import {
   loadOverviewAlertDismissedKeys,
 } from "@/features/overview/overviewAlertDismiss";
 
-const STORAGE_KEY = "tas-sync-overview-alerts-dismissed";
+const STORAGE_KEY = STORAGE_KEYS.overviewAlertsDismissed.key;
 
 describe("overviewAlertDismiss", () => {
   beforeEach(() => {

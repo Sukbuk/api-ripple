@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "@/brand";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -11,6 +12,12 @@ type VaultLayoutState = {
 export type VaultEditorMode = "preview" | "edit" | "split";
 
 type ShellUiState = {
+  collapsedGroups: string[];
+  toggleGroup: (id: string) => void;
+  contextPanelOpen: boolean;
+  setContextPanelOpen: (open: boolean) => void;
+  contextPanelWidth: number;
+  setContextPanelWidth: (px: number) => void;
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
@@ -32,6 +39,15 @@ const defaultVaultLayout: VaultLayoutState = {
 export const useShellUiStore = create<ShellUiState>()(
   persist(
     (set, get) => ({
+      collapsedGroups: [],
+      toggleGroup: (id) => {
+        const cur = get().collapsedGroups;
+        set({ collapsedGroups: cur.includes(id) ? cur.filter((g) => g !== id) : [...cur, id] });
+      },
+      contextPanelOpen: true,
+      setContextPanelOpen: (open) => set({ contextPanelOpen: open }),
+      contextPanelWidth: 280,
+      setContextPanelWidth: (px) => set({ contextPanelWidth: Math.max(200, Math.min(480, px)) }),
       sidebarCollapsed: false,
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
       toggleSidebar: () => set({ sidebarCollapsed: !get().sidebarCollapsed }),
@@ -55,6 +71,6 @@ export const useShellUiStore = create<ShellUiState>()(
       vaultEditorMode: "preview",
       setVaultEditorMode: (mode) => set({ vaultEditorMode: mode }),
     }),
-    { name: "tas-shell-ui-v2" },
+    { name: STORAGE_KEYS.shellUi.key },
   ),
 );

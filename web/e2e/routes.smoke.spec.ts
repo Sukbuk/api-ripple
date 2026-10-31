@@ -8,6 +8,7 @@ const routes = [
   "/cypher",
   "/ontology",
   "/changes",
+  "/inbox",
   "/search",
   "/jobs",
   "/schedule",
@@ -27,6 +28,8 @@ test.describe("route smoke", () => {
       page.on("response", (res) => {
         const url = res.url();
         if (!url.includes("/api/")) return;
+        // Neo4j is optional: the graph API answers 503 when it is offline and the page falls back.
+        if (res.status() === 503 && url.includes("/api/graph/")) return;
         if (res.status() >= 400) {
           badResponses.push(`${res.status()} ${url}`);
         }

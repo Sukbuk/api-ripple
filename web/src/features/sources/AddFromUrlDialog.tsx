@@ -15,7 +15,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState, type ChangeEvent } from "react";
 import { ApiError, postJson } from "@/api/client";
 import type { ResolveTargetResponse } from "@/api/generated/models";
-import { resolveTarget } from "@/api/tasSyncApi";
+import { resolveTarget } from "@/api/endpoints";
 import { appNotify } from "@/lib/notifyApp";
 import { useJobAction } from "@/jobs/useJobAction";
 

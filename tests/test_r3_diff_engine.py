@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from tas_sync.diff.engine import ChangeItem, diff_documents
-from tas_sync.parse.models import (
+from apiripple.diff.engine import ChangeItem, diff_documents
+from apiripple.parse.models import (
     HttpEndpoint,
     PageDocument,
     PageKind,
@@ -42,7 +42,9 @@ def test_remove_response_field_is_breaking() -> None:
             )
         ],
     )
-    curr = HttpEndpoint(method="POST", response_bodies=[ResponseBody(status_code="200", parameters=[])])
+    curr = HttpEndpoint(
+        method="POST", response_bodies=[ResponseBody(status_code="200", parameters=[])]
+    )
     items = _diff_eps(prev, curr)
     assert any(i.severity == "breaking" and "removed" in i.message for i in items)
     assert any(i.path.startswith("response.200") for i in items)
@@ -79,7 +81,7 @@ def test_add_scope_is_breaking() -> None:
 
 
 def test_interval_summary_counts_match_store(tmp_path) -> None:
-    from tas_sync.store.db import Store
+    from apiripple.store.db import Store
 
     store = Store(tmp_path / "state.db")
     store.init_schema()
@@ -88,8 +90,24 @@ def test_interval_summary_counts_match_store(tmp_path) -> None:
     store.record_change(run_a, "k2", "scope", {"message": "b", "severity": "additive"})
     run_b = store.start_run(kind="sync")
     store.record_change(run_b, "k3", "prose", {"message": "c", "severity": "docs"})
-    store.finish_run(run_a, status="success", pages_total=1, pages_ok=1, pages_not_modified=0, pages_failed=0, summary={})
-    store.finish_run(run_b, status="success", pages_total=1, pages_ok=1, pages_not_modified=0, pages_failed=0, summary={})
+    store.finish_run(
+        run_a,
+        status="success",
+        pages_total=1,
+        pages_ok=1,
+        pages_not_modified=0,
+        pages_failed=0,
+        summary={},
+    )
+    store.finish_run(
+        run_b,
+        status="success",
+        pages_total=1,
+        pages_ok=1,
+        pages_not_modified=0,
+        pages_failed=0,
+        summary={},
+    )
 
     summary = store.summarize_changes(from_run_id=run_a, to_run_id=run_b)
     assert summary["total"] == 3

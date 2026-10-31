@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "@/brand";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { GraphGroupBy } from "@/ui/adapters/graph/graphGrouping";
@@ -66,6 +67,6 @@ export const useGraphViewStore = create<GraphViewState>()(
           panelSizes: { ...defaultGraphPanelSizes },
         }),
     }),
-    { name: "tas-graph-view-v1" },
+    { name: STORAGE_KEYS.graphView.key },
   ),
 );

@@ -1,16 +1,15 @@
 from __future__ import annotations
 
-import time
 from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from tas_sync.config import clear_settings_cache, get_settings
-from tas_sync.store.db import Store, utc_now_iso
-from tas_sync.web.app import app
-from tas_sync.web.event_bus import JobEvent, event_bus
-from tas_sync.web.progress import ProgressReporter
+from apiripple.config import clear_settings_cache, get_settings
+from apiripple.store.db import Store, utc_now_iso
+from apiripple.web.app import app
+from apiripple.web.event_bus import JobEvent, event_bus
+from apiripple.web.progress import ProgressReporter
 
 
 def test_job_logs_and_phases(tmp_path: Path, monkeypatch) -> None:
@@ -103,7 +102,7 @@ def test_graph_rebuild_enqueues_job(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("TAS_DATA_DIR", str(data))
     clear_settings_cache()
 
-    with patch("tas_sync.web.jobs._execute_job", lambda *_a, **_k: None):
+    with patch("apiripple.web.jobs._execute_job", lambda *_a, **_k: None):
         with TestClient(app) as client:
             r = client.post("/api/graph/rebuild")
             assert r.status_code == 201

@@ -1,3 +1,4 @@
+import { APP_NAME, TAGLINE } from "@/brand";
 import {
   Button,
   Input,
@@ -36,6 +37,9 @@ export default function SettingsPage() {
     vault_dir: "",
     neo4j_uri: "",
     neo4j_user: "",
+    neo4j_password: "",
+    neo4j_password_set: false,
+    neo4j_password_locked: false,
     neo4j_database: "",
     feature_graph: true,
     feature_neo4j: false,
@@ -52,13 +56,19 @@ export default function SettingsPage() {
       vault_dir: String(data?.settings?.vault_dir ?? ""),
       neo4j_uri: String(data?.settings?.neo4j_uri ?? ""),
       neo4j_user: String(data?.settings?.neo4j_user ?? ""),
+      neo4j_password_set: Boolean(data?.settings?.neo4j_password_set ?? false),
+      neo4j_password_locked: Boolean(data?.settings?.neo4j_password_locked ?? false),
       neo4j_database: String(data?.settings?.neo4j_database ?? ""),
       feature_graph: Boolean(data?.settings?.feature_graph ?? true),
       feature_neo4j: Boolean(data?.settings?.feature_neo4j ?? false),
     }),
     [data?.settings],
   );
-  const { dirty, markSaved, resetToBaseline } = useDirtyGuard(serverBaseline, form);
+  const dirtyComparable = useMemo(() => {
+    const { neo4j_password, ...rest } = form;
+    return neo4j_password ? { ...rest, neo4j_password } : rest;
+  }, [form]);
+  const { dirty, resetToBaseline } = useDirtyGuard(serverBaseline, dirtyComparable);
 
   useEffect(() => {
     const s = data?.settings;
@@ -70,6 +80,9 @@ export default function SettingsPage() {
       vault_dir: String(s.vault_dir ?? ""),
       neo4j_uri: String(s.neo4j_uri ?? ""),
       neo4j_user: String(s.neo4j_user ?? ""),
+      neo4j_password: "",
+      neo4j_password_set: Boolean(s.neo4j_password_set ?? false),
+      neo4j_password_locked: Boolean(s.neo4j_password_locked ?? false),
       neo4j_database: String(s.neo4j_database ?? ""),
       feature_graph: Boolean(s.feature_graph ?? true),
       feature_neo4j: Boolean(s.feature_neo4j ?? false),
@@ -91,10 +104,20 @@ export default function SettingsPage() {
 
   const save = async () => {
     try {
-      await putJson("/api/config", form);
-      markSaved();
+      const {
+        neo4j_password,
+        neo4j_password_set: _set,
+        neo4j_password_locked: _locked,
+        ...payload
+      } = form;
+      const body: Record<string, unknown> = { ...payload };
+      if (neo4j_password) {
+        body.neo4j_password = neo4j_password;
+      }
+      await putJson("/api/config", body);
+      setForm((prev) => ({ ...prev, neo4j_password: "" }));
       appNotify({ title: "Saved", description: "Settings updated." });
-      void refetch();
+      await refetch();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Save failed";
       appNotify({ variant: "error", title: "Could not save settings", description: msg });
@@ -256,6 +279,27 @@ export default function SettingsPage() {
                   onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, neo4j_user: e.target.value })}
                 />
               </FormSection>
+              <FormSection
+                label="Password"
+                description={
+                  form.neo4j_password_locked
+                    ? "Locked by the APIRIPPLE_NEO4J_PASSWORD environment variable."
+                    : form.neo4j_password_set
+                      ? "A password is saved in .env. Leave blank to keep the current value."
+                      : "Stored in .env only (not settings.yaml). Used by sync and docker compose."
+                }
+              >
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  value={form.neo4j_password}
+                  disabled={form.neo4j_password_locked}
+                  placeholder={form.neo4j_password_set ? "••••••••" : ""}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setForm({ ...form, neo4j_password: e.target.value })
+                  }
+                />
+              </FormSection>
               <FormSection label="Database">
                 <Input
                   value={form.neo4j_database}
@@ -283,7 +327,9 @@ export default function SettingsPage() {
           {section === "about" ? (
             <Stack gap="sm" className="pt-2 text-sm text-foreground-muted">
               <SectionHeader title="About" />
-              <p>TAS Sync — weekly APS documentation sync, Markdown vault, and knowledge graph.</p>
+              <p>
+                {APP_NAME} — {TAGLINE}
+              </p>
             </Stack>
           ) : null}
           </div>
@@ -292,7 +338,13 @@ export default function SettingsPage() {
           <div className="sticky bottom-0 mt-4 flex items-center justify-between gap-3 rounded-md border border-border bg-[var(--surface-100)] p-3">
             <Typography variant="body">You have unsaved changes</Typography>
             <Stack direction="row" gap="sm">
-              <Button variant="outline" onClick={() => { resetToBaseline(); setForm(serverBaseline); }}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  resetToBaseline();
+                  setForm({ ...serverBaseline, neo4j_password: "" });
+                }}
+              >
                 Discard
               </Button>
               <Button variant="solid" onClick={() => void save()}>Save</Button>

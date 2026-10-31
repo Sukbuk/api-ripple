@@ -27,15 +27,24 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install package
-        run: pip install -e ".[dev]"
+        # The runner image ships an old setuptools (65.5 on Windows 3.11) with known advisories.
+        run: |
+          python -m pip install --upgrade pip "setuptools>=84.1"
+          pip install -e ".[dev]"
       - name: Ruff
         run: ruff check source tests
-      - name: pip-audit
-        run: pip-audit
+      - name: Brand lint
+        run: python scripts/brand_lint.py
       - name: Pytest
-        run: pytest tests/ -q --ignore=tests/golden --ignore=tests/test_golden_corpus.py --ignore=tests/test_golden_sync_e2e.py --ignore=tests/test_golden_sync.py
+        run: pytest tests/ -q
+      - name: Change intelligence metrics (fails below baseline)
+        run: python -m apiripple.intel.metrics tests/fixtures/intel
       - name: Schemathesis smoke
         run: pytest tests/test_schemathesis_smoke.py -q
+      # After the tests, so an advisory can never hide a test result. The project itself is not on
+      # PyPI; pip-audit lists it as skipped, which is not a failure.
+      - name: pip-audit
+        run: pip-audit --skip-editable
 
   web:
     runs-on: ubuntu-latest
@@ -61,7 +70,9 @@ jobs:
         run: |
           pip install -e ..
           npm run generate:api
-          git diff --exit-code openapi.json || (echo "Regenerate web/openapi.json" && exit 1)
+          git diff --exit-code openapi.json src/api/generated || (echo "Run npm run generate:api and commit web/openapi.json and web/src/api/generated" && exit 1)
+      - name: Typecheck against generated client
+        run: npm run typecheck
 
   e2e:
     runs-on: ubuntu-latest

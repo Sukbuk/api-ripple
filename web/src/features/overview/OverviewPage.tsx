@@ -28,7 +28,7 @@ import {
   loadOverviewAlertDismissedKeys,
 } from "@/features/overview/overviewAlertDismiss";
 import { api } from "@/api/client";
-import { fetchChangesSummary, fetchVaultConflicts } from "@/api/tasSyncApi";
+import { fetchChangesSummary, fetchVaultConflicts } from "@/api/endpoints";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -36,6 +36,7 @@ import { useJobAction } from "@/jobs/useJobAction";
 import { useActiveJob } from "@/jobs/useActiveJob";
 import { formatJobProgress, jobKindLabel, jobPhaseLabel } from "@/jobs/jobLabels";
 import SetupChecklist from "@/features/overview/SetupChecklist";
+import RegistryHome from "@/features/registry/RegistryHome";
 
 type RunRow = {
   id: number;
@@ -170,6 +171,19 @@ export default function OverviewPage() {
 
   const alertBanners = !isLoading && data ? (
     <>
+      {health?.workspace_migration_pending === true && !isAlertDismissed("workspace-migration") ? (
+        <Banner
+          variant="informational"
+          dismissible
+          onDismiss={() => dismissAlert("workspace-migration")}
+        >
+          <BannerTitle>Workspace folder still has the old name</BannerTitle>
+          <BannerDescription>
+            Your data is safe and in use. To move it to the new location, stop the app and run{" "}
+            <code>apiripple workspace migrate</code> to preview, then add <code>--apply</code>.
+          </BannerDescription>
+        </Banner>
+      ) : null}
       {rebuildNeeded && !isAlertDismissed(`rebuild:${String(data.ontology_version)}:${String(data.stored_ontology_version)}`) ? (
         <Banner
           variant="warning"
@@ -268,6 +282,7 @@ export default function OverviewPage() {
             hasCompletedSync={hasCompletedSync}
             onDismiss={() => setOnboardingTick((n) => n + 1)}
           />
+          <RegistryHome />
           {alertBanners}
         </>
       )}
