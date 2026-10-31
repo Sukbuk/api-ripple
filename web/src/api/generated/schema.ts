@@ -6403,6 +6403,8 @@ export interface operations {
                 source_id?: string | null;
                 severity?: string | null;
                 q?: string | null;
+                risk?: string | null;
+                since?: string | null;
             };
             header?: never;
             path?: never;
@@ -9951,6 +9953,8 @@ export interface operations {
                 source_id?: string | null;
                 severity?: string | null;
                 q?: string | null;
+                risk?: string | null;
+                since?: string | null;
             };
             header?: never;
             path?: never;

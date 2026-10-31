@@ -24,6 +24,8 @@ def api_changes(
     source_id: str | None = None,
     severity: str | None = None,
     q: str | None = None,
+    risk: str | None = None,
+    since: str | None = None,
 ) -> dict[str, Any]:
     settings = get_settings()
     store = Store(settings.db_path())
@@ -37,6 +39,8 @@ def api_changes(
         source_id=source_id or None,
         severity=severity or None,
         q=q,
+        risk=risk or None,
+        since=since or None,
     )
 
 

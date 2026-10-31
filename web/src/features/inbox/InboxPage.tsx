@@ -216,7 +216,7 @@ export default function InboxPage() {
               <aside aria-label="Evidence" className="min-h-0 overflow-auto rounded-md border border-[var(--border)] p-3">
                 {selected ? (
                   <Stack gap="sm">
-                    <Typography variant="title">{selected.display_name ?? selected.page_key}</Typography>
+                    <Typography variant="title" as="h2">{selected.display_name ?? selected.page_key}</Typography>
                     <Typography variant="body">{selected.detail.message}</Typography>
                     <Typography variant="caption">
                       {evidenceText(selected)} · detector {selected.detector ?? "unknown"} ·{" "}

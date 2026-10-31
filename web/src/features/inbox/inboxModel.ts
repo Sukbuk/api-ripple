@@ -34,7 +34,9 @@ export function keyAction(event: { key: string; ctrlKey: boolean; metaKey: boole
 /** True when typing in a field, so a shortcut must not fire. */
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+  if (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return true;
+  // Dropdowns and menus use letters for type-ahead, so they own the keys while focused.
+  return target.closest('[role="combobox"], [role="listbox"], [role="menu"], [role="option"]') !== null;
 }
 
 export function moveSelection(items: InboxItem[], currentId: number | null, step: 1 | -1): number | null {

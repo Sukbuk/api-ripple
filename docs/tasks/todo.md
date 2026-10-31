@@ -805,3 +805,18 @@ State: **docs written; the pilot and the clean-machine timing are manual and not
 - [ ] A8 wheel install on Windows and Linux: **not done.** `pip install -e .` is documented; no wheel was built or installed on a clean machine here.
 - [ ] A8 exit "first synced source in 10 minutes", pilot with 3 to 5 users, go or no-go decision: **need the owner.**
 - `apiripple doctor` still only validates APS table-of-contents IDs; the guide says so by describing it as a first diagnostic. A wider `doctor` is not built.
+
+### Follow-up after PR #6 (2026-10-30)
+
+State: **built locally, not yet proven in CI.** Boxes stay unticked until a CI run link is attached.
+
+- [ ] A1 BR-9 banner: the Overview banner for `workspace_migration_pending` was already built (commit `6a1d1c2`); the "not built" note in the A1 and CI-evidence sections was stale. It now has a browser test (`web/e2e/inbox.journey.spec.ts`, health response mocked to pending, axe clean).
+- [ ] Populated Inbox browser test (same file, API mocked): risk shown as text, `j` and `k` move, `r` reviews, "Evidence unavailable" shown, axe clean, Undo enabled. The API side is covered by `tests/test_a6_intel.py`.
+- [ ] `GET /api/changes` and MCP `list_changes` take `risk` and `since` (ISO date, compared with the run start), closing the A7 "no date filter" and A6 "no risk filter" gaps. *Local:* `test_changes_filter_by_risk_and_by_run_date_for_rest_and_mcp`.
+
+**Found while testing:**
+
+- **Inbox shortcuts fired inside dropdowns.** With the Risk dropdown focused, pressing `r` marked the selected change reviewed, because the dropdown trigger is a button, not an input. `isTypingTarget` now treats combobox, listbox, menu and option roles as owning the keyboard (unit and browser tests).
+- **Heading order:** the evidence title was an `h3` under the page `h1`; it is now an `h2` (axe `heading-order`).
+
+**Still not done:** watchlist editor, group view, mute list and insight preview in the web app; Teams post test; `source.stale` and `digest.weekly` events; removed OpenAPI operation as a change row; second labeller for the metrics fixtures; everything in the A8 list that needs a person.

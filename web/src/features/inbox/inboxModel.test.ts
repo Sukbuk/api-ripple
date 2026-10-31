@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import type { InboxItem } from "@/api/endpoints";
-import { evidenceText, keyAction, moveSelection, weaveRisk } from "./inboxModel";
+import { evidenceText, isTypingTarget, keyAction, moveSelection, weaveRisk } from "./inboxModel";
 
 const item = (id: number, extra: Partial<InboxItem> = {}): InboxItem => ({
   id, run_id: 1, page_key: `k${id}`, page_id: null, change_type: "endpoint", display_name: null,
@@ -37,5 +38,21 @@ describe("inbox model", () => {
   it("says Evidence unavailable unless both versions are stored", () => {
     expect(evidenceText(item(1))).toBe("Evidence unavailable");
     expect(evidenceText(item(1, { evidence_available: true, before_no: 3, after_no: 4 }))).toBe("Version 3 to 4");
+  });
+});
+
+describe("typing targets", () => {
+  it("treats fields and dropdowns as owners of the keyboard, but not plain buttons", () => {
+    const make = (html: string) => {
+      const host = document.createElement("div");
+      host.innerHTML = html;
+      document.body.append(host);
+      return host.firstElementChild as HTMLElement;
+    };
+    expect(isTypingTarget(make("<input />"))).toBe(true);
+    expect(isTypingTarget(make('<button role="combobox">Risk</button>'))).toBe(true);
+    expect(isTypingTarget(make('<div role="listbox"><span>a</span></div>').firstElementChild as HTMLElement)).toBe(true);
+    expect(isTypingTarget(make("<button>Save</button>"))).toBe(false);
+    expect(isTypingTarget(null)).toBe(false);
   });
 });

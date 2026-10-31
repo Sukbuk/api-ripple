@@ -99,6 +99,8 @@ def list_changes(
     source_id: str | None = None,
     severity: str | None = None,
     q: str | None = None,
+    risk: str | None = None,
+    since: str | None = None,
 ) -> dict[str, Any]:
     """The same payload as ``GET /api/changes``, plus ``citations`` for the rows returned."""
     page = store.list_changes(
@@ -109,6 +111,8 @@ def list_changes(
         source_id=source_id or None,
         severity=severity or None,
         q=q,
+        risk=risk or None,
+        since=since or None,
     )
     citations = [
         {

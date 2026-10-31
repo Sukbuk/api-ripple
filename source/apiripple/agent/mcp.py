@@ -113,6 +113,20 @@ TOOLS: tuple[Tool, ...] = (
                 "source_id": _STR,
                 "severity": _STR,
                 "q": _STR,
+                "risk": {
+                    "type": "string",
+                    "enum": [
+                        "breaking",
+                        "potential_breaking",
+                        "non_breaking",
+                        "docs_only",
+                        "unknown",
+                    ],
+                },
+                "since": {
+                    "type": "string",
+                    "description": "ISO date; only changes from runs started on or after it",
+                },
             }
         ),
         lambda s, a: services.list_changes(
@@ -124,6 +138,8 @@ TOOLS: tuple[Tool, ...] = (
             source_id=a.get("source_id"),
             severity=a.get("severity"),
             q=a.get("q"),
+            risk=a.get("risk"),
+            since=a.get("since"),
         ),
     ),
     Tool(

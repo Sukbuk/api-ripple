@@ -482,3 +482,30 @@ def test_the_inbox_api_round_trip(client: TestClient) -> None:
     assert client.post("/api/briefs", json={"change_ids": [999]}).status_code == 422
     assert isinstance(Settings, type)
     assert Net  # imported for the shared fixture module
+
+
+def test_changes_filter_by_risk_and_by_run_date_for_rest_and_mcp(client: TestClient) -> None:
+    from apiripple.agent.mcp import call_tool
+    from apiripple.config import get_settings
+
+    store = Store(get_settings().db_path())
+    run_id, key = seed(store)
+    store.record_change(run_id, key, "endpoint", detail("breaking", "A"), seq=1)
+    store.record_change(run_id, key, "prose", detail("docs", "B"), seq=2)
+    with store.connect() as conn:
+        conn.execute(
+            "UPDATE runs SET started_at = '2026-10-01T00:00:00+00:00' WHERE id = ?", (run_id,)
+        )
+
+    def messages(res: dict[str, Any]) -> list[str]:
+        return sorted(i["detail"]["message"] for i in res["items"])
+
+    assert messages(client.get("/api/changes?risk=potential_breaking").json()) == ["A"]
+    assert messages(client.get("/api/changes?risk=docs_only").json()) == ["B"]
+    assert client.get("/api/changes?since=2026-10-15").json()["total"] == 0
+    assert client.get("/api/changes?since=2026-09-30").json()["total"] == 2
+    via_mcp = call_tool("list_changes", {"risk": "docs_only", "since": "2026-09-30"}, store)
+    assert messages(via_mcp["structuredContent"]) == ["B"]
+    assert (
+        call_tool("list_changes", {"since": "2026-10-15"}, store)["structuredContent"]["total"] == 0
+    )

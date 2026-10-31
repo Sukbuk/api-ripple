@@ -536,6 +536,8 @@ class Store:
         source_id: str | None = None,
         severity: str | None = None,
         q: str | None = None,
+        risk: str | None = None,
+        since: str | None = None,
     ) -> dict[str, Any]:
         cap = max(1, min(limit, 200))
         off = max(0, offset)
@@ -559,9 +561,18 @@ class Store:
         if severity:
             clauses.append("json_extract(c.detail_json, '$.severity') = ?")
             params.append(severity)
+        if risk:
+            clauses.append("c.technical_risk = ?")
+            params.append(risk)
+        if since:
+            # ISO date or timestamp; run start times are stored as ISO strings
+            clauses.append("r.started_at >= ?")
+            params.append(since)
         if q and q.strip():
             like = f"%{escape_like(q.strip()[:120])}%"
-            clauses.append("(p.display_name LIKE ? ESCAPE '\\' OR p.page_key LIKE ? ESCAPE '\\' OR c.page_key LIKE ? ESCAPE '\\')")
+            clauses.append(
+                "(p.display_name LIKE ? ESCAPE '\\' OR p.page_key LIKE ? ESCAPE '\\' OR c.page_key LIKE ? ESCAPE '\\')"
+            )
             params.extend([like, like, like])
         where = " AND ".join(clauses)
         base_from = """
@@ -617,7 +628,9 @@ class Store:
     ) -> None:
         now = utc_now_iso()
         with self.connect() as conn:
-            row = conn.execute("SELECT first_seen, last_changed FROM entities WHERE id = ?", (eid,)).fetchone()
+            row = conn.execute(
+                "SELECT first_seen, last_changed FROM entities WHERE id = ?", (eid,)
+            ).fetchone()
             first_seen = row["first_seen"] if row else now
             if row is None or content_changed:
                 last_changed = now
@@ -666,7 +679,8 @@ class Store:
                 for r in conn.execute("SELECT id, first_seen FROM entities").fetchall()
             }
             edge_first_seen = {
-                r["id"]: r["first_seen"] for r in conn.execute("SELECT id, first_seen FROM edges").fetchall()
+                r["id"]: r["first_seen"]
+                for r in conn.execute("SELECT id, first_seen FROM edges").fetchall()
             }
             conn.execute("DELETE FROM edges")
             conn.execute("DELETE FROM entities")
@@ -1106,7 +1120,9 @@ class Store:
 
     def portal_path_index(self) -> dict[str, str]:
         with self.connect() as conn:
-            rows = conn.execute("SELECT page_key, portal_url FROM pages WHERE portal_url IS NOT NULL").fetchall()
+            rows = conn.execute(
+                "SELECT page_key, portal_url FROM pages WHERE portal_url IS NOT NULL"
+            ).fetchall()
         index: dict[str, str] = {}
 
         def norm(u: str) -> str:
@@ -1295,7 +1311,9 @@ class Store:
             )
             return log_id
 
-    def list_job_logs(self, job_id: int, after_id: int = 0, limit: int = 200) -> list[dict[str, Any]]:
+    def list_job_logs(
+        self, job_id: int, after_id: int = 0, limit: int = 200
+    ) -> list[dict[str, Any]]:
         cap = max(1, min(limit, 500))
         with self.connect() as conn:
             rows = conn.execute(
@@ -1371,9 +1389,7 @@ class Store:
 
     def queued_job_count(self) -> int:
         with self.connect() as conn:
-            row = conn.execute(
-                "SELECT COUNT(*) AS n FROM jobs WHERE status = 'queued'"
-            ).fetchone()
+            row = conn.execute("SELECT COUNT(*) AS n FROM jobs WHERE status = 'queued'").fetchone()
             return int(row["n"]) if row else 0
 
     def active_job(self) -> dict[str, Any] | None:
@@ -1644,7 +1660,9 @@ class Store:
             return None
         return json.loads(row["model_json"])
 
-    def get_page_version(self, page_id: str, version_no: int | None = None) -> dict[str, Any] | None:
+    def get_page_version(
+        self, page_id: str, version_no: int | None = None
+    ) -> dict[str, Any] | None:
         with self.connect() as conn:
             if version_no is None:
                 reg = conn.execute(
@@ -1778,9 +1796,7 @@ class Store:
         with self.connect() as conn:
             conn.execute("DELETE FROM vault_manifest WHERE note_path = ?", (note_path,))
 
-    def list_tool_manifest_rows(
-        self, scope_source_ids: set[str] | None
-    ) -> list[dict[str, Any]]:
+    def list_tool_manifest_rows(self, scope_source_ids: set[str] | None) -> list[dict[str, Any]]:
         with self.connect() as conn:
             if scope_source_ids:
                 placeholders = ",".join("?" for _ in scope_source_ids)
@@ -1890,7 +1906,9 @@ class Store:
             ).fetchone()
             return dict(row) if row else None
 
-    def list_backlink_sources(self, note_path: str, candidates: list[str], limit: int = 100) -> list[str]:
+    def list_backlink_sources(
+        self, note_path: str, candidates: list[str], limit: int = 100
+    ) -> list[str]:
         if not candidates:
             return []
         cap = max(1, min(limit, 500))
@@ -1907,7 +1925,9 @@ class Store:
             ).fetchall()
         return [str(r["src"]) for r in rows]
 
-    def list_note_links(self, note_path: str, *, direction: str = "out", limit: int = 100) -> list[str]:
+    def list_note_links(
+        self, note_path: str, *, direction: str = "out", limit: int = 100
+    ) -> list[str]:
         cap = max(1, min(limit, 500))
         with self.connect() as conn:
             if direction == "in":
