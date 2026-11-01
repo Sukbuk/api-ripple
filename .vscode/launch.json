@@ -52,10 +52,28 @@
       "request": "launch",
       "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe",
       "cwd": "${workspaceFolder}/desktop",
-      "preLaunchTask": "desktop: cargo build debug",
+      "preLaunchTask": "web: vite dev",
       "env": {
         "APIRIPPLE_SIDECAR_CMD": "${workspaceFolder}\\.venv\\Scripts\\python.exe -m apiripple.cli"
       }
+    },
+    {
+      "name": "Desktop: sandbox (Tauri)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe",
+      "cwd": "${workspaceFolder}/desktop",
+      "preLaunchTask": "desktop: cargo build debug",
+      "env": {
+        "APIRIPPLE_DESKTOP_URL": "http://127.0.0.1:8766/"
+      }
+    },
+    {
+      "name": "Desktop: WebView2 attach",
+      "type": "msedge",
+      "request": "attach",
+      "port": 9222,
+      "preLaunchTask": "desktop: webview2 debug"
     },
     {
       "name": "Desktop: browser flavor",
@@ -72,13 +90,18 @@
       "request": "launch",
       "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe",
       "cwd": "${workspaceFolder}/desktop",
-      "preLaunchTask": "desktop: full stack prep"
+      "preLaunchTask": "desktop: cargo build debug"
     }
   ],
   "compounds": [
     {
       "name": "Web: full stack",
       "configurations": ["Web: API (debugpy)", "Web: Vite + browser"],
+      "stopAll": true
+    },
+    {
+      "name": "Desktop: full stack",
+      "configurations": ["Web: API (debugpy)", "Desktop: full stack"],
       "stopAll": true
     },
     {

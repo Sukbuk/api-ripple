@@ -239,16 +239,22 @@ class Store:
     def recover_on_startup(self) -> None:
         with self.connect() as conn:
             self._recover_stale_runs(conn)
-            self._recover_stale_jobs(conn)
+            self._recover_stale_jobs(conn, "interrupted on startup")
 
-    def _recover_stale_jobs(self, conn: sqlite3.Connection) -> None:
+    def interrupt_on_shutdown(self) -> None:
+        """Close unfinished jobs and runs so a clean exit leaves nothing marked running."""
+        with self.connect() as conn:
+            self._recover_stale_runs(conn)
+            self._recover_stale_jobs(conn, "interrupted on shutdown")
+
+    def _recover_stale_jobs(self, conn: sqlite3.Connection, message: str) -> None:
         now = utc_now_iso()
         conn.execute(
             """
-            UPDATE jobs SET status = 'interrupted', finished_at = ?, message = 'interrupted on startup'
+            UPDATE jobs SET status = 'interrupted', finished_at = ?, message = ?
             WHERE status IN ('queued', 'running') AND finished_at IS NULL
             """,
-            (now,),
+            (now, message),
         )
 
     def _recover_stale_runs(self, conn: sqlite3.Connection) -> None:

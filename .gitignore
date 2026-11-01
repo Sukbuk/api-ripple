@@ -36,3 +36,8 @@ web/test-results/
 web/playwright-report/
 /.vs/apiripple/v18
 /.vs/apiripple/FileContentIndex
+/build/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/src-tauri/resources/backend/*
+!desktop/src-tauri/resources/backend/README.txt

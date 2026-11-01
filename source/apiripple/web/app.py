@@ -89,6 +89,7 @@ async def _lifespan(app: FastAPI):
 
         await stop_job_worker()
         shutdown_scheduler()
+        store.interrupt_on_shutdown()
         release_sync_lock(store, os.getpid())
 
 

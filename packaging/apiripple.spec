@@ -4,7 +4,12 @@
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_data_files, copy_metadata
+from PyInstaller.utils.hooks import (
+    collect_data_files,
+    collect_dynamic_libs,
+    collect_submodules,
+    copy_metadata,
+)
 
 ROOT = Path(SPECPATH).resolve().parent.parent
 SOURCE = ROOT / "source"
@@ -15,7 +20,11 @@ datas = []
 datas += collect_data_files("apiripple", includes=["**/*"])
 datas += copy_metadata("apiripple")
 
-hiddenimports = [
+binaries = []
+binaries += collect_dynamic_libs("selectolax")
+binaries += collect_dynamic_libs("numpy")
+
+hiddenimports = collect_submodules("rdflib.plugins") + collect_submodules("selectolax") + [
     "uvicorn.logging",
     "uvicorn.loops",
     "uvicorn.loops.auto",
@@ -25,14 +34,12 @@ hiddenimports = [
     "uvicorn.protocols.websockets",
     "uvicorn.protocols.websockets.auto",
     "uvicorn.lifespan.on",
-    "rdflib.plugins.parsers",
-    "rdflib.plugins.serializers",
 ]
 
 a = Analysis(
     [str(ROOT / "packaging" / "entry.py")],
     pathex=[str(SOURCE)],
-    binaries=[],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],

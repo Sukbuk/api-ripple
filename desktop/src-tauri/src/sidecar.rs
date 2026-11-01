@@ -18,6 +18,15 @@ pub struct BackendHandle {
 impl BackendHandle {
     pub fn shutdown(mut self) {
         drop(self.child.stdin.take());
+        let deadline = Instant::now() + Duration::from_secs(15);
+        while Instant::now() < deadline {
+            match self.child.try_wait() {
+                Ok(Some(_)) => return,
+                Ok(None) => thread::sleep(Duration::from_millis(200)),
+                Err(_) => break,
+            }
+        }
+        let _ = self.child.kill();
         let _ = self.child.wait();
     }
 }
@@ -28,6 +37,36 @@ pub fn parse_ready_line(line: &str) -> Option<u16> {
         return None;
     }
     line.strip_prefix(READY_PREFIX)?.trim().parse().ok()
+}
+
+/// Whitespace split that keeps double-quoted segments together, so a venv path with spaces works.
+pub fn split_command(raw: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut in_quotes = false;
+    let mut has_token = false;
+    for ch in raw.chars() {
+        match ch {
+            '"' => {
+                in_quotes = !in_quotes;
+                has_token = true;
+            }
+            c if c.is_whitespace() && !in_quotes => {
+                if has_token {
+                    parts.push(std::mem::take(&mut current));
+                    has_token = false;
+                }
+            }
+            c => {
+                current.push(c);
+                has_token = true;
+            }
+        }
+    }
+    if has_token {
+        parts.push(current);
+    }
+    parts
 }
 
 pub fn loopback_healthz(port: u16) -> bool {
@@ -43,8 +82,12 @@ pub fn loopback_healthz(port: u16) -> bool {
 pub fn resolve_backend_url(app: &AppHandle) -> Result<String, String> {
     #[cfg(debug_assertions)]
     if let Ok(url) = std::env::var("APIRIPPLE_DESKTOP_URL") {
-        if !url.trim().is_empty() {
-            return Ok(url);
+        let url = url.trim();
+        if !url.is_empty() {
+            if !crate::nav::is_allowed_loopback_url(url) {
+                return Err(format!("APIRIPPLE_DESKTOP_URL must be a loopback URL, got {url}"));
+            }
+            return Ok(url.to_string());
         }
     }
 
@@ -62,7 +105,7 @@ pub fn resolve_backend_url(app: &AppHandle) -> Result<String, String> {
 
 fn sidecar_program(app: &AppHandle) -> Result<(PathBuf, Vec<String>), String> {
     if let Ok(raw) = std::env::var("APIRIPPLE_SIDECAR_CMD") {
-        let parts: Vec<String> = raw.split_whitespace().map(str::to_string).collect();
+        let parts = split_command(&raw);
         if parts.is_empty() {
             return Err("APIRIPPLE_SIDECAR_CMD is empty".into());
         }
@@ -94,13 +137,20 @@ fn spawn_sidecar(app: &AppHandle) -> Result<(BackendHandle, u16), String> {
         "--parent-pid".into(),
         std::process::id().to_string(),
     ]);
-    let mut child = Command::new(program)
-        .args(args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .map_err(|e| e.to_string())?;
+    let mut child = {
+        let mut cmd = Command::new(program);
+        cmd.args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
+        cmd.spawn().map_err(|e| e.to_string())?
+    };
     let stdout = child
         .stdout
         .take()
@@ -122,20 +172,16 @@ fn wait_for_ready(stdout: impl std::io::Read + Send + 'static, timeout: Duration
         let _ = tx.send(Err("sidecar exited before READY".into()));
     });
     let deadline = Instant::now() + timeout;
-    loop {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() {
-            return Err("timed out waiting for sidecar READY".into());
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    if remaining.is_zero() {
+        return Err("timed out waiting for sidecar READY".into());
+    }
+    match rx.recv_timeout(remaining) {
+        Ok(result) => result,
+        Err(mpsc::RecvTimeoutError::Timeout) => {
+            Err("timed out waiting for sidecar READY".into())
         }
-        match rx.recv_timeout(remaining) {
-            Ok(result) => return result,
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                return Err("timed out waiting for sidecar READY".into())
-            }
-            Err(mpsc::RecvTimeoutError::Disconnected) => {
-                return Err("sidecar stdout closed".into())
-            }
-        }
+        Err(mpsc::RecvTimeoutError::Disconnected) => Err("sidecar stdout closed".into()),
     }
 }
 
@@ -147,5 +193,15 @@ mod tests {
     fn parse_ready() {
         assert_eq!(parse_ready_line("APIRIPPLE_READY port=8765"), Some(8765));
         assert_eq!(parse_ready_line("noise"), None);
+    }
+
+    #[test]
+    fn split_command_keeps_quoted_paths() {
+        assert_eq!(
+            split_command(r#""C:\My Repos\.venv\Scripts\python.exe" -m apiripple.cli"#),
+            vec![r"C:\My Repos\.venv\Scripts\python.exe", "-m", "apiripple.cli"]
+        );
+        assert_eq!(split_command("python  -m apiripple.cli "), vec!["python", "-m", "apiripple.cli"]);
+        assert!(split_command("   ").is_empty());
     }
 }

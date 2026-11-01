@@ -45,26 +45,19 @@ def _run_tauri_dev() -> None:
 
         serve_cmd(open_browser=True, headless=False)
         return
-    cargo = shutil.which("cargo")
-    if cargo is None:
-        console.print("[yellow]cargo not found[/yellow] — opening in the default browser.")
+    tauri = tauri_cli()
+    if tauri is None:
+        console.print(
+            "[yellow]cargo or the Tauri CLI not found[/yellow] — opening in the default browser."
+        )
         from apiripple.cli import serve_cmd
 
         serve_cmd(open_browser=True, headless=False)
         return
     env = os.environ.copy()
-    sidecar = shutil.which("python") or sys.executable
-    env.setdefault(
-        "APIRIPPLE_SIDECAR_CMD",
-        f"{sidecar} -m apiripple.cli",
-    )
+    env.setdefault("APIRIPPLE_SIDECAR_CMD", f'"{sys.executable}" -m apiripple.cli')
     try:
-        subprocess.run(
-            [cargo, "tauri", "dev", "--manifest-path", str(manifest.parent / "Cargo.toml")],
-            cwd=str(root / "desktop"),
-            env=env,
-            check=False,
-        )
+        subprocess.run([*tauri, "dev"], cwd=str(root / "desktop"), env=env, check=False)
     except OSError as exc:
         console.print(f"[red]Failed to start Tauri dev[/red]: {exc}")
         raise SystemExit(1) from exc

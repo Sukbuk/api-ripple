@@ -60,6 +60,16 @@
       "dependsOn": ["web: vite dev", "desktop: cargo build debug"]
     },
     {
+      "label": "desktop: webview2 debug",
+      "type": "shell",
+      "command": "echo WEBVIEW2 remote debugging enabled",
+      "options": {
+        "env": {
+          "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": "--remote-debugging-port=9222"
+        }
+      }
+    },
+    {
       "label": "package: window",
       "type": "shell",
       "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe packaging/build.py --flavor window",

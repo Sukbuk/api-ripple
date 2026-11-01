@@ -17,6 +17,7 @@ DIST = ROOT / "dist"
 BUILD_INFO = ROOT / "source" / "apiripple" / "build_info.json"
 TAURI_DIR = ROOT / "desktop" / "src-tauri"
 TAURI_CONF = TAURI_DIR / "tauri.conf.json"
+TAURI_RELEASE_CONF = TAURI_DIR / "tauri.release.conf.json"
 
 
 def read_version() -> str:
@@ -36,12 +37,19 @@ def stamp_tauri_version(version: str) -> None:
     TAURI_CONF.write_text(json.dumps(conf, indent=2) + "\n", encoding="utf-8")
     cargo = TAURI_DIR / "Cargo.toml"
     text = cargo.read_text(encoding="utf-8")
-    text = re.sub(r'^version = ".*"$', f'version = "{version}"', text, flags=re.M)
+    text = re.sub(r'^version = ".*"$', f'version = "{version}"', text, count=1, flags=re.M)
     cargo.write_text(text, encoding="utf-8")
 
 
+def _require_tool(name: str) -> str:
+    path = shutil.which(name)
+    if path is None:
+        raise SystemExit(f"{name} not found on PATH")
+    return path
+
+
 def build_web() -> None:
-    subprocess.run(["npm", "run", "build"], cwd=ROOT / "web", check=True)
+    subprocess.run([_require_tool("npm"), "run", "build"], cwd=ROOT / "web", check=True)
 
 
 def run_pyinstaller() -> Path:
@@ -86,11 +94,36 @@ def stage_tauri_backend(onedir: Path) -> None:
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(onedir, dest)
+    adhoc_sign_macos_binaries(dest)
+
+
+def adhoc_sign_macos_binaries(root: Path) -> None:
+    if sys.platform != "darwin":
+        return
+    for path in root.rglob("*"):
+        if not path.is_file():
+            continue
+        if path.suffix in {".py", ".pyc", ".txt", ".yaml", ".json", ".md", ".sql", ".j2"}:
+            continue
+        try:
+            subprocess.run(
+                ["codesign", "-s", "-", "--force", str(path)],
+                check=False,
+                capture_output=True,
+            )
+        except OSError:
+            return
+
+
+def tauri_cli() -> list[str]:
+    if shutil.which("cargo-tauri"):
+        return [_require_tool("cargo"), "tauri"]
+    return [_require_tool("npx"), "--yes", "@tauri-apps/cli@^2"]
 
 
 def build_tauri() -> None:
     subprocess.run(
-        ["cargo", "tauri", "build", "--manifest-path", str(TAURI_DIR / "Cargo.toml")],
+        [*tauri_cli(), "build", "--config", str(TAURI_RELEASE_CONF)],
         cwd=str(ROOT / "desktop"),
         check=True,
     )
@@ -99,23 +132,40 @@ def build_tauri() -> None:
 def smoke_frozen_backend(onedir: Path) -> None:
     exe = onedir / ("apiripple.exe" if sys.platform == "win32" else "apiripple")
     proc = subprocess.Popen(
-        [str(exe), "serve", "--headless", "--host", "127.0.0.1", "--port", "0", "--emit-ready"],
+        [
+            str(exe),
+            "serve",
+            "--headless",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "0",
+            "--emit-ready",
+            "--exit-on-stdin-eof",
+        ],
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
         stdin=subprocess.PIPE,
         text=True,
     )
     try:
         line = proc.stdout.readline() if proc.stdout else ""
-        assert "APIRIPPLE_READY port=" in line, line
+        if "APIRIPPLE_READY port=" not in line:
+            raise SystemExit(f"frozen backend gave no READY line: {line!r}")
         port = int(line.strip().split("=")[-1])
         import httpx
 
-        assert httpx.get(f"http://127.0.0.1:{port}/healthz", timeout=5).status_code == 200
+        base = f"http://127.0.0.1:{port}"
+        if httpx.get(f"{base}/healthz", timeout=5).status_code != 200:
+            raise SystemExit("frozen backend /healthz failed")
+        index = httpx.get(f"{base}/", timeout=5)
+        if index.status_code != 200 or "<html" not in index.text.lower():
+            raise SystemExit("frozen backend / did not serve index.html (web bundle missing?)")
         if proc.stdin:
             proc.stdin.close()
         proc.wait(timeout=30)
-        assert proc.returncode == 0
+        if proc.returncode != 0:
+            raise SystemExit(f"frozen backend exit code {proc.returncode} after stdin EOF")
+        print(f"Frozen backend smoke passed on port {port}")
     finally:
         if proc.poll() is None:
             proc.kill()
@@ -126,6 +176,11 @@ def main() -> None:
     parser.add_argument("--flavor", choices=["window", "browser"], default="window")
     parser.add_argument("--skip-web", action="store_true")
     parser.add_argument("--skip-smoke", action="store_true")
+    parser.add_argument(
+        "--no-bundle",
+        action="store_true",
+        help="window flavor: stage the backend and stamp versions, but leave bundling to tauri-action",
+    )
     args = parser.parse_args()
     version = read_version()
     write_build_info(args.flavor, version)
@@ -140,7 +195,8 @@ def main() -> None:
         return
     stamp_tauri_version(version)
     stage_tauri_backend(onedir)
-    build_tauri()
+    if not args.no_bundle:
+        build_tauri()
 
 
 if __name__ == "__main__":

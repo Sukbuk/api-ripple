@@ -5,7 +5,6 @@
   "identifier": "com.apiripple.app",
   "build": {
     "frontendDist": "../splash",
-    "devUrl": "http://localhost:5173",
     "beforeDevCommand": "",
     "beforeBuildCommand": ""
   },
@@ -15,7 +14,7 @@
         "title": "APIRipple",
         "width": 1280,
         "height": 800,
-        "visible": true
+        "visible": false
       }
     ],
     "security": {
@@ -32,7 +31,14 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": ["resources/backend/**"]
+    "macOS": {
+      "signingIdentity": "-"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      }
+    }
   },
   "plugins": {
     "autostart": {
