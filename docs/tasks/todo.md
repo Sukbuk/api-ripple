@@ -934,3 +934,10 @@ Proposal: `docs/plan/v6/50-second-opinion.md`. Direction approved 2026-11-01 (D-
 
 ### Phase 6: P6 optional AI (Claude API, user key in OS keychain)
 - [ ] Brief drafting, "what does this mean for me", ask the vault with citations; AI never sets risk
+
+### Plan v6 phase 1 progress (2026-11-01)
+- P0.1 implemented locally, awaiting CI proof (box stays open). Migrations `010_baseline.sql` and `011_baseline_artifacts.sql` add `changes.is_baseline`; `record_change` sets it for tool-origin rows; Inbox, groups, change list and summary, overview counts, digest, source last-change and watchlist unread all exclude baseline rows; `include_baseline=true` on `/api/intel/inbox` and `/api/changes` is the History opt-in. Tests: `tests/test_v6_baseline.py` (5).
+- Rehearsal on a copy of the real DB (594 MB, backup API, original read-only): 72,373 rows before and after; 66,457 flagged (reparse 56,518; first-discovery 6,291; status-code artifact pairs 3,648); open feed 5,916; open "May break" 12 (was 10,384).
+- Incident: the running app applied the first draft of 010 to the real DB at 2026-11-02T00:34Z (automatic backup `data/backups/pre-migration-state.db.2026-11-02T003404+0000`). Only the 56,518 reparse rows were flagged. 010 is restored byte-for-byte (checksum verified) and the extra rules are in 011, which the app applies on its next start (also backed up first).
+- Lesson to add: migration files in the working tree are applied by any running app on this checkout. Never edit an applied migration; new rules go in a new migration.
+- Not started: P0.0, P0.2 to P0.6.

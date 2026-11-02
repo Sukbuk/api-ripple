@@ -501,8 +501,8 @@ class Store:
                 INSERT OR IGNORE INTO changes (
                     run_id, page_key, change_type, detail_json, source_id, operation,
                     technical_risk, risk_basis, detector, entity_ref, field_path,
-                    before_version_id, fingerprint
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    before_version_id, fingerprint, is_baseline
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     run_id,
@@ -518,6 +518,7 @@ class Store:
                     cls.field_path,
                     before_id,
                     fp,
+                    1 if detail.get("origin") == "tool" else 0,
                 ),
             )
             return int(cur.lastrowid) if cur.rowcount else None
@@ -544,11 +545,14 @@ class Store:
         q: str | None = None,
         risk: str | None = None,
         since: str | None = None,
+        include_baseline: bool = False,
     ) -> dict[str, Any]:
         cap = max(1, min(limit, 200))
         off = max(0, offset)
         clauses = ["1=1"]
         params: list[Any] = []
+        if not include_baseline:
+            clauses.append("c.is_baseline = 0")
         if run_id is not None:
             clauses.append("c.run_id = ?")
             params.append(run_id)
@@ -863,7 +867,7 @@ class Store:
         from_run_id: int | None = None,
         to_run_id: int | None = None,
     ) -> dict[str, Any]:
-        clauses = ["1=1"]
+        clauses = ["c.is_baseline = 0"]
         params: list[Any] = []
         if from_run_id is not None:
             clauses.append("c.run_id >= ?")

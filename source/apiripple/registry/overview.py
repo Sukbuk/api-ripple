@@ -63,7 +63,7 @@ def _counts(store: Store, source_id: str) -> dict[str, int]:
             "SELECT COUNT(*) FROM changes c "
             "JOIN page_registry p ON p.page_key = c.page_key "
             "JOIN runs r ON r.id = c.run_id "
-            "WHERE p.source_id = ? AND r.started_at >= ?",
+            "WHERE p.source_id = ? AND r.started_at >= ? AND c.is_baseline = 0",
             (source_id, cutoff),
         ).fetchone()[0]
     return {"documents": int(documents), "changes_7d": int(changes)}
@@ -76,7 +76,8 @@ def recent_changes(store: Store, source_id: str, limit: int = 5) -> list[dict[st
             "r.started_at AS at FROM changes c "
             "JOIN page_registry p ON p.page_key = c.page_key "
             "LEFT JOIN pages pg ON pg.page_key = c.page_key "
-            "JOIN runs r ON r.id = c.run_id WHERE p.source_id = ? ORDER BY c.id DESC LIMIT ?",
+            "JOIN runs r ON r.id = c.run_id WHERE p.source_id = ? AND c.is_baseline = 0 "
+            "ORDER BY c.id DESC LIMIT ?",
             (source_id, limit),
         ).fetchall()
     out: list[dict[str, Any]] = []

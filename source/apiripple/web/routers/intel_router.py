@@ -79,6 +79,7 @@ def api_inbox(
     source_id: str | None = None,
     run_id: int | None = None,
     include_muted: bool = False,
+    include_baseline: bool = False,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
@@ -91,6 +92,7 @@ def api_inbox(
             source_id=source_id or None,
             run_id=run_id,
             include_muted=include_muted,
+            include_baseline=include_baseline,
             limit=limit,
             offset=offset,
         )

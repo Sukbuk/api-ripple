@@ -1,5 +1,11 @@
 # Lessons
 
+## 2026-11-01: a running app applied a draft migration to the real database
+- **Pattern:** the owner's live app runs from this checkout, so a new file in `store/migrations/` was applied to `data/state.db` within minutes, before the rehearsal on a copy had finished. Editing it afterwards would have raised `MigrationChecksumError` and stopped the app from starting.
+- **Rule:** treat a new migration file as already live. Rehearse the SQL from a scratch path outside `store/migrations/` first, and only then add the numbered file.
+- **Rule:** never edit an applied migration. Restore it byte-for-byte (compare the recorded checksum) and put changes in the next number.
+- **Rule:** a rehearsal on a copy found what unit tests could not (the legacy first-sync rows had fingerprints, so the first rule missed them). Keep rehearsing on real data shape.
+
 ## 2026-10-31 — Three defects found while building the Postman builder (A9)
 - **Pattern:** (1) FastAPI's default 422 body echoes every submitted value, so a secret typed into a rejected form came straight back in the response (found by a test that sent `client_secret=hunter2`). (2) `Parameter` and `HttpEndpoint` are hashed by dumping the whole model, so a new field with a default would have changed every stored page's hash and written a change row for each. (3) weave `FormControl` does not link its label to the child input, so new text boxes had no accessible name until `htmlFor` plus `id` were set.
 - **Rule:** the validation handler drops `input`, `ctx` and `url` from errors; any new error path must not echo user input.

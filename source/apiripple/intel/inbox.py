@@ -54,6 +54,7 @@ def list_inbox(
     source_id: str | None = None,
     run_id: int | None = None,
     include_muted: bool = False,
+    include_baseline: bool = False,
     limit: int = 50,
     offset: int = 0,
 ) -> dict[str, Any]:
@@ -77,6 +78,8 @@ def list_inbox(
     if run_id is not None:
         clauses.append("c.run_id = ?")
         params.append(run_id)
+    if not include_baseline:
+        clauses.append("c.is_baseline = 0")
     if not include_muted:
         clauses.append(_active_mute_sql())
         params.append(utc_now_iso())
@@ -131,7 +134,7 @@ def group_inbox(
             SELECT c.run_id, c.source_id, c.change_type, c.technical_risk,
                    COUNT(*) AS count, MIN(c.id) AS first_id, MAX(c.id) AS last_id,
                    COUNT(DISTINCT c.page_key) AS pages
-            FROM changes c WHERE {status_sql} AND {_active_mute_sql()}
+            FROM changes c WHERE {status_sql} AND c.is_baseline = 0 AND {_active_mute_sql()}
             GROUP BY c.run_id, c.source_id, c.change_type, c.technical_risk
             ORDER BY CASE c.technical_risk WHEN 'breaking' THEN 0
                      WHEN 'potential_breaking' THEN 1 ELSE 2 END, MAX(c.id) DESC

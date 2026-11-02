@@ -113,7 +113,7 @@ def weekly_digest_payload(store: Store, now: datetime) -> dict[str, Any]:
             r["technical_risk"]: r["n"]
             for r in conn.execute(
                 "SELECT c.technical_risk, COUNT(*) AS n FROM changes c "
-                "JOIN runs r ON r.id = c.run_id WHERE r.started_at >= ? "
+                "JOIN runs r ON r.id = c.run_id WHERE r.started_at >= ? AND c.is_baseline = 0 "
                 "GROUP BY c.technical_risk",
                 (since,),
             )
@@ -129,7 +129,7 @@ def weekly_digest_payload(store: Store, now: datetime) -> dict[str, Any]:
             for r in conn.execute(
                 "SELECT c.id, c.technical_risk, c.risk_basis, c.source_id, "
                 "json_extract(c.detail_json, '$.message') AS message FROM changes c "
-                "JOIN runs r ON r.id = c.run_id WHERE r.started_at >= ? "
+                "JOIN runs r ON r.id = c.run_id WHERE r.started_at >= ? AND c.is_baseline = 0 "
                 "AND c.technical_risk IN ('breaking', 'potential_breaking') "
                 "AND c.review_status IN ('new', 'saved') "
                 "ORDER BY CASE c.technical_risk WHEN 'breaking' THEN 0 ELSE 1 END, c.id DESC "
