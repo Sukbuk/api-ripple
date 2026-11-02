@@ -899,3 +899,38 @@ Gap pass against the plan (2026-10-31):
 - [ ] Debug profiles: separate attach / venv-sidecar / sandbox Tauri profiles, cross-OS program paths, build before launch.
 - [ ] README: unsigned-build `xattr` note and corporate Rust/cargo setup.
 
+
+## Plan v6: trust, IA, triage, briefs (2026-11-01)
+
+Proposal: `docs/plan/v6/50-second-opinion.md`. Direction approved 2026-11-01 (D-11 to D-14). Each phase still checks in before it starts. A box is ticked only with a link to a passing CI run.
+
+### Phase 1: P0 trust the feed
+- [ ] P0.0 Finish the unfinished audits (frontend flows, capability gaps) as a short verification pass
+- [ ] P0.1 Mark reparse, tool-origin and first-sync rows as baseline; hide from Inbox, counts, digests, notifications (dry run, backup, rehearsal on a copy)
+- [ ] P0.2 Run one real post-A6 sync on a copy; confirm version links, evidence and risk; record counts
+- [ ] P0.3 Word-level before/after diff from stored versions; never two identical snippets
+- [ ] P0.4 Roll up changes by page and run; mass add and remove on one page becomes "restructured"
+- [ ] P0.5 Fix glued-word text extraction and status-code parse; golden test; reparse only as tagged baseline
+- [ ] P0.6 One definition of "healthy" for the Home KPI and badge
+- [ ] Gate: second sync on a clean install gives an Inbox of upstream rows only; a test fails if a reparse adds Inbox rows
+
+### Phase 2: P1 IA and P4 setup
+- [ ] Five destinations (Today, Library, Sources, Explore, Settings); Inbox merged into Today; `/vault` to `/library` with redirects
+- [ ] Activity becomes a tray; Runs and Schedule move into Sources
+- [ ] Default weekly schedule on first launch; Neo4j banner moves to Settings
+- [ ] Gate: nav at most six items; every feature within two steps of Today
+
+### Phase 3: P2 triage and P8 polish
+- [ ] Tiers, additive counted not listed, snooze, auto-advance, catch me up
+- [ ] Customer model (sources plus endpoint manifest) and "affects me"
+- [ ] Label transparency popovers; "why hidden" and muted counter
+
+### Phase 4: P3 briefs and P7 deadlines
+- [ ] Customer brief with citations and receipts; digest rebuilt on the same engine
+- [ ] Deadline extraction and ICS feed
+
+### Phase 5: P5 desktop
+- [ ] Tray, OS notifications for top tier, deep links, open in Obsidian, update channel
+
+### Phase 6: P6 optional AI (Claude API, user key in OS keychain)
+- [ ] Brief drafting, "what does this mean for me", ask the vault with citations; AI never sets risk
