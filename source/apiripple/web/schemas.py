@@ -24,6 +24,15 @@ class ChangeDetail(BaseModel):
     detector: str | None = None
 
 
+class CustomerRecord(BaseModel):
+    id: str
+    name: str
+    source_ids: list[str] = Field(default_factory=list)
+    manifest: dict[str, Any] = Field(default_factory=dict)
+    created_at: str
+    updated_at: str
+
+
 class ChangeRecord(BaseModel):
     id: int
     run_id: int

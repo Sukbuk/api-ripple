@@ -15,7 +15,9 @@ from typing import Any
 
 import yaml
 
+from apiripple.intel import customers as cust
 from apiripple.intel.risk import RISK_LABELS
+from apiripple.intel.tiers import humanize_change_line, in_scope, tier_for_change
 from apiripple.store.db import Store
 from apiripple.vault.regions import BEGIN_RE, _find_end, wrap_generated
 from apiripple.web.vault_paths import resolve_vault_path
@@ -175,4 +177,103 @@ def prepare_brief(
         "or verification of customer impact._",
         "",
     ]
+    return "\n".join(parts)
+
+
+def _customer_changes(
+    store: Store, customer: dict[str, Any], since_iso: str | None
+) -> list[dict[str, Any]]:
+    clauses = ["c.is_baseline = 0"]
+    params: list[Any] = []
+    sources = customer.get("source_ids") or []
+    if sources:
+        marks = ",".join("?" for _ in sources)
+        clauses.append(f"c.source_id IN ({marks})")
+        params.extend(sources)
+    if since_iso:
+        clauses.append("r.started_at >= ?")
+        params.append(since_iso)
+    where = " AND ".join(clauses)
+    with store.connect() as conn:
+        rows = conn.execute(
+            f"""
+            SELECT c.id, c.run_id, c.page_key, c.change_type, c.detail_json, c.source_id,
+                   c.operation, c.technical_risk, c.risk_basis, c.detector, c.entity_ref,
+                   c.before_version_id, c.after_version_id, p.display_name, p.portal_url, p.page_id,
+                   vb.version_no AS before_no, va.version_no AS after_no, r.started_at AS run_at
+            FROM changes c
+            JOIN runs r ON r.id = c.run_id
+            LEFT JOIN pages p ON p.page_key = c.page_key
+            LEFT JOIN page_versions vb ON vb.id = c.before_version_id
+            LEFT JOIN page_versions va ON va.id = c.after_version_id
+            WHERE {where}
+            ORDER BY r.started_at DESC, c.id DESC
+            LIMIT 500
+            """,
+            params,
+        ).fetchall()
+    manifest = customer.get("manifest") or {}
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        item["detail"] = json.loads(item.pop("detail_json") or "{}")
+        if manifest and not in_scope(item, None, manifest):
+            continue
+        item["tier"] = tier_for_change(item, None, manifest)
+        if item["tier"] == "background":
+            continue
+        out.append(item)
+    return out
+
+
+def prepare_customer_brief(
+    store: Store,
+    customer_id: str,
+    since_iso: str | None,
+    title: str = "Customer brief",
+) -> str:
+    """One-page summary for a customer manifest since a date, with citations."""
+    customer = cust.get_customer(store, customer_id)
+    if customer is None:
+        raise InsightError("Customer not found")
+    changes = _customer_changes(store, customer, since_iso)
+    heading = title.strip() or "Customer brief"
+    since_line = since_iso or "the beginning"
+    parts = [
+        f"# {heading}",
+        "",
+        f"_Customer **{customer['name']}** · changes since {since_line}_",
+        "",
+    ]
+    if not changes:
+        parts.append("_No material changes in this window._")
+        parts.append("")
+        return "\n".join(parts)
+
+    by_source: dict[str, list[dict[str, Any]]] = {}
+    for row in changes:
+        by_source.setdefault(str(row.get("source_id") or "unknown"), []).append(row)
+
+    for source_id in sorted(by_source):
+        parts.append(f"## {source_id}")
+        for row in by_source[source_id]:
+            line = humanize_change_line(row)
+            portal = row.get("portal_url") or ""
+            evidence = (
+                f"versions {row['before_no']}→{row['after_no']}"
+                if row.get("before_no") and row.get("after_no")
+                else "evidence unavailable"
+            )
+            link = f" · [source]({portal})" if portal else ""
+            parts.append(f"- {line} (change #{row['id']}, {evidence}){link}")
+        parts.append("")
+
+    parts.extend(
+        [
+            "_Each line links to the stored change row and source URL. Reviewed means the author "
+            "checked the source and the wording; it is not approval or verification of customer "
+            "impact._",
+            "",
+        ]
+    )
     return "\n".join(parts)

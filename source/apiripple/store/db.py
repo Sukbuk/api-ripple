@@ -482,10 +482,12 @@ class Store:
         Returns the row id, or ``None`` when the same occurrence (same fingerprint, same earlier
         version) is already stored: a rescan never adds a second row (CI-INV-3).
         """
+        from apiripple.intel.baseline import is_baseline_detail
         from apiripple.intel.risk import classify, fingerprint
 
         cls = classify(change_type, detail)
         fp = fingerprint(key, change_type, detail, seq)
+        baseline = 1 if is_baseline_detail(detail, cls.technical_risk) else 0
         with self.connect() as conn:
             before = conn.execute(
                 "SELECT current_version_id FROM page_registry WHERE page_key = ?", (key,)
@@ -518,7 +520,7 @@ class Store:
                     cls.field_path,
                     before_id,
                     fp,
-                    1 if detail.get("origin") == "tool" else 0,
+                    baseline,
                 ),
             )
             return int(cur.lastrowid) if cur.rowcount else None

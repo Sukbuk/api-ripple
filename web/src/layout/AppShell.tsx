@@ -177,7 +177,7 @@ export default function AppShell() {
   );
 
   const badgeFor = (to: string): ReactNode => {
-    if (to === "/domains" && attention > 0) {
+    if (to === "/sources" && attention > 0) {
       return (
         <span aria-label={`${attention} source${attention === 1 ? "" : "s"} need attention`}>
           {attention}

@@ -95,7 +95,7 @@ export function InsightPreview({ path }: { path: string }) {
         <Typography variant="title" as="h3" className="flex-1">
           Insight
         </Typography>
-        <Link className="text-sm underline" to={`/vault/${path.split("/").map(encodeURIComponent).join("/")}`}>
+        <Link className="text-sm underline" to={`/library/${path.split("/").map(encodeURIComponent).join("/")}`}>
           Open in vault
         </Link>
       </Stack>

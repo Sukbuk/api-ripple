@@ -8,6 +8,7 @@ from apiripple.adapters.registry import default_adapter
 from apiripple.fetch.policy import FetchPolicyError, validate_fetch_url
 from apiripple.init_workspace import run_init
 from apiripple.store.db import Store
+from apiripple.web.scheduler import APP_STATE_KEY, DEFAULT_WEEKLY_SCHEDULE_CRON
 from apiripple.workspace import ensure_workspace_layout, user_workspace_root
 
 
@@ -58,6 +59,15 @@ def test_init_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     assert code == 0
     assert (ws / "config" / "settings.yaml").is_file()
     assert (ws / "vault" / ".apiripple-owned").is_file()
+    from apiripple.config import clear_settings_cache, get_settings
+
+    clear_settings_cache()
+    store = Store(get_settings().db_path())
+    raw = store.get_app_state(APP_STATE_KEY)
+    assert isinstance(raw, dict)
+    assert raw.get("enabled") is True
+    assert raw.get("cron") == DEFAULT_WEEKLY_SCHEDULE_CRON
+    assert raw.get("mode") == "cron"
 
 
 def test_workspace_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -142,6 +142,7 @@ class Settings(BaseSettings):
 
     feature_graph: bool = True
     feature_neo4j: bool = False
+    feature_ai: bool = False
 
     job_log_retention_days: int = 14
 

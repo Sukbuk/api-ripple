@@ -28,6 +28,7 @@ export function fetchChanges(params: {
   source_id?: string;
   severity?: string;
   q?: string;
+  include_baseline?: boolean;
 }): Promise<ChangesPage> {
   const search = new URLSearchParams();
   if (params.limit != null) search.set("limit", String(params.limit));
@@ -39,6 +40,7 @@ export function fetchChanges(params: {
   if (params.source_id) search.set("source_id", params.source_id);
   if (params.severity) search.set("severity", params.severity);
   if (params.q) search.set("q", params.q);
+  if (params.include_baseline) search.set("include_baseline", "true");
   const qs = search.toString();
   return api(`/api/changes${qs ? `?${qs}` : ""}`);
 }
@@ -70,6 +72,19 @@ export function fetchVersionDiff(
     to_version: String(toVersion),
   });
   return api(`/api/changes/diff?${sp.toString()}`);
+}
+
+export type InboxEvidence = {
+  change_id: number;
+  evidence_available: boolean;
+  before_text: string;
+  after_text: string;
+  unified_diff: string;
+  mode: string;
+};
+
+export function fetchInboxEvidence(changeId: number): Promise<InboxEvidence> {
+  return api(`/api/inbox/${changeId}/evidence`);
 }
 
 export function fetchSources(): Promise<SourceRecord[]> {
@@ -170,6 +185,7 @@ export type InboxItem = {
   review_status: string;
   review_reason: string | null;
   insight_note: string | null;
+  note_path: string | null;
   before_no: number | null;
   after_no: number | null;
   evidence_available: boolean;

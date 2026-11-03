@@ -43,6 +43,11 @@
   "plugins": {
     "autostart": {
       "enabled": true
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": ["apiripple"]
+      }
     }
   }
 }

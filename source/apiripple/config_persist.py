@@ -31,6 +31,7 @@ PERSIST_FIELDS = frozenset(
         "ui_bind_host",
         "feature_graph",
         "feature_neo4j",
+        "feature_ai",
         "job_log_retention_days",
         "config_dir",
         "data_dir",

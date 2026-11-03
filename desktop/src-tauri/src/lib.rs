@@ -1,14 +1,20 @@
+pub mod deep_link;
+pub mod keychain;
 pub mod nav;
 pub mod sidecar;
 pub mod tray;
+pub mod tray_poll;
 
 use std::sync::Mutex;
 
+use deep_link::open_deep_link;
 use nav::log_path_hint;
 use sidecar::{resolve_backend_url, BackendHandle};
 use tauri::{AppHandle, Manager, Url};
+use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 use tray::install_tray;
+use tray_poll::start_tray_poll;
 
 const AUTOSTART_HIDDEN_ARG: &str = "--hidden";
 
@@ -33,6 +39,7 @@ fn start_backend(app: &AppHandle) {
             if let Some(window) = window {
                 let _ = window.navigate(parsed);
             }
+            start_tray_poll(app.clone());
         }
         Err(err) => {
             let message = format!(
@@ -51,15 +58,32 @@ fn start_backend(app: &AppHandle) {
     }
 }
 
+fn handle_startup_urls(app: &AppHandle, args: &[String]) {
+    for arg in args {
+        if open_deep_link(app, arg) {
+            return;
+        }
+    }
+}
+
+#[tauri::command]
+fn open_in_obsidian(app: AppHandle, note_path: Option<String>) -> Result<(), String> {
+    tray::open_vault_in_obsidian(&app, note_path.as_deref());
+    Ok(())
+}
+
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            handle_startup_urls(app, &args);
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
                 let _ = window.set_focus();
             }
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![AUTOSTART_HIDDEN_ARG]),
@@ -83,8 +107,20 @@ pub fn run() {
             backend: Mutex::new(None),
             app_url: Mutex::new(None),
         })
+        .invoke_handler(tauri::generate_handler![open_in_obsidian])
         .setup(|app| {
             install_tray(app.handle())?;
+
+            #[cfg(desktop)]
+            {
+                let handle = app.handle().clone();
+                app.deep_link().on_open_url(move |event| {
+                    for url in event.urls() {
+                        let _ = open_deep_link(&handle, url.as_ref());
+                    }
+                });
+                let _ = app.deep_link().register("apiripple");
+            }
 
             let started_hidden = std::env::args().any(|arg| arg == AUTOSTART_HIDDEN_ARG);
             if let Some(window) = app.get_webview_window("main") {
@@ -95,9 +131,12 @@ pub fn run() {
                 window.open_devtools();
             }
 
-            // Sidecar startup can take tens of seconds; keep the event loop free so the splash renders.
             let handle = app.handle().clone();
-            std::thread::spawn(move || start_backend(&handle));
+            let args: Vec<String> = std::env::args().collect();
+            std::thread::spawn(move || {
+                start_backend(&handle);
+                handle_startup_urls(&handle, &args);
+            });
             Ok(())
         })
         .on_window_event(|window, event| {

@@ -66,7 +66,7 @@ export default function QuickOpenDialog({ open, onOpenChange }: Props) {
   });
 
   const openNote = (notePath: string) => {
-    navigate(`/vault/${notePath.split("/").map(encodeURIComponent).join("/")}`);
+    navigate(`/library/${notePath.split("/").map(encodeURIComponent).join("/")}`);
     onOpenChange(false);
     setQuery("");
   };

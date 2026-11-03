@@ -10,9 +10,13 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from apiripple.intel import customers as cust
 from apiripple.intel import watchlists as wl
 from apiripple.intel.risk import DISMISS_REASONS, REVIEW_STATUSES, RISK_LABELS
+from apiripple.intel.tiers import TIERS, tier_for_change
 from apiripple.store.db import Store, utc_now_iso
+
+LAST_INBOX_VISIT_KEY = "last_inbox_visit_at"
 
 MUTE_SCOPES = ("page_key", "entity_ref", "rule")
 MAX_MUTE_DAYS = 365
@@ -49,19 +53,30 @@ def list_inbox(
     store: Store,
     *,
     watchlist_id: int | None = None,
+    customer_id: str | None = None,
     status: str = "open",
     risk: str | None = None,
+    tier: str | None = None,
     source_id: str | None = None,
     run_id: int | None = None,
     include_muted: bool = False,
     include_baseline: bool = False,
+    rollup: bool = True,
+    since_last_visit: bool = False,
     limit: int = 50,
     offset: int = 0,
 ) -> dict[str, Any]:
     """Changes in the default review order: watchlist unreviewed, risk, saved, newest."""
+    if tier is not None and tier not in TIERS:
+        raise InboxError(f"tier must be one of: {', '.join(TIERS)}")
     cap, off = max(1, min(limit, 200)), max(0, offset)
     clauses = ["1=1"]
     params: list[Any] = []
+    last_visit_at = store.get_app_state(LAST_INBOX_VISIT_KEY)
+    join_runs = since_last_visit and bool(last_visit_at)
+    if since_last_visit and last_visit_at:
+        clauses.append("r.started_at > ?")
+        params.append(str(last_visit_at))
     if status == "open":
         clauses.append("c.review_status IN ('new', 'saved')")
     elif status in REVIEW_STATUSES:
@@ -84,26 +99,44 @@ def list_inbox(
         clauses.append(_active_mute_sql())
         params.append(utc_now_iso())
 
+    watchlist_rules: dict[str, list[str]] | None = None
     in_watchlist = "0"
     order_params: list[Any] = []
     if watchlist_id is not None:
         found = wl.get_watchlist(store, watchlist_id)
         if found is None:
             raise InboxError("Watchlist not found")
+        watchlist_rules = found["rules"]
         wclause, wparams = wl.match_clause(found["rules"])
         clauses.append(f"({wclause})")
         params.extend(wparams)
         in_watchlist = "1"
+    customer_manifest: dict[str, Any] | None = None
+    if customer_id is not None:
+        customer = cust.get_customer(store, customer_id)
+        if customer is None:
+            raise InboxError("Customer not found")
+        customer_manifest = customer["manifest"]
+        if customer["source_ids"]:
+            marks = ",".join("?" for _ in customer["source_ids"])
+            clauses.append(f"c.source_id IN ({marks})")
+            params.extend(customer["source_ids"])
     where = " AND ".join(clauses)
-    base = "FROM changes c LEFT JOIN pages p ON p.page_key = c.page_key"
+    run_join = " JOIN runs r ON r.id = c.run_id" if join_runs else ""
+    base = (
+        f"FROM changes c LEFT JOIN pages p ON p.page_key = c.page_key"
+        f" LEFT JOIN page_registry pr ON pr.page_key = c.page_key{run_join}"
+    )
+    fetch_cap = cap if tier is None else min(cap * 8, 1600)
     with store.connect() as conn:
-        total = conn.execute(f"SELECT COUNT(*) AS n {base} WHERE {where}", params).fetchone()["n"]
+        if tier is None:
+            total = conn.execute(f"SELECT COUNT(*) AS n {base} WHERE {where}", params).fetchone()["n"]
         rows = conn.execute(
             f"""
             SELECT c.id, c.run_id, c.page_key, c.change_type, c.detail_json, c.source_id,
                    c.operation, c.technical_risk, c.risk_basis, c.detector, c.entity_ref,
                    c.before_version_id, c.after_version_id, c.review_status, c.review_reason,
-                   c.insight_note, p.display_name, p.portal_url, p.page_id,
+                   c.insight_note, p.display_name, p.portal_url, p.page_id, pr.note_path AS note_path,
                    vb.version_no AS before_no, va.version_no AS after_no
             {base}
             LEFT JOIN page_versions vb ON vb.id = c.before_version_id
@@ -117,9 +150,31 @@ def list_inbox(
                 c.id DESC
             LIMIT ? OFFSET ?
             """,
-            (*params, *order_params, cap, off),
+            (*params, *order_params, fetch_cap, off if tier is None else 0),
         ).fetchall()
-    return {"items": [_item(r) for r in rows], "total": total, "limit": cap, "offset": off}
+    items = [_item(r) for r in rows]
+    for item in items:
+        item["tier"] = tier_for_change(item, watchlist_rules, customer_manifest)
+    if tier is not None:
+        filtered = [i for i in items if i["tier"] == tier]
+        total = len(filtered)
+        items = filtered[off : off + cap]
+    if rollup and not include_baseline:
+        from apiripple.intel import rollup as roll
+
+        items = roll.rollup_items(items)
+    tier_counts = {name: 0 for name in TIERS}
+    for item in items:
+        tier_counts[str(item.get("tier") or "background")] += 1
+    return {
+        "items": items,
+        "total": total,
+        "limit": cap,
+        "offset": off,
+        "last_inbox_visit_at": last_visit_at,
+        "since_last_visit": bool(since_last_visit and last_visit_at),
+        "tier_counts": tier_counts,
+    }
 
 
 def group_inbox(

@@ -21,6 +21,14 @@ def graph_enabled(settings: Settings | None = None) -> bool:
     return bool(getattr(s, "feature_graph", True))
 
 
+def ai_enabled(settings: Settings | None = None) -> bool:
+    s = settings or get_settings()
+    env = envvars.get("FEATURE_AI").strip()
+    if env:
+        return _env_bool("FEATURE_AI", False)
+    return bool(getattr(s, "feature_ai", False))
+
+
 def neo4j_enabled(settings: Settings | None = None) -> bool:
     s = settings or get_settings()
     if not graph_enabled(s):

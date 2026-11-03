@@ -38,6 +38,7 @@ _scheduler: AsyncIOScheduler | None = None
 _signatures: dict[str, str] = {}
 _lease_token: str | None = None
 APP_STATE_KEY = "schedule"
+DEFAULT_WEEKLY_SCHEDULE_CRON = "0 3 * * 0"
 LAST_FIRE_KEY = "schedule_last_fire"
 LEASE_KEY = "scheduler_lease"
 LEASE_JOB_ID = "scheduler:lease"
@@ -80,6 +81,16 @@ def load_schedule_state() -> ScheduleState:
 
 def persist_schedule_state(state: ScheduleState) -> None:
     _store().set_app_state(APP_STATE_KEY, asdict(state))
+
+
+def seed_default_schedule_if_empty() -> None:
+    """Persist the default weekly cron when the database has no global schedule yet."""
+    store = _store()
+    raw = store.get_app_state(APP_STATE_KEY)
+    if isinstance(raw, dict):
+        return
+    seed = get_settings().schedule_cron.strip() or DEFAULT_WEEKLY_SCHEDULE_CRON
+    persist_schedule_state(ScheduleState(mode="cron", cron=seed, enabled=True))
 
 
 def get_schedule_state() -> ScheduleState:

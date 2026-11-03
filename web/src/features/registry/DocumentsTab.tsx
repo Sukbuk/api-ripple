@@ -104,7 +104,7 @@ export default function DocumentsTab({ sourceId, synced }: { sourceId: string; s
                     <TableCell>
                       <Stack direction="row" gap="sm">
                         {d.note_path ? (
-                          <Link className="underline" to={`/vault/${d.note_path}`}>
+                          <Link className="underline" to={`/library/${d.note_path}`}>
                             Note
                           </Link>
                         ) : null}

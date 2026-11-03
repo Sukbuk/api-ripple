@@ -1,8 +1,19 @@
 import type { FileTreeNode } from "@/ui/adapters/FileTree";
 
+export const VAULT_ROUTE_PREFIX = "/library";
+
+export function vaultHref(path: string): string {
+  if (!path) return VAULT_ROUTE_PREFIX;
+  return `${VAULT_ROUTE_PREFIX}/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
 export function vaultPathFromRoute(pathname: string): string {
-  const prefix = "/vault";
-  if (!pathname.startsWith(prefix)) return "";
+  const prefix = pathname.startsWith(VAULT_ROUTE_PREFIX)
+    ? VAULT_ROUTE_PREFIX
+    : pathname.startsWith("/vault")
+      ? "/vault"
+      : "";
+  if (!prefix) return "";
   const rest = pathname.slice(prefix.length).replace(/^\//, "");
   if (!rest) return "";
   try {

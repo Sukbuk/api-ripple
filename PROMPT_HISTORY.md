@@ -138,3 +138,11 @@ start and complete impmentation of this plan
 Self-contained desktop (Tauri) + Docker + native distribution: package APIRipple as a Tauri v2 desktop app with PyInstaller onedir sidecar, browser build flavor, debug profiles, Docker publish, native schedule install, CI/release workflows.
 
 wholelistacally analyze the complete project and solution in it's entirety Thinking critically propose a detialed plan and proposal for further improvements, enhancements, and features. With a primary focus on UI/UX, nothing is off limits. Be an unbias 2nd opinion, only for planning, no implementation. Ask clarifying questions as needed
+
+v6 PR2 (P1 IA + P4 setup): five-item nav (Today, Library, Sources, Explore, Settings); TodayPage with Overview KPIs, RegistryHome, Feed/History tabs; legacy redirects (inbox/changes/vault/domains/runs/schedule/jobs); /library primary vault route; Neo4j banner in Settings; default weekly schedule seed on init and migrate v4; today.journey e2e.
+
+Implement v6 PR3 and PR4 backend: customers table and CRUD, tiered inbox, customer briefs, deadlines API/ICS, tiered weekly digest.
+
+Implement v6 PR5 (desktop Tauri) and PR6 (BYOK Claude AI): tray poll, sync now, deep links, Obsidian URIs, notifications; Anthropic AI endpoints, Settings AI tab, brief builder draft button.
+
+Finish v6 (sequential PRs): implement full plan P0–P6 — trust feed, Today IA, tiers/customers, briefs/deadlines, desktop, BYOK AI.

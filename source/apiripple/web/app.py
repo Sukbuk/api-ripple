@@ -18,7 +18,9 @@ from apiripple.sync_lock import SourceBusyError
 from apiripple.web.api_v1 import ApiV1MirrorMiddleware, attach_openapi_v1_aliases
 from apiripple.web.jobs import start_job_worker, stop_job_worker
 from apiripple.web.retention import run_retention
+from apiripple.web.routers.ai_router import router as ai_router
 from apiripple.web.routers.changes_router import router as changes_router
+from apiripple.web.routers.customers_router import router as customers_router
 from apiripple.web.routers.config_router import router as config_router
 from apiripple.web.routers.intel_router import router as intel_router
 from apiripple.web.routers.jobs_router import events_router
@@ -207,9 +209,11 @@ app.include_router(jobs_router)
 app.include_router(events_router)
 app.include_router(links_router)
 app.include_router(changes_router)
+app.include_router(customers_router)
 app.include_router(vault_router)
 app.include_router(notifications_router)
 app.include_router(mcp_router)
 app.include_router(intel_router)
+app.include_router(ai_router)
 app.include_router(postman_router)
 app.include_router(system_router)

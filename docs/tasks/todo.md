@@ -941,3 +941,21 @@ Proposal: `docs/plan/v6/50-second-opinion.md`. Direction approved 2026-11-01 (D-
 - Incident: the running app applied the first draft of 010 to the real DB at 2026-11-02T00:34Z (automatic backup `data/backups/pre-migration-state.db.2026-11-02T003404+0000`). Only the 56,518 reparse rows were flagged. 010 is restored byte-for-byte (checksum verified) and the extra rules are in 011, which the app applies on its next start (also backed up first).
 - Lesson to add: migration files in the working tree are applied by any running app on this checkout. Never edit an applied migration; new rules go in a new migration.
 - Not started: P0.0, P0.2 to P0.6.
+
+### Plan v6 implementation (2026-11-02, local — CI links pending)
+
+Sequential PRs implemented on `feat/v5-plans`. Boxes stay open until CI run links per repo rule.
+
+**PR1 P0:** `intel/baseline.py`, `intel/evidence.py`, `intel/rollup.py`, `health/summary.py`; `GET /api/inbox/{id}/evidence`; inbox `rollup=`; PARSER 2.1.0; `docs/plan/v6/51-verification-pass.md`; tests `test_v6_*` (baseline, evidence, rollup, gate); `scripts/v6_post_intel_sync.ps1`.
+
+**PR2 P1+P4:** `TodayPage`, 5-item `navConfig`, `/library` primary, legacy redirects, default weekly schedule seed, Neo4j banner → Settings, `today.journey.spec.ts`.
+
+**PR3 P2:** migration `012_customers.sql`, `intel/tiers.py`, `intel/customers.py`, inbox tier filters, `/api/customers`, `test_v6_tiers.py`.
+
+**PR4 P3+P7:** `prepare_customer_brief`, `intel/deadlines.py`, `intel/digest.py`, digest template fix, `test_v6_brief.py`, `test_v6_deadlines.py`.
+
+**PR5 P5:** Tauri tray poll, Sync now, deep links, Obsidian open, OS notifications.
+
+**PR6 P6:** `source/apiripple/ai/`, `/api/ai/*`, Settings AI tab, `test_v6_ai.py`.
+
+**Owner:** run `scripts/v6_post_intel_sync.ps1` on a DB copy; attach CI after push.

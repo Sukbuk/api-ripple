@@ -28,6 +28,7 @@ const sample: FileTreeNode[] = [
 describe("vaultPaths", () => {
   it("decodes route segments", () => {
     expect(vaultPathFromRoute("/vault/APS%2FOverview.md")).toBe("APS/Overview.md");
+    expect(vaultPathFromRoute("/library/APS%2FOverview.md")).toBe("APS/Overview.md");
   });
 
   it("treats folders as non-file paths", () => {

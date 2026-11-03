@@ -1,6 +1,7 @@
 import { lazy } from "react";
 
 export const OverviewPage = lazy(() => import("@/features/overview/OverviewPage"));
+export const TodayPage = lazy(() => import("@/features/today/TodayPage"));
 export const PostmanListPage = lazy(() => import("@/features/postman/PostmanListPage"));
 export const PostmanBuilderPage = lazy(() => import("@/features/postman/PostmanBuilderPage"));
 export const InboxPage = lazy(() => import("@/features/inbox/InboxPage"));
