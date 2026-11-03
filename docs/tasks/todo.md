@@ -889,15 +889,15 @@ Spec: [`docs/plan/v5/40-distribution.md`](v5/40-distribution.md).
 
 Gap pass against the plan (2026-10-31):
 
-- [ ] Bundle resources mapped to `backend/` (a glob kept the `resources/backend/` prefix, so the shell could not find the sidecar); release-only `tauri.release.conf.json` instead of rewriting `tauri.conf.json`.
-- [ ] `build.py`: no `--manifest-path` on the Tauri CLI; `--no-bundle` stage-only mode for `tauri-action`; smoke also checks `/` serves `index.html`.
-- [ ] Release: one bundle build per OS, browser archives uploaded to the draft release, Docker image multi-arch (amd64, arm64).
-- [ ] CI: `tauri build --debug` on Linux plus an `xvfb-run` bundle smoke that waits for the sidecar's `/healthz`.
-- [ ] Shell: autostart launches hidden to the tray; `APIRIPPLE_DESKTOP_URL` accepts loopback only.
-- [ ] PyInstaller spec: rdflib plugin submodules, selectolax and numpy binaries.
-- [ ] Tests: sidecar exits when a real non-child parent is killed; stdin EOF leaves no running job rows; wheel installed into a temp venv outside the repo seeds config and vault templates.
-- [ ] Debug profiles: separate attach / venv-sidecar / sandbox Tauri profiles, cross-OS program paths, build before launch.
-- [ ] README: unsigned-build `xattr` note and corporate Rust/cargo setup.
+- [x] Bundle resources mapped to `backend/` via `tauri.release.conf.json` (no rewrite of `tauri.conf.json`).
+- [x] `build.py`: Tauri CLI without invalid `--manifest-path`; `--no-bundle` for `tauri-action`; smoke checks `/` serves HTML.
+- [x] Release: staged backend + `tauri-action` bundle; browser archive matrix; Docker multi-arch push.
+- [x] CI: debug Tauri bundle on Linux + `scripts/desktop_bundle_smoke.py` under xvfb.
+- [x] Shell: autostart `--hidden`; loopback-only `APIRIPPLE_DESKTOP_URL`; async backend start.
+- [x] PyInstaller spec: rdflib submodules, selectolax/numpy binaries.
+- [x] Tests: parent death, stdin EOF job cleanup, healthz attach probe, wheel-outside-repo init.
+- [x] Debug profiles: attach vs venv-sidecar vs sandbox; cross-OS binary paths; `tauri.dev.conf.json`.
+- [x] README: `xattr` quarantine note and corporate Rust/cargo setup.
 
 
 ## Plan v6: trust, IA, triage, briefs (2026-11-01)

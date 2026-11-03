@@ -47,17 +47,45 @@ jobs:
         run: |
           pip install -e ".[packaging]"
           cd web && npm ci && npm run build
-          python packaging/build.py --flavor window --skip-web
+          python packaging/build.py --flavor window --skip-web --no-bundle
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: desktop
+          configPath: src-tauri/tauri.release.conf.json
           tagName: v__VERSION__
           releaseName: APIRipple v__VERSION__
           releaseBody: Unsigned desktop installers and browser archives.
           releaseDraft: true
           prerelease: false
+
+  build-browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build browser archives
+        shell: bash
+        run: |
+          pip install -e ".[packaging]"
+          cd web && npm ci && npm run build
+          python packaging/build.py --flavor browser --skip-web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apiripple-browser-${{ matrix.os }}
+          path: dist/apiripple-*-browser.*
 
   docker-image:
     runs-on: ubuntu-latest
@@ -74,6 +102,7 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ghcr.io/${{ github.repository }}:latest

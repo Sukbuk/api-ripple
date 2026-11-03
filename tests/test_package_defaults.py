@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -41,3 +45,70 @@ def test_is_dev_checkout_in_source_tree() -> None:
 def test_packaged_config_files_readable(name: str) -> None:
     text = packaged_defaults.read_text(f"config/{name}")
     assert len(text) > 10
+
+
+@pytest.mark.slow
+def test_wheel_contains_packaged_defaults(tmp_path: Path) -> None:
+    repo = Path(__file__).resolve().parents[1]
+    wheelhouse = tmp_path / "wheels"
+    wheelhouse.mkdir()
+    wheel = subprocess.run(
+        [sys.executable, "-m", "pip", "wheel", str(repo), "-w", str(wheelhouse), "--no-deps"],
+        cwd=str(repo),
+        capture_output=True,
+        text=True,
+    )
+    if wheel.returncode != 0:
+        pytest.skip(f"pip wheel --no-deps failed: {wheel.stderr[-500:]}")
+    wheels = sorted(wheelhouse.glob("apiripple-*.whl"))
+    assert wheels
+    with zipfile.ZipFile(wheels[0]) as archive:
+        names = set(archive.namelist())
+    assert any("defaults/config/settings.example.yaml" in name for name in names)
+    assert any("defaults/vault-templates" in name for name in names)
+
+
+@pytest.mark.slow
+def test_installed_wheel_seeds_workspace_outside_repo(tmp_path: Path) -> None:
+    """Wheel install in a temp venv (not the source tree) still seeds config and vault templates."""
+    repo = Path(__file__).resolve().parents[1]
+    wheelhouse = tmp_path / "wheels"
+    wheelhouse.mkdir()
+    wheel = subprocess.run(
+        [sys.executable, "-m", "pip", "wheel", str(repo), "-w", str(wheelhouse), "--no-deps"],
+        cwd=str(repo),
+        capture_output=True,
+        text=True,
+    )
+    if wheel.returncode != 0:
+        pytest.skip(f"pip wheel --no-deps failed: {wheel.stderr[-500:]}")
+
+    wheels = sorted(wheelhouse.glob("apiripple-*.whl"))
+    assert wheels, "wheel build produced no apiripple artifact"
+
+    venv = tmp_path / "venv"
+    subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+    py = venv / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    install = subprocess.run(
+        [str(py), "-m", "pip", "install", str(wheels[0])],
+        capture_output=True,
+        text=True,
+    )
+    if install.returncode != 0:
+        pytest.skip(f"pip install wheel needs PyPI access: {install.stderr[-500:]}")
+
+    workspace = tmp_path / "ws"
+    env = {
+        "APIRIPPLE_CONFIG_DIR": str(workspace / "config"),
+        "APIRIPPLE_DATA_DIR": str(workspace / "data"),
+        "APIRIPPLE_VAULT_DIR": str(workspace / "vault"),
+    }
+    subprocess.run(
+        [str(py), "-m", "apiripple.cli", "init", "--workspace", str(workspace), "--json"],
+        check=True,
+        env=env,
+        cwd=str(tmp_path),
+    )
+    assert (workspace / "config" / "settings.yaml").is_file()
+    assert (workspace / "config" / "sources.yaml").is_file()
+    assert list((workspace / "vault").rglob("*.md")), "init did not seed vault templates"

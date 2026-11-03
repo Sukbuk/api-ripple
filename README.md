@@ -221,7 +221,9 @@ Committed profiles:
 
 Spec: [`docs/plan/v5/40-distribution.md`](docs/plan/v5/40-distribution.md). Debug: `.vscode/launch.json` (web + desktop profiles) and `just dev` / `just desktop-dev`.
 
-Unsigned desktop builds: Windows SmartScreen “Run anyway”; macOS right-click → Open.
+Unsigned desktop builds: Windows SmartScreen → More info → Run anyway; macOS right-click → Open, or `xattr -dr com.apple.quarantine /Applications/APIRipple.app`.
+
+Corporate desktop builds: install Rust via rustup, set `CARGO_HTTP_CAINFO` to a PEM bundle (see `docker/export-corporate-ca.ps1`), and use an internal crates mirror or `cargo vendor` when crates.io is blocked.
 
 ## Frontend development
 

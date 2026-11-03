@@ -33,6 +33,18 @@ def run_desktop(*, shell: str | None = None) -> None:
     _run_tauri_dev()
 
 
+def tauri_cli() -> list[str] | None:
+    cargo = shutil.which("cargo")
+    if cargo is None:
+        return None
+    if shutil.which("cargo-tauri"):
+        return [cargo, "tauri"]
+    npx = shutil.which("npx")
+    if npx is None:
+        return None
+    return [npx, "--yes", "@tauri-apps/cli@^2"]
+
+
 def _run_tauri_dev() -> None:
     root = _repo_root()
     manifest = root / "desktop" / "src-tauri" / "Cargo.toml"
@@ -56,8 +68,12 @@ def _run_tauri_dev() -> None:
         return
     env = os.environ.copy()
     env.setdefault("APIRIPPLE_SIDECAR_CMD", f'"{sys.executable}" -m apiripple.cli')
+    dev_config = manifest.parent / "tauri.dev.conf.json"
+    cmd = [*tauri, "dev"]
+    if dev_config.is_file():
+        cmd.extend(["--config", str(dev_config)])
     try:
-        subprocess.run([*tauri, "dev"], cwd=str(root / "desktop"), env=env, check=False)
+        subprocess.run(cmd, cwd=str(root / "desktop"), env=env, check=False)
     except OSError as exc:
         console.print(f"[red]Failed to start Tauri dev[/red]: {exc}")
         raise SystemExit(1) from exc

@@ -47,21 +47,38 @@
       "preLaunchTask": "web: sandbox server"
     },
     {
-      "name": "Desktop: Tauri shell (CodeLLDB)",
+      "name": "Desktop: Tauri attach (CodeLLDB)",
       "type": "lldb",
       "request": "launch",
-      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe",
+      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
+      "windows": {
+        "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
+      },
       "cwd": "${workspaceFolder}/desktop",
-      "preLaunchTask": "web: vite dev",
+      "preLaunchTask": "desktop: cargo build debug"
+    },
+    {
+      "name": "Desktop: Tauri spawns venv sidecar",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
+      "windows": {
+        "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
+      },
+      "cwd": "${workspaceFolder}/desktop",
+      "preLaunchTask": "desktop: full stack prep",
       "env": {
-        "APIRIPPLE_SIDECAR_CMD": "${workspaceFolder}\\.venv\\Scripts\\python.exe -m apiripple.cli"
+        "APIRIPPLE_SIDECAR_CMD": "${command:python.interpreterPath} -m apiripple.cli"
       }
     },
     {
       "name": "Desktop: sandbox (Tauri)",
       "type": "lldb",
       "request": "launch",
-      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe",
+      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
+      "windows": {
+        "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
+      },
       "cwd": "${workspaceFolder}/desktop",
       "preLaunchTask": "desktop: cargo build debug",
       "env": {
@@ -88,7 +105,10 @@
       "name": "Desktop: full stack",
       "type": "lldb",
       "request": "launch",
-      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe",
+      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
+      "windows": {
+        "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
+      },
       "cwd": "${workspaceFolder}/desktop",
       "preLaunchTask": "desktop: cargo build debug"
     }
@@ -101,14 +121,13 @@
     },
     {
       "name": "Desktop: full stack",
-      "configurations": ["Web: API (debugpy)", "Desktop: full stack"],
+      "configurations": ["Web: API (debugpy)", "Desktop: Tauri attach (CodeLLDB)"],
       "stopAll": true
     },
     {
       "name": "Desktop: full stack (sandbox)",
-      "configurations": ["Web: sandbox server", "Desktop: Tauri shell (CodeLLDB)"],
-      "stopAll": true,
-      "preLaunchTask": "desktop: sandbox env"
+      "configurations": ["Web: sandbox server", "Desktop: sandbox (Tauri)"],
+      "stopAll": true
     }
   ]
 }

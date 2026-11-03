@@ -143,6 +143,14 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with:
@@ -150,9 +158,17 @@ jobs:
       - name: Linux Tauri deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb
       - name: Cargo test and clippy
         working-directory: desktop/src-tauri
         run: |
           cargo test
           cargo clippy -- -D warnings
+      - name: Stage frozen backend and debug bundle
+        run: |
+          pip install -e ".[packaging]"
+          cd web && npm ci && npm run build
+          python packaging/build.py --flavor window --skip-web --no-bundle
+          cd desktop && npx --yes @tauri-apps/cli@^2 build --debug --config src-tauri/tauri.release.conf.json
+      - name: Desktop bundle smoke (xvfb)
+        run: python scripts/desktop_bundle_smoke.py

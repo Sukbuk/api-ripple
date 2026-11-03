@@ -20,7 +20,7 @@
     {
       "label": "web: sandbox server",
       "type": "shell",
-      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe scripts/e2e_serve.py --port 8766",
+      "command": "python scripts/e2e_serve.py --port 8766",
       "isBackground": true,
       "problemMatcher": {
         "owner": "sandbox",
@@ -72,19 +72,19 @@
     {
       "label": "package: window",
       "type": "shell",
-      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe packaging/build.py --flavor window",
+      "command": "python packaging/build.py --flavor window",
       "options": { "cwd": "${workspaceFolder}" }
     },
     {
       "label": "package: browser",
       "type": "shell",
-      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe packaging/build.py --flavor browser",
+      "command": "python packaging/build.py --flavor browser",
       "options": { "cwd": "${workspaceFolder}" }
     },
     {
       "label": "smoke: frozen backend",
       "type": "shell",
-      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe packaging/build.py --flavor browser --skip-web --skip-smoke",
+      "command": "python packaging/build.py --flavor browser --skip-web --skip-smoke",
       "options": { "cwd": "${workspaceFolder}" }
     }
   ]
