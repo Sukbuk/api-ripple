@@ -959,3 +959,24 @@ Sequential PRs implemented on `feat/v5-plans`. Boxes stay open until CI run link
 **PR6 P6:** `source/apiripple/ai/`, `/api/ai/*`, Settings AI tab, `test_v6_ai.py`.
 
 **Owner:** run `scripts/v6_post_intel_sync.ps1` on a DB copy; attach CI after push.
+
+## Desktop startup freeze and self-contained build (2026-11-04)
+
+- [x] Reproduce: UI thread `Responding=False` within 2s, with or without the Python sidecar (isolated against `python -m http.server`)
+- [x] Root cause: `nav-guard` rejected the splash origin `http://tauri.localhost/` and ran ShellExecute inside WebView2's navigation callback on the UI thread → allow the app origin by parsed host; open external URLs on a worker thread
+- [x] Move blocking HTTP off the UI thread: tray menu actions, `open_in_obsidian` command (`async`)
+- [x] Sidecar: keep draining stdout after READY (full pipe would block the backend); release stderr → `%LOCALAPPDATA%\com.apiripple.app\logs\backend-stderr.log`; kill the child on READY timeout
+- [x] Remove the previous session's debug instrumentation (`debug_agent.rs`, `desktop_flags.rs`, skip-nav/attach-wait flags); one dev override: `--desktop-url <url>` / `APIRIPPLE_DESKTOP_URL`
+- [x] Debug profiles: `Desktop: Tauri (venv sidecar)`, `Desktop: Tauri on Vite (CodeLLDB)` (+ compound `Desktop: full stack`), `Desktop: sandbox (Tauri)`
+- [x] `apiripple desktop` no longer passes `tauri.dev.conf.json` (its `devUrl` made `tauri dev` wait for Vite forever)
+- [x] PyInstaller spec: repo root off by one level; `apiripple.web.app` missing (uvicorn imports it by string)
+- [x] Fresh install: server startup seeds missing `config/` templates (`/api/sources` and `/api/dashboard` were 500)
+- [x] `/api/system/health` 500: `global_overview()` called without `schedules`
+
+### Review
+
+- Verified live over WebView2 CDP: debug shell + venv sidecar, debug shell on Vite (`--desktop-url`), and the release exe with the frozen backend all load `/`, `/vault`, `/graph`; UI thread responsive; release reaches the dashboard in ~6s.
+- `python packaging/build.py --flavor window` produces `APIRipple_0.1.0_x64-setup.exe` (NSIS) and `.msi`; the frozen backend smoke passes.
+- Tests: `cargo test` (9), new `tests/test_desktop_first_run.py` (red before the fix, green after), health tests (red before, green after).
+- Not verified: the installer itself (not run on the dev machine), CodeLLDB breakpoints inside VS Code, macOS/Linux.
+- Known, not desktop-specific: CSP blocks the inline pre-paint theme script in `index.html` (brief theme flash); Artifakt font files are not committed (404s, system font fallback).

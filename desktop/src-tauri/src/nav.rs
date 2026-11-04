@@ -5,6 +5,25 @@ pub fn is_allowed_loopback_url(url: &str) -> bool {
     url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:")
 }
 
+/// The shell's own bundled pages (splash): `http://tauri.localhost` on Windows,
+/// `tauri://localhost` on macOS/Linux. Blocking these blocks the first page load.
+pub fn is_app_url(url: &str) -> bool {
+    let Ok(parsed) = tauri::Url::parse(url.trim()) else {
+        return false;
+    };
+    match (parsed.scheme(), parsed.host_str()) {
+        ("http" | "https", Some("tauri.localhost")) => true,
+        ("tauri", Some("localhost")) => true,
+        ("about", _) => parsed.path() == "blank",
+        _ => false,
+    }
+}
+
+/// Navigations the embedded webview may perform itself; anything else opens externally.
+pub fn is_allowed_in_webview(url: &str) -> bool {
+    is_allowed_loopback_url(url) || is_app_url(url)
+}
+
 pub fn log_path_hint() -> String {
     if cfg!(windows) {
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
@@ -32,5 +51,13 @@ mod tests {
     fn blocks_external_urls() {
         assert!(!is_allowed_loopback_url("https://aps.autodesk.com/en/docs/foo"));
         assert!(!is_allowed_loopback_url("http://evil.example/"));
+    }
+
+    #[test]
+    fn allows_own_splash_page() {
+        assert!(is_allowed_in_webview("http://tauri.localhost/"));
+        assert!(is_allowed_in_webview("tauri://localhost/index.html"));
+        assert!(!is_allowed_in_webview("http://tauri.localhost.evil.example/"));
+        assert!(!is_allowed_in_webview("https://aps.autodesk.com/"));
     }
 }

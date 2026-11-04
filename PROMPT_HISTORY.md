@@ -146,3 +146,9 @@ Implement v6 PR3 and PR4 backend: customers table and CRUD, tiered inbox, custom
 Implement v6 PR5 (desktop Tauri) and PR6 (BYOK Claude AI): tray poll, sync now, deep links, Obsidian URIs, notifications; Anthropic AI endpoints, Settings AI tab, brief builder draft button.
 
 Finish v6 (sequential PRs): implement full plan P0–P6 — trust feed, Today IA, tiers/customers, briefs/deadlines, desktop, BYOK AI.
+
+build and run the desktop version - I'm having trouble running the debugger
+
+Analyze the desktop debugger and desktop deployment. Nothing is working, its freezing on start up. Fix it
+
+the desktop debug profiles and tauri output app does not work and freezes on start up. Analyze and fix, ultimately I want a self contained desktop app that retains all functionality as the web app. I chose Tauri because of the tray interface. If there is another more effective approach, let me know. Ask questions if needed.

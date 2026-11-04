@@ -64,6 +64,11 @@ async def _lifespan(app: FastAPI):
     from apiripple.logging_config import configure_logging
 
     configure_logging(settings.resolved_data_dir())
+    # A fresh desktop install never runs `apiripple init`; copy default config files that are
+    # missing. Existing files (including a dev checkout's config/) are never overwritten.
+    from apiripple.workspace import seed_config_templates
+
+    seed_config_templates(settings.resolved_config_dir(), settings.repo_root)
     store = Store(settings.db_path())
     store.init_schema()
     store.recover_on_startup()

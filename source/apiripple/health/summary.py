@@ -10,7 +10,10 @@ from apiripple.store.db import Store
 
 
 def compute_overview_health(
-    store: Store, *, active_job: dict[str, Any] | None = None
+    store: Store,
+    schedules: list[dict[str, Any]],
+    *,
+    active_job: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Combine registry source health with sync run health.
 
@@ -21,7 +24,7 @@ def compute_overview_health(
     4. Registry healthy count is informational only (sources KPI)
     """
     sync = compute_sync_health(store, active_job=active_job)
-    overview = global_overview(store)
+    overview = global_overview(store, schedules)
     totals = overview.get("totals") or {}
     enabled = int(totals.get("enabled") or 0)
     healthy_sources = int(totals.get("healthy") or 0)

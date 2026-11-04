@@ -68,10 +68,9 @@ def _run_tauri_dev() -> None:
         return
     env = os.environ.copy()
     env.setdefault("APIRIPPLE_SIDECAR_CMD", f'"{sys.executable}" -m apiripple.cli')
-    dev_config = manifest.parent / "tauri.dev.conf.json"
+    # No tauri.dev.conf.json here: its devUrl makes `tauri dev` wait for Vite forever.
+    # The shell spawns this interpreter as the sidecar and shows the built bundle.
     cmd = [*tauri, "dev"]
-    if dev_config.is_file():
-        cmd.extend(["--config", str(dev_config)])
     try:
         subprocess.run(cmd, cwd=str(root / "desktop"), env=env, check=False)
     except OSError as exc:

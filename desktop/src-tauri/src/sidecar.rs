@@ -1,5 +1,6 @@
 use std::io::{BufRead, BufReader};
-use std::path::PathBuf;
+use std::net::{SocketAddr, TcpStream};
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
@@ -10,6 +11,9 @@ use tauri::{AppHandle, Manager};
 
 const READY_PREFIX: &str = "APIRIPPLE_READY port=";
 const DEFAULT_PORT: u16 = 8765;
+const READY_TIMEOUT: Duration = Duration::from_secs(60);
+/// Dev servers started by a VS Code preLaunch task or compound may still be booting.
+const DEV_URL_TIMEOUT: Duration = Duration::from_secs(120);
 
 pub struct BackendHandle {
     child: Child,
@@ -32,11 +36,7 @@ impl BackendHandle {
 }
 
 pub fn parse_ready_line(line: &str) -> Option<u16> {
-    let line = line.trim();
-    if !line.starts_with(READY_PREFIX) {
-        return None;
-    }
-    line.strip_prefix(READY_PREFIX)?.trim().parse().ok()
+    line.trim().strip_prefix(READY_PREFIX)?.trim().parse().ok()
 }
 
 /// Whitespace split that keeps double-quoted segments together, so a venv path with spaces works.
@@ -69,29 +69,74 @@ pub fn split_command(raw: &str) -> Vec<String> {
     parts
 }
 
-pub fn loopback_healthz(port: u16) -> bool {
-    let url = format!("http://127.0.0.1:{port}/healthz");
+fn loopback_port_open(port: u16) -> bool {
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    TcpStream::connect_timeout(&addr, Duration::from_millis(100)).is_ok()
+}
+
+fn http_ok(url: &str, timeout: Duration) -> bool {
     Client::builder()
-        .timeout(Duration::from_millis(500))
+        .timeout(timeout)
         .build()
         .ok()
         .and_then(|client| client.get(url).send().ok())
         .is_some_and(|response| response.status().is_success())
 }
 
-pub fn resolve_backend_url(app: &AppHandle) -> Result<String, String> {
-    #[cfg(debug_assertions)]
-    if let Ok(url) = std::env::var("APIRIPPLE_DESKTOP_URL") {
-        let url = url.trim();
-        if !url.is_empty() {
-            if !crate::nav::is_allowed_loopback_url(url) {
-                return Err(format!("APIRIPPLE_DESKTOP_URL must be a loopback URL, got {url}"));
-            }
-            return Ok(url.to_string());
+pub fn loopback_healthz(port: u16) -> bool {
+    // A TCP probe first keeps the common "nothing listening" case to ~100ms.
+    loopback_port_open(port)
+        && http_ok(&format!("http://127.0.0.1:{port}/healthz"), Duration::from_millis(800))
+}
+
+fn wait_for_http(url: &str, timeout: Duration) -> bool {
+    let deadline = Instant::now() + timeout;
+    while Instant::now() < deadline {
+        if http_ok(url, Duration::from_secs(2)) {
+            return true;
         }
+        thread::sleep(Duration::from_millis(250));
+    }
+    false
+}
+
+/// Debug builds only: `--desktop-url <url>` (reliable under any debugger) or
+/// `APIRIPPLE_DESKTOP_URL`. Points the webview at an already-running server
+/// (Vite on :5173, the sandbox on :8766) instead of spawning a sidecar.
+fn dev_desktop_url() -> Option<String> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    let mut args = std::env::args();
+    while let Some(arg) = args.next() {
+        if arg == "--desktop-url" {
+            return args.next();
+        }
+        if let Some(value) = arg.strip_prefix("--desktop-url=") {
+            return Some(value.to_string());
+        }
+    }
+    std::env::var("APIRIPPLE_DESKTOP_URL")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+}
+
+pub fn resolve_backend_url(app: &AppHandle) -> Result<String, String> {
+    if let Some(url) = dev_desktop_url() {
+        let url = url.trim().to_string();
+        if !crate::nav::is_allowed_loopback_url(&url) {
+            return Err(format!("desktop URL must be a loopback URL, got {url}"));
+        }
+        if !wait_for_http(&url, DEV_URL_TIMEOUT) {
+            return Err(format!(
+                "{url} did not respond within {DEV_URL_TIMEOUT:?}. Start the dev server first."
+            ));
+        }
+        return Ok(url);
     }
 
     if loopback_healthz(DEFAULT_PORT) {
+        eprintln!("Using the API already running on port {DEFAULT_PORT}");
         return Ok(format!("http://127.0.0.1:{DEFAULT_PORT}/"));
     }
 
@@ -103,6 +148,29 @@ pub fn resolve_backend_url(app: &AppHandle) -> Result<String, String> {
     Ok(format!("http://127.0.0.1:{port}/"))
 }
 
+/// Walk parents from `start` until `pyproject.toml` is found (source checkout root).
+pub fn find_repo_root(start: &Path) -> Option<PathBuf> {
+    start
+        .ancestors()
+        .find(|dir| dir.join("pyproject.toml").is_file())
+        .map(Path::to_path_buf)
+}
+
+/// Dev-only: `.venv` Python module sidecar when no frozen backend is staged.
+pub fn dev_source_sidecar_in_repo(repo: &Path) -> Option<(PathBuf, Vec<String>)> {
+    #[cfg(windows)]
+    let py = repo.join(".venv").join("Scripts").join("python.exe");
+    #[cfg(not(windows))]
+    let py = repo.join(".venv").join("bin").join("python");
+    py.is_file()
+        .then(|| (py, vec!["-m".into(), "apiripple.cli".into()]))
+}
+
+fn exe_repo_root() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    find_repo_root(exe.parent()?)
+}
+
 fn sidecar_program(app: &AppHandle) -> Result<(PathBuf, Vec<String>), String> {
     if let Ok(raw) = std::env::var("APIRIPPLE_SIDECAR_CMD") {
         let parts = split_command(&raw);
@@ -112,19 +180,49 @@ fn sidecar_program(app: &AppHandle) -> Result<(PathBuf, Vec<String>), String> {
         return Ok((PathBuf::from(&parts[0]), parts[1..].to_vec()));
     }
     let resource = app.path().resource_dir().map_err(|e| e.to_string())?;
-    let backend_dir = resource.join("backend");
-    #[cfg(windows)]
-    let exe = backend_dir.join("apiripple.exe");
-    #[cfg(not(windows))]
-    let exe = backend_dir.join("apiripple");
-    if !exe.is_file() {
-        return Err(format!("Sidecar binary missing at {}", exe.display()));
+    let exe_name = if cfg!(windows) { "apiripple.exe" } else { "apiripple" };
+    let exe = resource.join("backend").join(exe_name);
+    if exe.is_file() {
+        return Ok((exe, vec![]));
     }
-    Ok((exe, vec![]))
+    if cfg!(debug_assertions) {
+        if let Some(dev) = exe_repo_root().and_then(|repo| dev_source_sidecar_in_repo(&repo)) {
+            eprintln!("Using dev sidecar {} (no frozen backend staged)", dev.0.display());
+            return Ok(dev);
+        }
+    }
+    Err(format!(
+        "Backend binary missing at {}. Build with `python packaging/build.py --flavor window`.",
+        exe.display()
+    ))
+}
+
+/// Debug: inherit so logs show in the terminal. Release (GUI subsystem, no console):
+/// write to a file, because an inherited stderr handle is invalid.
+fn sidecar_stderr(app: &AppHandle) -> Stdio {
+    if cfg!(debug_assertions) {
+        return Stdio::inherit();
+    }
+    app.path()
+        .app_log_dir()
+        .ok()
+        .and_then(|dir| {
+            std::fs::create_dir_all(&dir).ok()?;
+            std::fs::File::create(dir.join("backend-stderr.log")).ok()
+        })
+        .map(Stdio::from)
+        .unwrap_or_else(Stdio::null)
 }
 
 fn spawn_sidecar(app: &AppHandle) -> Result<(BackendHandle, u16), String> {
     let (program, mut args) = sidecar_program(app)?;
+    let is_python = program
+        .file_stem()
+        .is_some_and(|stem| stem.eq_ignore_ascii_case("python"));
+    if is_python {
+        // Piped stdout is block-buffered unless Python runs unbuffered; READY would never arrive.
+        args.insert(0, "-u".into());
+    }
     args.extend([
         "serve".into(),
         "--headless".into(),
@@ -137,51 +235,67 @@ fn spawn_sidecar(app: &AppHandle) -> Result<(BackendHandle, u16), String> {
         "--parent-pid".into(),
         std::process::id().to_string(),
     ]);
-    let mut child = {
-        let mut cmd = Command::new(program);
-        cmd.args(args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit());
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            cmd.creation_flags(CREATE_NO_WINDOW);
+    let mut cmd = Command::new(&program);
+    cmd.args(&args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(sidecar_stderr(app));
+    if is_python {
+        cmd.env("PYTHONUNBUFFERED", "1");
+        // Source checkout: run from the repo root so `.env` and `config/` resolve as in the web app.
+        if let Some(repo) = exe_repo_root() {
+            cmd.current_dir(repo);
         }
-        cmd.spawn().map_err(|e| e.to_string())?
-    };
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("failed to start {}: {e}", program.display()))?;
     let stdout = child
         .stdout
         .take()
         .ok_or_else(|| "sidecar stdout unavailable".to_string())?;
-    let port = wait_for_ready(stdout, Duration::from_secs(45))?;
-    Ok((BackendHandle { child }, port))
+    match wait_for_ready(stdout, READY_TIMEOUT) {
+        Ok(port) => Ok((BackendHandle { child }, port)),
+        Err(err) => {
+            let _ = child.kill();
+            let _ = child.wait();
+            Err(err)
+        }
+    }
 }
 
+/// Reads stdout until READY, then keeps draining it for the sidecar's lifetime:
+/// an unread pipe fills up and blocks the backend on its next `print`.
 fn wait_for_ready(stdout: impl std::io::Read + Send + 'static, timeout: Duration) -> Result<u16, String> {
-    let reader = BufReader::new(stdout);
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
-        for line in reader.lines().map_while(Result::ok) {
-            if let Some(port) = parse_ready_line(&line) {
-                let _ = tx.send(Ok(port));
-                return;
+        let mut lines = BufReader::new(stdout).lines();
+        let port = lines.by_ref().map_while(Result::ok).find_map(|line| {
+            let port = parse_ready_line(&line);
+            if port.is_none() && cfg!(debug_assertions) {
+                println!("{line}");
+            }
+            port
+        });
+        let _ = tx.send(port.ok_or_else(|| "backend exited before it was ready".to_string()));
+        for line in lines.map_while(Result::ok) {
+            if cfg!(debug_assertions) {
+                println!("{line}");
             }
         }
-        let _ = tx.send(Err("sidecar exited before READY".into()));
     });
-    let deadline = Instant::now() + timeout;
-    let remaining = deadline.saturating_duration_since(Instant::now());
-    if remaining.is_zero() {
-        return Err("timed out waiting for sidecar READY".into());
-    }
-    match rx.recv_timeout(remaining) {
+    match rx.recv_timeout(timeout) {
         Ok(result) => result,
         Err(mpsc::RecvTimeoutError::Timeout) => {
-            Err("timed out waiting for sidecar READY".into())
+            Err(format!("backend did not report ready within {timeout:?}"))
         }
-        Err(mpsc::RecvTimeoutError::Disconnected) => Err("sidecar stdout closed".into()),
+        Err(mpsc::RecvTimeoutError::Disconnected) => Err("backend stdout closed".into()),
     }
 }
 
@@ -193,6 +307,20 @@ mod tests {
     fn parse_ready() {
         assert_eq!(parse_ready_line("APIRIPPLE_READY port=8765"), Some(8765));
         assert_eq!(parse_ready_line("noise"), None);
+    }
+
+    #[test]
+    fn find_repo_root_from_target_debug() {
+        let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = find_repo_root(&manifest.join("target").join("debug")).expect("repo root");
+        assert!(root.join("pyproject.toml").is_file());
+    }
+
+    #[test]
+    fn closed_port_healthz_is_fast() {
+        let start = Instant::now();
+        assert!(!loopback_healthz(19_999));
+        assert!(start.elapsed() < Duration::from_secs(1));
     }
 
     #[test]

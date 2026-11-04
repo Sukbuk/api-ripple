@@ -23,6 +23,8 @@ pub struct AppState {
     pub app_url: Mutex<Option<String>>,
 }
 
+/// Runs on a worker thread: starting the backend blocks for seconds.
+/// `navigate`/`eval` are safe here; Tauri dispatches them to the UI thread.
 fn start_backend(app: &AppHandle) {
     let window = app.get_webview_window("main");
     let result = resolve_backend_url(app).and_then(|url| {
@@ -37,7 +39,9 @@ fn start_backend(app: &AppHandle) {
             // CI's bundle smoke reads this line to find the backend port.
             eprintln!("APIRIPPLE_SHELL_URL {url}");
             if let Some(window) = window {
-                let _ = window.navigate(parsed);
+                if let Err(err) = window.navigate(parsed) {
+                    eprintln!("navigate to {url} failed: {err}");
+                }
             }
             start_tray_poll(app.clone());
         }
@@ -49,7 +53,7 @@ fn start_backend(app: &AppHandle) {
             eprintln!("{message}");
             if let Some(window) = window {
                 let _ = window.eval(format!(
-                    "document.body.innerHTML = '<pre>' + {} + '</pre>';",
+                    "document.body.innerHTML = '<pre style=\"white-space:pre-wrap;padding:2rem\">' + {} + '</pre>';",
                     serde_json::to_string(&message).unwrap_or_default()
                 ));
                 let _ = window.show();
@@ -66,8 +70,9 @@ fn handle_startup_urls(app: &AppHandle, args: &[String]) {
     }
 }
 
+/// `async` so Tauri runs it off the UI thread; it makes blocking HTTP calls.
 #[tauri::command]
-fn open_in_obsidian(app: AppHandle, note_path: Option<String>) -> Result<(), String> {
+async fn open_in_obsidian(app: AppHandle, note_path: Option<String>) -> Result<(), String> {
     tray::open_vault_in_obsidian(&app, note_path.as_deref());
     Ok(())
 }
@@ -76,10 +81,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             handle_startup_urls(app, &args);
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            tray::show_main_window(app);
         }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -91,14 +93,16 @@ pub fn run() {
         .plugin(
             tauri::plugin::Builder::<tauri::Wry, ()>::new("nav-guard")
                 .on_navigation(|webview, url| {
-                    let nav_str = url.as_str();
-                    if nav::is_allowed_loopback_url(nav_str) {
+                    if nav::is_allowed_in_webview(url.as_str()) {
                         return true;
                     }
-                    let _ = webview
-                        .app_handle()
-                        .opener()
-                        .open_url(nav_str, None::<&str>);
+                    // This callback runs inside WebView2's NavigationStarting handler on the
+                    // UI thread. Opening the system browser synchronously here hangs the app.
+                    let app = webview.app_handle().clone();
+                    let external = url.to_string();
+                    std::thread::spawn(move || {
+                        let _ = app.opener().open_url(external, None::<&str>);
+                    });
                     false
                 })
                 .build(),
@@ -128,7 +132,9 @@ pub fn run() {
                     let _ = window.show();
                 }
                 #[cfg(debug_assertions)]
-                window.open_devtools();
+                if std::env::var("APIRIPPLE_DEVTOOLS").is_ok_and(|v| v == "1") {
+                    window.open_devtools();
+                }
             }
 
             let handle = app.handle().clone();

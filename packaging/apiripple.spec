@@ -11,7 +11,8 @@ from PyInstaller.utils.hooks import (
     copy_metadata,
 )
 
-ROOT = Path(SPECPATH).resolve().parent.parent
+# SPECPATH is the directory holding this spec (packaging/), so the repo root is one level up.
+ROOT = Path(SPECPATH).resolve().parent
 SOURCE = ROOT / "source"
 
 block_cipher = None
@@ -24,7 +25,8 @@ binaries = []
 binaries += collect_dynamic_libs("selectolax")
 binaries += collect_dynamic_libs("numpy")
 
-hiddenimports = collect_submodules("rdflib.plugins") + collect_submodules("selectolax") + [
+# Our own package in full: uvicorn imports "apiripple.web.app" by string, which analysis cannot see.
+hiddenimports = collect_submodules("apiripple") + collect_submodules("rdflib.plugins") + collect_submodules("selectolax") + [
     "uvicorn.logging",
     "uvicorn.loops",
     "uvicorn.loops.auto",

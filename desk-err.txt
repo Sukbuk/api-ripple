@@ -1,0 +1,3 @@
+python-dotenv could not parse statement starting at line 31
+python-dotenv could not parse statement starting at line 31
+APIRIPPLE_SHELL_URL http://127.0.0.1:57199/

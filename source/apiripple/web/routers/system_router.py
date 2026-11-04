@@ -123,9 +123,10 @@ def system_health() -> dict[str, Any]:
     from apiripple.health.summary import compute_overview_health
     from apiripple.health.sync_health import compute_sync_health
     from apiripple.pipeline.constants import PARSER_VERSION
+    from apiripple.web.scheduler import scheduled_jobs
 
     sync_health = compute_sync_health(store, active_job=active)
-    overview_health = compute_overview_health(store, active_job=active)
+    overview_health = compute_overview_health(store, scheduled_jobs(), active_job=active)
     with store.connect() as conn:
         stale_parser = conn.execute(
             "SELECT COUNT(*) AS n FROM documents WHERE parser_version != ?",

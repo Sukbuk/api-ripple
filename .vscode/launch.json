@@ -6,7 +6,11 @@
       "type": "debugpy",
       "request": "launch",
       "module": "apiripple.cli",
-      "args": ["serve", "--port", "8765"],
+      "args": [
+        "serve",
+        "--port",
+        "8765"
+      ],
       "justMyCode": false,
       "env": {
         "APIRIPPLE_DISABLE_API_AUTH": "1",
@@ -27,8 +31,13 @@
       "type": "debugpy",
       "request": "launch",
       "module": "apiripple.cli",
-      "args": ["serve", "--open"],
-      "env": { "APIRIPPLE_DISABLE_API_AUTH": "1" },
+      "args": [
+        "serve",
+        "--open"
+      ],
+      "env": {
+        "APIRIPPLE_DISABLE_API_AUTH": "1"
+      },
       "cwd": "${workspaceFolder}"
     },
     {
@@ -36,7 +45,10 @@
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/scripts/e2e_serve.py",
-      "args": ["--port", "8766"],
+      "args": [
+        "--port",
+        "8766"
+      ],
       "cwd": "${workspaceFolder}"
     },
     {
@@ -47,7 +59,7 @@
       "preLaunchTask": "web: sandbox server"
     },
     {
-      "name": "Desktop: Tauri attach (CodeLLDB)",
+      "name": "Desktop: Tauri (venv sidecar)",
       "type": "lldb",
       "request": "launch",
       "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
@@ -55,10 +67,10 @@
         "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
       },
       "cwd": "${workspaceFolder}/desktop",
-      "preLaunchTask": "desktop: cargo build debug"
+      "preLaunchTask": "desktop: build web + shell"
     },
     {
-      "name": "Desktop: Tauri spawns venv sidecar",
+      "name": "Desktop: Tauri on Vite (CodeLLDB)",
       "type": "lldb",
       "request": "launch",
       "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
@@ -66,10 +78,11 @@
         "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
       },
       "cwd": "${workspaceFolder}/desktop",
-      "preLaunchTask": "desktop: full stack prep",
-      "env": {
-        "APIRIPPLE_SIDECAR_CMD": "${command:python.interpreterPath} -m apiripple.cli"
-      }
+      "preLaunchTask": "desktop: vite + shell",
+      "args": [
+        "--desktop-url",
+        "http://localhost:5173/"
+      ]
     },
     {
       "name": "Desktop: sandbox (Tauri)",
@@ -81,9 +94,10 @@
       },
       "cwd": "${workspaceFolder}/desktop",
       "preLaunchTask": "desktop: cargo build debug",
-      "env": {
-        "APIRIPPLE_DESKTOP_URL": "http://127.0.0.1:8766/"
-      }
+      "args": [
+        "--desktop-url",
+        "http://127.0.0.1:8766/"
+      ]
     },
     {
       "name": "Desktop: WebView2 attach",
@@ -97,36 +111,40 @@
       "type": "debugpy",
       "request": "launch",
       "module": "apiripple.cli",
-      "args": ["desktop", "--shell", "browser"],
-      "env": { "APIRIPPLE_DISABLE_API_AUTH": "1" },
-      "cwd": "${workspaceFolder}"
-    },
-    {
-      "name": "Desktop: full stack",
-      "type": "lldb",
-      "request": "launch",
-      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
-      "windows": {
-        "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
+      "args": [
+        "desktop",
+        "--shell",
+        "browser"
+      ],
+      "env": {
+        "APIRIPPLE_DISABLE_API_AUTH": "1"
       },
-      "cwd": "${workspaceFolder}/desktop",
-      "preLaunchTask": "desktop: cargo build debug"
+      "cwd": "${workspaceFolder}"
     }
   ],
   "compounds": [
     {
       "name": "Web: full stack",
-      "configurations": ["Web: API (debugpy)", "Web: Vite + browser"],
+      "configurations": [
+        "Web: API (debugpy)",
+        "Web: Vite + browser"
+      ],
       "stopAll": true
     },
     {
       "name": "Desktop: full stack",
-      "configurations": ["Web: API (debugpy)", "Desktop: Tauri attach (CodeLLDB)"],
+      "configurations": [
+        "Web: API (debugpy)",
+        "Desktop: Tauri on Vite (CodeLLDB)"
+      ],
       "stopAll": true
     },
     {
       "name": "Desktop: full stack (sandbox)",
-      "configurations": ["Web: sandbox server", "Desktop: sandbox (Tauri)"],
+      "configurations": [
+        "Web: sandbox server",
+        "Desktop: sandbox (Tauri)"
+      ],
       "stopAll": true
     }
   ]

@@ -56,12 +56,13 @@ pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
         .icon(icon)
         .menu(&menu)
         .tooltip("APIRipple")
+        // Menu events fire on the UI thread; anything that talks to the backend goes to a worker.
         .on_menu_event(|app, event| match event.id().as_ref() {
             "tray-open" => show_main_window(app),
-            "tray-browser" => open_in_browser(app),
-            "tray-sync" => trigger_sync_now(app),
-            "tray-vault" => open_vault_folder(app),
-            "tray-obsidian" => open_vault_in_obsidian(app, None),
+            "tray-browser" => off_ui_thread(app, open_in_browser),
+            "tray-sync" => off_ui_thread(app, trigger_sync_now),
+            "tray-vault" => off_ui_thread(app, open_vault_folder),
+            "tray-obsidian" => off_ui_thread(app, |app| open_vault_in_obsidian(app, None)),
             "tray-autostart" => toggle_autostart(app),
             "tray-quit" => app.exit(0),
             _ => {}
@@ -79,6 +80,11 @@ pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
         .build(app)?;
 
     Ok(())
+}
+
+fn off_ui_thread(app: &AppHandle, action: impl FnOnce(&AppHandle) + Send + 'static) {
+    let app = app.clone();
+    std::thread::spawn(move || action(&app));
 }
 
 pub fn show_main_window(app: &AppHandle) {

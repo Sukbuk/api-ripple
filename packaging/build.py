@@ -91,9 +91,13 @@ def package_browser_archive(onedir: Path, version: str) -> Path:
 
 def stage_tauri_backend(onedir: Path) -> None:
     dest = TAURI_DIR / "resources" / "backend"
+    readme = dest / "README.txt"  # tracked placeholder; keep it across restages
+    note = readme.read_text(encoding="utf-8") if readme.is_file() else None
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(onedir, dest)
+    if note is not None:
+        readme.write_text(note, encoding="utf-8")
     adhoc_sign_macos_binaries(dest)
 
 
