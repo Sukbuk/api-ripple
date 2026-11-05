@@ -5,7 +5,7 @@ test.describe("today IA", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Library", exact: true }).click();
+    await page.getByRole("button", { name: "Notes", exact: true }).click();
     await expect(page).toHaveURL(/\/library/);
 
     await page.getByRole("button", { name: "Today", exact: true }).click();
@@ -16,7 +16,7 @@ test.describe("today IA", () => {
 
     await page.getByRole("button", { name: "Today", exact: true }).click();
 
-    await page.getByRole("button", { name: "Explore", exact: true }).click();
+    await page.getByRole("button", { name: "Links", exact: true }).click();
     await expect(page).toHaveURL(/\/explore\/links$/);
 
     await page.getByRole("button", { name: "Today", exact: true }).click();

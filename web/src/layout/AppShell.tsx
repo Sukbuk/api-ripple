@@ -54,7 +54,7 @@ import SkipLink from "@/components/SkipLink";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useJobDocumentTitle } from "@/hooks/useJobDocumentTitle";
 import { useFeatures } from "@/hooks/useFeatures";
-import { ALL_NAV_ITEMS, navGroupsForFeatures, navItemForPath } from "@/layout/navConfig";
+import { navGroupsForFeatures, navItemForPath } from "@/layout/navConfig";
 import { registerJobToastNavigation } from "@/jobs/jobToastBridge";
 import { useConnectionToast } from "@/jobs/useConnectionToast";
 import { useJobAction } from "@/jobs/useJobAction";
@@ -91,7 +91,9 @@ export default function AppShell() {
 
   const features = useFeatures();
   const navGroups = useMemo(() => navGroupsForFeatures(features), [features]);
+  const paletteNavItems = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
   const currentNav = navItemForPath(location.pathname);
+  const activeNavId = currentNav?.to ?? location.pathname;
   const crumbs = useBreadcrumbItems();
   useJobDocumentTitle(currentNav?.label);
   useConnectionToast();
@@ -321,7 +323,7 @@ export default function AppShell() {
             <nav aria-label="Primary">
             <Sidebar
               className="shrink-0"
-              activeItemId={location.pathname}
+              activeItemId={activeNavId}
               onItemSelect={(id: string) => navigate(id)}
               collapsed={sidebarCollapsed}
               onCollapsedChange={setSidebarCollapsed}
@@ -384,7 +386,7 @@ export default function AppShell() {
         <SheetContent side="left" className="w-72 p-0">
           <Sidebar
             className="h-full border-0"
-            activeItemId={location.pathname}
+            activeItemId={activeNavId}
             onItemSelect={(id: string) => {
               navigate(id);
               setMobileNavOpen(false);
@@ -440,7 +442,7 @@ export default function AppShell() {
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>
           <CommandGroup heading="Navigate">
-            {ALL_NAV_ITEMS.map((n) => (
+            {paletteNavItems.map((n) => (
               <CommandItem
                 key={n.to}
                 onSelect={() => {

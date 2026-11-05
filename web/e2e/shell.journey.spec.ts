@@ -33,9 +33,12 @@ test.describe("shell", () => {
     await expect(page).toHaveURL(/\/explore\/search$/);
   });
 
-  test("the primary nav lists five v6 destinations", async ({ page }) => {
+  test("the primary nav lists top-level groups and Explore sub-routes", async ({ page }) => {
     await page.goto("/");
     for (const label of ["Today", "Library", "Sources", "Explore", "Settings"]) {
+      await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+    }
+    for (const label of ["Links", "Search", "Graph"]) {
       await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
     }
   });

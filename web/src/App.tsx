@@ -77,6 +77,7 @@ export default function App() {
                     <Route path="vault/*" element={<VaultRedirect />} />
                     <Route path="activity" element={<ActivityRedirect />} />
                     <Route path="activity/schedule" element={<ActivityScheduleRedirect />} />
+                    <Route path="explore" element={<ExploreRedirect to="/explore/links" />} />
                     <Route path="explore/links" element={<LinksPage />} />
                     <Route path="explore/graph" element={<GraphExplorerPage />} />
                     <Route path="explore/cypher" element={<CypherPage />} />
