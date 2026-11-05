@@ -326,6 +326,11 @@ def test_container_has_one_scheduler_and_no_cron() -> None:
     assert runners == ["apiripple"]  # exactly one process that can own the scheduler
     assert "STAGING" not in str(services)
     assert "supercronic" not in str(compose).lower()
+    assert services["neo4j"]["profiles"] == ["graph"]
+    assert services["apiripple"]["depends_on"]["neo4j"]["required"] is False
+    for port in ("8765:8765", "7474:7474", "7687:7687"):
+        assert f"127.0.0.1:{port}" in str(compose)
+    assert "tas-config" in compose["volumes"]
 
 
 def test_global_cron_can_seed_a_fresh_database(

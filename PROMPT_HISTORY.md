@@ -152,3 +152,5 @@ build and run the desktop version - I'm having trouble running the debugger
 Analyze the desktop debugger and desktop deployment. Nothing is working, its freezing on start up. Fix it
 
 the desktop debug profiles and tauri output app does not work and freezes on start up. Analyze and fix, ultimately I want a self contained desktop app that retains all functionality as the web app. I chose Tauri because of the tray interface. If there is another more effective approach, let me know. Ask questions if needed.
+
+package and deploy the desktop full stack via docker, update the readme for deployment and docker config

@@ -26,3 +26,19 @@ desktop-dev:
 
 desktop-sandbox:
     $env:APIRIPPLE_DESKTOP_URL='http://127.0.0.1:8766/'; just sandbox
+
+# Docker: same backend + baked UI as the desktop sidecar (no Tauri shell).
+docker-build:
+    docker compose --env-file docker/.env -f docker/docker-compose.yml build
+
+docker-up:
+    docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build
+
+docker-full:
+    $env:COMPOSE_PROFILES='graph'; $env:APIRIPPLE_FEATURE_NEO4J='1'; docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build
+
+docker-down:
+    docker compose --env-file docker/.env -f docker/docker-compose.yml --profile graph down
+
+docker-logs:
+    docker compose --env-file docker/.env -f docker/docker-compose.yml logs -f apiripple

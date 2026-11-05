@@ -50,13 +50,14 @@ RUN if [ -f /wheelhouse/.offline-ready ]; then \
         --no-cache-dir .; \
     fi
 
-RUN mkdir -p /app/config \
-    && python -c "from pathlib import Path; from apiripple.workspace import seed_config_templates; seed_config_templates(Path('/app/config'))"
-
+# Must be set before seeding config (avoids workspace ↔ config import cycle in site-packages).
 ENV APIRIPPLE_CONFIG_DIR=/app/config \
     APIRIPPLE_DATA_DIR=/data \
     APIRIPPLE_VAULT_DIR=/vault \
     APIRIPPLE_UI_BIND_HOST=0.0.0.0
+
+RUN mkdir -p /app/config \
+    && python -c "from pathlib import Path; from apiripple.workspace import seed_config_templates; seed_config_templates(Path('/app/config'))"
 
 RUN useradd --create-home --uid 10001 apiripple \
     && mkdir -p /data /vault \

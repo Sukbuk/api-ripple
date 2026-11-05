@@ -1,16 +1,26 @@
+# Core: API + dashboard + scheduler (same backend as the Tauri desktop sidecar).
+# Full stack (add Neo4j for Graph explorer + Cypher): COMPOSE_PROFILES=graph in docker/.env
+#   or: docker compose --profile graph up -d --build
+
 services:
   neo4j:
     profiles: [graph]
     image: neo4j:5-enterprise
     environment:
       NEO4J_ACCEPT_LICENSE_AGREEMENT: "yes"
-      NEO4J_AUTH: neo4j/${APIRIPPLE_NEO4J_PASSWORD:-${TAS_NEO4J_PASSWORD:-changeme}}
+      NEO4J_AUTH: neo4j/${APIRIPPLE_NEO4J_PASSWORD:?set APIRIPPLE_NEO4J_PASSWORD in docker/.env}
       NEO4J_PLUGINS: '["apoc"]'
     ports:
       - "127.0.0.1:7474:7474"
       - "127.0.0.1:7687:7687"
     volumes:
       - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
     restart: unless-stopped
 
   apiripple:
@@ -29,7 +39,9 @@ services:
       APIRIPPLE_SCHEDULE_TZ: UTC
       APIRIPPLE_NEO4J_URI: bolt://neo4j:7687
       APIRIPPLE_NEO4J_USER: neo4j
-      APIRIPPLE_NEO4J_PASSWORD: ${APIRIPPLE_NEO4J_PASSWORD:-${TAS_NEO4J_PASSWORD:-changeme}}
+      APIRIPPLE_NEO4J_PASSWORD: ${APIRIPPLE_NEO4J_PASSWORD:-changeme}
+      APIRIPPLE_FEATURE_GRAPH: ${APIRIPPLE_FEATURE_GRAPH:-1}
+      APIRIPPLE_FEATURE_NEO4J: ${APIRIPPLE_FEATURE_NEO4J:-0}
       APIRIPPLE_MAX_CONCURRENCY: "8"
       APIRIPPLE_REQUESTS_PER_SECOND: "4"
     ports:
@@ -37,12 +49,18 @@ services:
     volumes:
       - tas-data:/data
       - tas-vault:/vault
-      # For host Obsidian, bind-mount a host folder instead of the named volume:
-      # - ../vault:/vault
+      - tas-config:/app/config
+      # Host Obsidian: bind-mount a folder you control instead of the named vault volume:
+      # - ${APIRIPPLE_VAULT_HOST_DIR:-../vault}:/vault
+    depends_on:
+      neo4j:
+        condition: service_healthy
+        required: false
     stop_grace_period: 30s
     restart: unless-stopped
 
 volumes:
   tas-data:
   tas-vault:
+  tas-config:
   neo4j-data:
