@@ -5,7 +5,6 @@ import webbrowser
 from pathlib import Path
 
 import typer
-import uvicorn
 from rich.console import Console
 
 from apiripple import envvars

@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pytest
-
-from datetime import date
 
 from apiripple.intel import customers as cust
 from apiripple.intel import insight

@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from apiripple.ai.client import AnthropicClient, AnthropicError, anthropic_api_key
+from apiripple.ai.client import AnthropicError, anthropic_api_key
 from apiripple.ai.services import ask_vault_markdown, draft_brief_markdown, explain_change_markdown
 from apiripple.config import get_settings
 from apiripple.features import ai_enabled

@@ -11,7 +11,7 @@ from apiripple.config import Settings, clear_settings_cache
 from apiripple.intel import deadlines
 from apiripple.store.db import Store
 from apiripple.web.app import app
-from tests.test_a6_intel import detail, seed
+from tests.test_a6_intel import seed
 
 
 @pytest.fixture

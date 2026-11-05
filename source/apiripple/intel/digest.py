@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections import defaultdict
 from typing import Any
 
 from apiripple.intel.tiers import TIERS, humanize_change_line, tier_for_change

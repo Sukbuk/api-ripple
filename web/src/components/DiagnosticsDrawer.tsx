@@ -6,7 +6,7 @@ import {
 } from "@adsk/weave-shadcn";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, Copy } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/api/client";
 import { appNotify } from "@/lib/notifyApp";
 import { useShellUiStore } from "@/stores/shellUiStore";
@@ -123,7 +123,7 @@ export default function DiagnosticsDrawer({ logPath }: DiagnosticsDrawerProps) {
   };
 
   const startResize = useCallback(
-    (e: PointerEvent<HTMLDivElement>) => {
+    (e: React.PointerEvent<HTMLDivElement>) => {
       e.preventDefault();
       const startY = e.clientY;
       const startH = height;

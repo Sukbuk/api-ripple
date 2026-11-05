@@ -24,6 +24,7 @@ from apiripple.config import Settings
 from apiripple.discovery.toc import DiscoveredPage
 from apiripple.fetch.client import FetchClient
 from apiripple.identity.page_id import assign_page_ids
+from apiripple.intel.digest import build_tiered_digest
 from apiripple.pipeline.ingest import ingest_bundle, reuse_stored_pages
 from apiripple.pipeline.missing import decide_missing
 from apiripple.pipeline.notes import NoteBatch
@@ -34,7 +35,6 @@ from apiripple.registry.policy import EffectiveValue, effective_policy
 from apiripple.registry.repo import RegistryRepo
 from apiripple.registry.spec import SourceSpec, load_source_spec, require_eligible
 from apiripple.registry.state import SourceStateRepo
-from apiripple.intel.digest import build_tiered_digest
 from apiripple.render.markdown import render_digest_markdown, write_digest_json
 from apiripple.sinks.base import PublishScope, PublishScopeError
 from apiripple.sinks.registry import default_sink

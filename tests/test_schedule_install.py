@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from apiripple.config import Settings, clear_settings_cache
 from apiripple.schedule_install import render_systemd, serve_argv
 
