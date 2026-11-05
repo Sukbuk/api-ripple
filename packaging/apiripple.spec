@@ -12,8 +12,12 @@ from PyInstaller.utils.hooks import (
 )
 
 # SPECPATH is the directory holding this spec (packaging/), so the repo root is one level up.
+import os
+
 ROOT = Path(SPECPATH).resolve().parent
 SOURCE = ROOT / "source"
+# Window (Tauri sidecar): no console window if double-clicked during support. Browser flavor keeps console=True.
+_PYI_CONSOLE = os.environ.get("APIRIPPLE_PYINSTALLER_CONSOLE", "1") != "0"
 
 block_cipher = None
 
@@ -65,7 +69,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    console=True,
+    console=_PYI_CONSOLE,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

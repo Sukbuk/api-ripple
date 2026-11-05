@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -48,16 +49,50 @@ def _require_tool(name: str) -> str:
     return path
 
 
+def python_for_build() -> str:
+    """Prefer the repo `.venv` so `pip install -e \".[packaging]\"` is picked up."""
+    if sys.platform == "win32":
+        candidate = ROOT / ".venv" / "Scripts" / "python.exe"
+    else:
+        candidate = ROOT / ".venv" / "bin" / "python"
+    if candidate.is_file():
+        return str(candidate)
+    return sys.executable
+
+
+def ensure_pyinstaller(python: str) -> None:
+    probe = subprocess.run(
+        [python, "-m", "PyInstaller", "--version"],
+        capture_output=True,
+        text=True,
+    )
+    if probe.returncode == 0:
+        return
+    raise SystemExit(
+        "PyInstaller is not installed for the Python used to build.\n"
+        f"  Python tried: {python}\n"
+        "  From the repo root, activate `.venv` and run:\n"
+        '    pip install -e ".[packaging]"\n'
+        "  Then re-run:\n"
+        "    python packaging/build.py --flavor window"
+    )
+
+
 def build_web() -> None:
     subprocess.run([_require_tool("npm"), "run", "build"], cwd=ROOT / "web", check=True)
 
 
-def run_pyinstaller() -> Path:
+def run_pyinstaller(*, windowed_backend: bool = False) -> Path:
+    python = python_for_build()
+    ensure_pyinstaller(python)
     dist = ROOT / "dist"
     work = ROOT / "build" / "pyinstaller"
+    env = os.environ.copy()
+    if windowed_backend:
+        env["APIRIPPLE_PYINSTALLER_CONSOLE"] = "0"
     subprocess.run(
         [
-            sys.executable,
+            python,
             "-m",
             "PyInstaller",
             "--noconfirm",
@@ -69,6 +104,7 @@ def run_pyinstaller() -> Path:
         ],
         cwd=str(ROOT / "packaging"),
         check=True,
+        env=env,
     )
     onedir = dist / "apiripple"
     if not (onedir / "apiripple.exe").is_file() and not (onedir / "apiripple").is_file():
@@ -190,7 +226,7 @@ def main() -> None:
     write_build_info(args.flavor, version)
     if not args.skip_web:
         build_web()
-    onedir = run_pyinstaller()
+    onedir = run_pyinstaller(windowed_backend=args.flavor == "window")
     if not args.skip_smoke:
         smoke_frozen_backend(onedir)
     if args.flavor == "browser":

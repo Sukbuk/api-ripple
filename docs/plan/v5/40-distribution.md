@@ -24,6 +24,14 @@ Shutdown: close the sidecar stdin pipe, wait up to 15s, then kill. If the shell 
 
 Attach: `GET http://127.0.0.1:8765/healthz` — if OK, no second scheduler is started.
 
+## Desktop UX (no external console)
+
+- **Release** Tauri builds use the Windows GUI subsystem (`windows_subsystem = "windows"`) — only the main window is shown. The PyInstaller sidecar is spawned with `CREATE_NO_WINDOW` and `console=False` in the window flavor build.
+- **Debug** Tauri builds may still open a terminal for the Rust shell; use the in-app **diagnostics log** (dashboard **Logs** button or **Ctrl+Shift+J**) instead of relying on that console for API output.
+- End users should start the packaged **desktop app**, not the bundled `backend/apiripple.exe` directly (browser flavor keeps a console for CLI use).
+
+The dashboard polls `GET /api/system/logs/recent` for a ring buffer of recent log lines (same auth as other `/api/*` routes). Full history remains in `data/logs/apiripple.log`.
+
 ## Build flavors
 
 | Flavor | Artifact | Default launch |

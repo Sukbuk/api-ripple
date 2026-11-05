@@ -1,6 +1,7 @@
 pub mod deep_link;
 pub mod keychain;
 pub mod nav;
+pub mod shell_log;
 pub mod sidecar;
 pub mod tray;
 pub mod tray_poll;
@@ -9,6 +10,7 @@ use std::sync::Mutex;
 
 use deep_link::open_deep_link;
 use nav::log_path_hint;
+use shell_log::ShellLogBuffer;
 use sidecar::{resolve_backend_url, BackendHandle};
 use tauri::{AppHandle, Manager, Url};
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -21,6 +23,7 @@ const AUTOSTART_HIDDEN_ARG: &str = "--hidden";
 pub struct AppState {
     pub backend: Mutex<Option<BackendHandle>>,
     pub app_url: Mutex<Option<String>>,
+    pub shell_log: ShellLogBuffer,
 }
 
 /// Runs on a worker thread: starting the backend blocks for seconds.
@@ -46,10 +49,18 @@ fn start_backend(app: &AppHandle) {
             start_tray_poll(app.clone());
         }
         Err(err) => {
-            let message = format!(
+            let tail = app
+                .try_state::<AppState>()
+                .map(|state| state.shell_log.tail(24))
+                .unwrap_or_default();
+            let mut message = format!(
                 "Failed to start APIRipple.\n{err}\n\nLogs:\n{}",
                 log_path_hint()
             );
+            if !tail.is_empty() {
+                message.push_str("\n\nRecent backend output:\n");
+                message.push_str(&tail.join("\n"));
+            }
             eprintln!("{message}");
             if let Some(window) = window {
                 let _ = window.eval(format!(
@@ -110,6 +121,7 @@ pub fn run() {
         .manage(AppState {
             backend: Mutex::new(None),
             app_url: Mutex::new(None),
+            shell_log: ShellLogBuffer::default(),
         })
         .invoke_handler(tauri::generate_handler![open_in_obsidian])
         .setup(|app| {

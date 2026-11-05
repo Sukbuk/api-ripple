@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 use reqwest::blocking::Client;
 use tauri::{AppHandle, Manager};
 
+use crate::shell_log::{drain_stderr_to_log, ShellLogBuffer};
+
 const READY_PREFIX: &str = "APIRIPPLE_READY port=";
 const DEFAULT_PORT: u16 = 8765;
 const READY_TIMEOUT: Duration = Duration::from_secs(60);
@@ -140,7 +142,8 @@ pub fn resolve_backend_url(app: &AppHandle) -> Result<String, String> {
         return Ok(format!("http://127.0.0.1:{DEFAULT_PORT}/"));
     }
 
-    let (handle, port) = spawn_sidecar(app)?;
+    let shell_log = app.state::<crate::AppState>().shell_log.clone();
+    let (handle, port) = spawn_sidecar(app, shell_log)?;
     {
         let state = app.state::<crate::AppState>();
         *state.backend.lock().map_err(|_| "backend lock poisoned")? = Some(handle);
@@ -197,24 +200,15 @@ fn sidecar_program(app: &AppHandle) -> Result<(PathBuf, Vec<String>), String> {
     ))
 }
 
-/// Debug: inherit so logs show in the terminal. Release (GUI subsystem, no console):
-/// write to a file, because an inherited stderr handle is invalid.
-fn sidecar_stderr(app: &AppHandle) -> Stdio {
-    if cfg!(debug_assertions) {
-        return Stdio::inherit();
-    }
+/// Sidecar stderr is piped into app_log_dir/sidecar-stderr.log and an in-memory tail for startup errors.
+fn sidecar_stderr_log_path(app: &AppHandle) -> Option<PathBuf> {
     app.path()
         .app_log_dir()
         .ok()
-        .and_then(|dir| {
-            std::fs::create_dir_all(&dir).ok()?;
-            std::fs::File::create(dir.join("backend-stderr.log")).ok()
-        })
-        .map(Stdio::from)
-        .unwrap_or_else(Stdio::null)
+        .map(|dir| dir.join("sidecar-stderr.log"))
 }
 
-fn spawn_sidecar(app: &AppHandle) -> Result<(BackendHandle, u16), String> {
+fn spawn_sidecar(app: &AppHandle, shell_log: ShellLogBuffer) -> Result<(BackendHandle, u16), String> {
     let (program, mut args) = sidecar_program(app)?;
     let is_python = program
         .file_stem()
@@ -239,7 +233,8 @@ fn spawn_sidecar(app: &AppHandle) -> Result<(BackendHandle, u16), String> {
     cmd.args(&args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(sidecar_stderr(app));
+        .stderr(Stdio::piped())
+        .env("APIRIPPLE_LOG_STDERR", "1");
     if is_python {
         cmd.env("PYTHONUNBUFFERED", "1");
         // Source checkout: run from the repo root so `.env` and `config/` resolve as in the web app.
@@ -256,11 +251,14 @@ fn spawn_sidecar(app: &AppHandle) -> Result<(BackendHandle, u16), String> {
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("failed to start {}: {e}", program.display()))?;
+    if let Some(stderr) = child.stderr.take() {
+        drain_stderr_to_log(stderr, sidecar_stderr_log_path(app), shell_log.clone());
+    }
     let stdout = child
         .stdout
         .take()
         .ok_or_else(|| "sidecar stdout unavailable".to_string())?;
-    match wait_for_ready(stdout, READY_TIMEOUT) {
+    match wait_for_ready(stdout, READY_TIMEOUT, shell_log) {
         Ok(port) => Ok((BackendHandle { child }, port)),
         Err(err) => {
             let _ = child.kill();
@@ -272,22 +270,24 @@ fn spawn_sidecar(app: &AppHandle) -> Result<(BackendHandle, u16), String> {
 
 /// Reads stdout until READY, then keeps draining it for the sidecar's lifetime:
 /// an unread pipe fills up and blocks the backend on its next `print`.
-fn wait_for_ready(stdout: impl std::io::Read + Send + 'static, timeout: Duration) -> Result<u16, String> {
+fn wait_for_ready(
+    stdout: impl std::io::Read + Send + 'static,
+    timeout: Duration,
+    shell_log: ShellLogBuffer,
+) -> Result<u16, String> {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
         let mut lines = BufReader::new(stdout).lines();
         let port = lines.by_ref().map_while(Result::ok).find_map(|line| {
             let port = parse_ready_line(&line);
-            if port.is_none() && cfg!(debug_assertions) {
-                println!("{line}");
+            if port.is_none() {
+                shell_log.push_line(line);
             }
             port
         });
         let _ = tx.send(port.ok_or_else(|| "backend exited before it was ready".to_string()));
         for line in lines.map_while(Result::ok) {
-            if cfg!(debug_assertions) {
-                println!("{line}");
-            }
+            shell_log.push_line(line);
         }
     });
     match rx.recv_timeout(timeout) {

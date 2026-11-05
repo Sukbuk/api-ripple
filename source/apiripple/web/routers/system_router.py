@@ -7,8 +7,8 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from apiripple import workspace_migrate
-from apiripple.config import enabled_sources, get_settings
 from apiripple.ai.client import anthropic_api_key
+from apiripple.config import enabled_sources, get_settings
 from apiripple.features import ai_enabled, graph_enabled, neo4j_enabled
 from apiripple.ontology.schema import ONTOLOGY_VERSION
 from apiripple.store.db import Store
@@ -160,6 +160,7 @@ def system_health() -> dict[str, Any]:
         "overview_health": overview_health,
         "content_format_update_pending": int(stale_parser) > 0,
         "parser_version": PARSER_VERSION,
+        "log_path": str(settings.resolved_data_dir() / "logs" / "apiripple.log"),
     }
 
 
@@ -178,6 +179,14 @@ def system_features() -> dict[str, Any]:
         "graph": graph_enabled(settings),
         "neo4j": neo4j_enabled(settings),
     }
+
+
+@router.get("/system/logs/recent")
+def system_logs_recent(after_seq: int = 0, limit: int = 200) -> dict[str, Any]:
+    from apiripple.logging_buffer import recent_log_lines
+
+    lines, max_seq = recent_log_lines(after_seq=max(0, after_seq), limit=limit)
+    return {"lines": lines, "max_seq": max_seq}
 
 
 @router.get("/search")

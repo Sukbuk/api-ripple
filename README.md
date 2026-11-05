@@ -263,7 +263,7 @@ Committed profiles:
 
 | Channel | How |
 |---------|-----|
-| Desktop (Tauri) | `python packaging/build.py --flavor window` after `pip install -e ".[packaging]"` and Rust/Tauri deps |
+| Desktop (Tauri) | `python packaging/build.py --flavor window` after `pip install -e ".[packaging]"` and Rust/Tauri deps. Launch the **desktop installer / `APIRipple.exe`**, not `resources/backend/apiripple.exe`. Release builds use a GUI shell (no extra terminal). Debug builds (`cargo tauri dev`) may show a console for Rust logging. |
 | Browser bundle | `python packaging/build.py --flavor browser` → zip/tar under `dist/` |
 | Native server | `apiripple schedule install` or `apiripple schedule install --system` |
 | Docker | `cp docker/.env.example docker/.env`, `docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build` (full stack: `COMPOSE_PROFILES=graph` in `.env` or `just docker-full`) |
@@ -274,6 +274,12 @@ Spec: [`docs/plan/v5/40-distribution.md`](docs/plan/v5/40-distribution.md). Debu
 Unsigned desktop builds: Windows SmartScreen → More info → Run anyway; macOS right-click → Open, or `xattr -dr com.apple.quarantine /Applications/APIRipple.app`.
 
 Corporate desktop builds: install Rust via rustup, set `CARGO_HTTP_CAINFO` to a PEM bundle (see `docker/export-corporate-ca.ps1`), and use an internal crates mirror or `cargo vendor` when crates.io is blocked.
+
+### Desktop logs (support)
+
+- Rotating file: `%LOCALAPPDATA%\\apiripple\\data\\logs\\apiripple.log` on Windows (see **Settings → health** for the resolved path).
+- In the dashboard: **Logs** in the top bar or **Help → Open diagnostics log** (**Ctrl+Shift+J**). The drawer tails live server output; it is aimed at troubleshooting, not everyday use.
+- Tauri also writes sidecar stderr to its app log directory as `sidecar-stderr.log`.
 
 ## Frontend development
 

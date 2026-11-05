@@ -13,11 +13,13 @@ type HelpDrawerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onShowSetup?: () => void;
+  onShowDiagnostics?: () => void;
 };
 
 const SHORTCUTS = [
   { keys: "Ctrl K", action: "Command palette" },
   { keys: "Alt J", action: "Toggle job tray" },
+  { keys: "Ctrl Shift J", action: "Toggle diagnostics log" },
   { keys: "g then o", action: "Go to Overview" },
   { keys: "g then c", action: "Go to Changes" },
   { keys: "g then j", action: "Go to Jobs" },
@@ -29,7 +31,7 @@ const GLOSSARY = [
   { term: "Neo4j mirror", def: "Optional publish of the graph to Neo4j for Cypher queries." },
 ];
 
-export default function HelpDrawer({ open, onOpenChange, onShowSetup }: HelpDrawerProps) {
+export default function HelpDrawer({ open, onOpenChange, onShowSetup, onShowDiagnostics }: HelpDrawerProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -48,6 +50,18 @@ export default function HelpDrawer({ open, onOpenChange, onShowSetup }: HelpDraw
               Show setup checklist
             </Button>
           ) : null}
+          {onShowDiagnostics ? (
+            <Button variant="outline" size="sm" onClick={onShowDiagnostics}>
+              Open diagnostics log
+            </Button>
+          ) : null}
+          <div>
+            <Typography variant="label">Advanced</Typography>
+            <p className="mt-1 text-sm text-[var(--foreground-muted)]">
+              Background jobs and sync progress stay in the job tray. The diagnostics log is for
+              support and troubleshooting — most users can ignore it.
+            </p>
+          </div>
           <div>
             <Typography variant="label">Keyboard</Typography>
             <ul className="mt-2 space-y-1 text-sm">

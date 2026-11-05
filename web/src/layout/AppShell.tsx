@@ -48,6 +48,7 @@ import { Link, Outlet, useLocation, useMatch, useNavigate } from "react-router-d
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import HelpDrawer from "@/components/HelpDrawer";
+import DiagnosticsDrawer, { DiagnosticsToggleButton } from "@/components/DiagnosticsDrawer";
 import JobTray from "@/components/JobTray";
 import NotificationsMenu from "@/components/NotificationsMenu";
 import SkipLink from "@/components/SkipLink";
@@ -76,6 +77,7 @@ export default function AppShell() {
   const [quickOpen, setQuickOpen] = useState(false);
   const sidebarCollapsed = useShellUiStore((s) => s.sidebarCollapsed);
   const setSidebarCollapsed = useShellUiStore((s) => s.setSidebarCollapsed);
+  const setDiagnosticsOpen = useShellUiStore((s) => s.setDiagnosticsOpen);
   const collapsedGroups = useShellUiStore((s) => s.collapsedGroups);
   const toggleGroup = useShellUiStore((s) => s.toggleGroup);
   const contextOpen = useShellUiStore((s) => s.contextPanelOpen);
@@ -144,6 +146,7 @@ export default function AppShell() {
 
   const neo = health?.neo4j as { ok?: boolean } | undefined;
   const sched = health?.scheduler as { next_run?: string; enabled?: boolean } | undefined;
+  const logPath = typeof health?.log_path === "string" ? health.log_path : undefined;
 
   const runSync = () => void syncJob.start();
   const runGraph = () => void graphJob.start();
@@ -163,6 +166,7 @@ export default function AppShell() {
           <span className="text-[var(--foreground-muted)]">Ctrl K</span>
         </Button>
         <JobTray open={jobTrayOpen} onOpenChange={setJobTrayOpen} />
+        <DiagnosticsToggleButton />
         <NotificationsMenu />
         <ThemeMenu />
         <IconButton
@@ -245,6 +249,10 @@ export default function AppShell() {
       if (e.altKey && (e.key === "j" || e.key === "J")) {
         e.preventDefault();
         setJobTrayOpen((v) => !v);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "j" || e.key === "J")) {
+        e.preventDefault();
+        useShellUiStore.getState().toggleDiagnostics();
       }
       if (e.key === "?" && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const tag = (e.target as HTMLElement | null)?.tagName;
@@ -373,6 +381,7 @@ export default function AppShell() {
             </>
           )}
         </Box>
+        <DiagnosticsDrawer logPath={logPath} />
         <StatusBar>
           <StatusBarItem label={<Status variant={health ? "success" : "warning"}>API</Status>} />
           <StatusBarItem label={<Status variant={neo?.ok ? "success" : "inactive"}>Neo4j</Status>} />
@@ -404,6 +413,10 @@ export default function AppShell() {
       <HelpDrawer
         open={helpOpen}
         onOpenChange={setHelpOpen}
+        onShowDiagnostics={() => {
+          setHelpOpen(false);
+          setDiagnosticsOpen(true);
+        }}
         onShowSetup={() => {
           resetOnboardingDismissed();
           setHelpOpen(false);
