@@ -38,7 +38,9 @@ def test_prepare_customer_brief_groups_and_cites(store: Store) -> None:
         source_ids=["widgets"],
         manifest={"page_keys": [key]},
     )
-    text = insight.prepare_customer_brief(store, customer["id"], since_iso="2000-01-01T00:00:00+00:00")
+    text = insight.prepare_customer_brief(
+        store, customer["id"], since_iso="2000-01-01T00:00:00+00:00"
+    )
     assert "Widget customer" in text
     assert "widgets" in text
     assert f"change #{cid_row}" in text
@@ -62,5 +64,7 @@ def test_tiered_digest_markdown_skips_raw_engine_strings(store: Store) -> None:
 
 def test_prepare_customer_brief_empty_window(store: Store) -> None:
     customer = cust.create_customer(store, "Quiet", source_ids=["none"])
-    text = insight.prepare_customer_brief(store, customer["id"], since_iso="2099-01-01T00:00:00+00:00")
+    text = insight.prepare_customer_brief(
+        store, customer["id"], since_iso="2099-01-01T00:00:00+00:00"
+    )
     assert "No material changes" in text

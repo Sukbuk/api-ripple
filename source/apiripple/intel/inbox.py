@@ -130,13 +130,16 @@ def list_inbox(
     fetch_cap = cap if tier is None else min(cap * 8, 1600)
     with store.connect() as conn:
         if tier is None:
-            total = conn.execute(f"SELECT COUNT(*) AS n {base} WHERE {where}", params).fetchone()["n"]
+            total = conn.execute(
+                f"SELECT COUNT(*) AS n {base} WHERE {where}", params
+            ).fetchone()["n"]
         rows = conn.execute(
             f"""
             SELECT c.id, c.run_id, c.page_key, c.change_type, c.detail_json, c.source_id,
                    c.operation, c.technical_risk, c.risk_basis, c.detector, c.entity_ref,
                    c.before_version_id, c.after_version_id, c.review_status, c.review_reason,
-                   c.insight_note, p.display_name, p.portal_url, p.page_id, pr.note_path AS note_path,
+                   c.insight_note, p.display_name, p.portal_url, p.page_id,
+                   pr.note_path AS note_path,
                    vb.version_no AS before_no, va.version_no AS after_no
             {base}
             LEFT JOIN page_versions vb ON vb.id = c.before_version_id

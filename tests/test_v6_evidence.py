@@ -19,11 +19,14 @@ def store(tmp_path: Path) -> Store:
     return s
 
 
-def _link_versions(store: Store, page_id: str, page_key: str, run_id: int, texts: tuple[str, str]) -> tuple[int, int]:
+def _link_versions(
+    store: Store, page_id: str, page_key: str, run_id: int, texts: tuple[str, str]
+) -> tuple[int, int]:
     now = utc_now_iso()
     with store.connect() as conn:
         conn.execute(
-            "INSERT OR IGNORE INTO pages (page_key, page_id, source_id, display_name, first_seen, last_changed, content_hash) "
+            "INSERT OR IGNORE INTO pages "
+            "(page_key, page_id, source_id, display_name, first_seen, last_changed, content_hash) "
             "VALUES (?, ?, 'api', 'Page', ?, ?, 'h0')",
             (page_key, page_id, now, now),
         )
@@ -32,19 +35,22 @@ def _link_versions(store: Store, page_id: str, page_key: str, run_id: int, texts
             h = f"hash{idx}"
             model = json.dumps({"prose_markdown": prose})
             conn.execute(
-                "INSERT OR IGNORE INTO documents (content_hash, parser_version, model_json, normalized_hash, created_at) "
+                "INSERT OR IGNORE INTO documents "
+                "(content_hash, parser_version, model_json, normalized_hash, created_at) "
                 "VALUES (?, '2.1.0', ?, ?, ?)",
                 (h, model, h, now),
             )
             cur = conn.execute(
-                "INSERT INTO page_versions (page_id, version_no, content_hash, normalized_hash, run_id, created_at, markdown, render_version) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, '1')",
+                "INSERT INTO page_versions "
+                "(page_id, version_no, content_hash, normalized_hash, run_id, created_at, "
+                "markdown, render_version) VALUES (?, ?, ?, ?, ?, ?, ?, '1')",
                 (page_id, idx, h, h, run_id, now, prose),
             )
             ids.append(int(cur.lastrowid))
         conn.execute(
-            "INSERT OR REPLACE INTO page_registry (page_id, page_key, source_id, current_version_id, "
-            "status, note_path, kind, first_seen_run, last_seen_run, last_changed_run, updated_at) "
+            "INSERT OR REPLACE INTO page_registry "
+            "(page_id, page_key, source_id, current_version_id, status, note_path, kind, "
+            "first_seen_run, last_seen_run, last_changed_run, updated_at) "
             "VALUES (?, ?, 'api', ?, 'active', 'APS/p.md', 'guide', ?, ?, ?, ?)",
             (page_id, page_key, ids[-1], run_id, run_id, run_id, now),
         )

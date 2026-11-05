@@ -9,7 +9,15 @@ from apiripple.intel.deadlines import message_has_deadline
 from apiripple.intel.risk import RISK_LABELS
 
 TIERS = ("needs_review", "worth_a_look", "background")
-_MANIFEST_KEYS = ("sources", "page_ids", "page_keys", "entity_refs", "path_prefixes", "scopes", "methods")
+_MANIFEST_KEYS = (
+    "sources",
+    "page_ids",
+    "page_keys",
+    "entity_refs",
+    "path_prefixes",
+    "scopes",
+    "methods",
+)
 
 
 def _detail(row: dict[str, Any]) -> dict[str, Any]:

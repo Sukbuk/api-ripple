@@ -11,7 +11,9 @@ from apiripple.config import clear_settings_cache
 from apiripple.web.app import app
 
 
-def test_server_startup_seeds_missing_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_server_startup_seeds_missing_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     cfg = tmp_path / "config"
     monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
     monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
@@ -26,7 +28,9 @@ def test_server_startup_seeds_missing_config(tmp_path: Path, monkeypatch: pytest
     assert (cfg / "settings.yaml").is_file()
 
 
-def test_startup_seeding_keeps_existing_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_startup_seeding_keeps_existing_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     cfg = tmp_path / "config"
     cfg.mkdir()
     (cfg / "sources.yaml").write_text(

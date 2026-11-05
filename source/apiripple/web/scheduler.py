@@ -83,14 +83,21 @@ def persist_schedule_state(state: ScheduleState) -> None:
     _store().set_app_state(APP_STATE_KEY, asdict(state))
 
 
-def seed_default_schedule_if_empty() -> None:
-    """Persist the default weekly cron when the database has no global schedule yet."""
-    store = _store()
+def seed_default_schedule_on_store(store: Store) -> None:
+    """Persist the default weekly cron when ``store`` has no global schedule yet."""
     raw = store.get_app_state(APP_STATE_KEY)
     if isinstance(raw, dict):
         return
     seed = get_settings().schedule_cron.strip() or DEFAULT_WEEKLY_SCHEDULE_CRON
-    persist_schedule_state(ScheduleState(mode="cron", cron=seed, enabled=True))
+    store.set_app_state(
+        APP_STATE_KEY,
+        asdict(ScheduleState(mode="cron", cron=seed, enabled=True)),
+    )
+
+
+def seed_default_schedule_if_empty() -> None:
+    """Persist the default weekly cron when the database has no global schedule yet."""
+    seed_default_schedule_on_store(_store())
 
 
 def get_schedule_state() -> ScheduleState:

@@ -115,7 +115,9 @@ def test_ai_disabled_returns_403(client: TestClient, monkeypatch: pytest.MonkeyP
 
     path = get_settings().resolved_config_dir() / "settings.yaml"
     path.write_text(
-        yaml.safe_dump({"vault_dir": str(get_settings().resolved_vault_dir()), "feature_ai": False}),
+        yaml.safe_dump(
+            {"vault_dir": str(get_settings().resolved_vault_dir()), "feature_ai": False}
+        ),
         encoding="utf-8",
     )
     clear_settings_cache()

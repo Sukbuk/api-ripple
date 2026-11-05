@@ -99,13 +99,15 @@ def test_customer_crud_and_postman_import(store: Store) -> None:
     now = datetime.now(UTC).replace(microsecond=0).isoformat()
     with store.connect() as conn:
         cur = conn.execute(
-            "INSERT INTO postman_collections (name, description, settings_json, created_at, updated_at) "
+            "INSERT INTO postman_collections "
+            "(name, description, settings_json, created_at, updated_at) "
             "VALUES ('demo', '', '{}', ?, ?)",
             (now, now),
         )
         col_id = int(cur.lastrowid)
         conn.execute(
-            "INSERT INTO postman_collection_items (collection_id, page_id, position) VALUES (?, ?, 0)",
+            "INSERT INTO postman_collection_items "
+            "(collection_id, page_id, position) VALUES (?, ?, 0)",
             (col_id, page_id),
         )
     created = cust.create_customer(store, "Acme", source_ids=["api"])

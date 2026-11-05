@@ -12,7 +12,15 @@ from apiripple.store.db import Store, utc_now_iso
 
 _BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _MAX_NAME = 120
-_MANIFEST_KEYS = ("sources", "page_ids", "page_keys", "entity_refs", "path_prefixes", "scopes", "methods")
+_MANIFEST_KEYS = (
+    "sources",
+    "page_ids",
+    "page_keys",
+    "entity_refs",
+    "path_prefixes",
+    "scopes",
+    "methods",
+)
 
 
 class CustomerError(ValueError):
@@ -77,8 +85,8 @@ def create_customer(
     now = utc_now_iso()
     with store.connect() as conn:
         conn.execute(
-            "INSERT INTO customers (id, name, source_ids_json, manifest_json, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO customers (id, name, source_ids_json, manifest_json, "
+            "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
             (cid, name, json.dumps(sources), json.dumps(cleaned_manifest), now, now),
         )
     created = get_customer(store, cid)
@@ -100,7 +108,10 @@ def update_customer(
     new_name = current["name"] if name is None else name.strip()
     if not new_name or len(new_name) > _MAX_NAME or _BAD_NAME.search(new_name):
         raise CustomerError("Name is required, at most 120 characters, with no path characters")
-    sources = current["source_ids"] if source_ids is None else sorted({str(s).strip() for s in source_ids if str(s).strip()})
+    if source_ids is None:
+        sources = current["source_ids"]
+    else:
+        sources = sorted({str(s).strip() for s in source_ids if str(s).strip()})
     cleaned_manifest = current["manifest"] if manifest is None else _clean_manifest(manifest)
     if cleaned_manifest.get("sources"):
         sources = sorted(set(sources) | set(cleaned_manifest["sources"]))
@@ -120,7 +131,9 @@ def delete_customer(store: Store, customer_id: str) -> bool:
         return cur.rowcount > 0
 
 
-def import_manifest_from_postman(store: Store, customer_id: str, collection_id: int) -> dict[str, Any]:
+def import_manifest_from_postman(
+    store: Store, customer_id: str, collection_id: int
+) -> dict[str, Any]:
     """Replace the customer manifest from a saved Postman collection definition."""
     current = get_customer(store, customer_id)
     if current is None:
@@ -184,4 +197,7 @@ def import_manifest_from_postman(store: Store, customer_id: str, collection_id: 
             "entity_refs": [],
         }
     )
-    return update_customer(store, customer_id, source_ids=sorted(sources), manifest=manifest) or current
+    return (
+        update_customer(store, customer_id, source_ids=sorted(sources), manifest=manifest)
+        or current
+    )

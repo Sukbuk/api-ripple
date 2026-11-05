@@ -300,13 +300,14 @@ def test_os_units_run_serve_headless_and_nothing_else() -> None:
 def test_uninstall_legacy_removes_only_the_old_units(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr("apiripple.schedule_install.platform.system", lambda: "Linux")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     units = tmp_path / ".config/systemd/user"
     units.mkdir(parents=True)
     for name in ("tas-sync-run.timer", "tas-sync-run.service", "apiripple.service"):
         (units / name).write_text("x", encoding="utf-8")
     monkeypatch.setattr("apiripple.schedule_install._run", lambda *_a, **_k: True)
-    assert uninstall_service(legacy=True, system="Linux") == 0
+    assert uninstall_service(legacy=True) == 0
     assert sorted(p.name for p in units.iterdir()) == ["apiripple.service"]
 
 

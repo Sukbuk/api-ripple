@@ -69,7 +69,10 @@ def draft_brief_markdown(
         "linked evidence._ Each bullet should reference a change id."
     )
     text, usage = client.complete(system=_SYSTEM, user=user)
-    body = f"_Generated draft — verify against linked evidence._\n\n{text.strip()}\n\n---\n\n## Source evidence\n\n{offline}"
+    body = (
+        "_Generated draft — verify against linked evidence._\n\n"
+        f"{text.strip()}\n\n---\n\n## Source evidence\n\n{offline}"
+    )
     return {
         "markdown": body,
         "generated_draft": True,
@@ -93,12 +96,18 @@ def explain_change_markdown(
         if customer is None:
             raise ValueError("Customer not found")
         manifest = customer.get("manifest") or {}
-        row = {**row, "tier": tier_for_change(row, None, manifest), "affects_customer": in_scope(row, None, manifest)}
+        row = {
+            **row,
+            "tier": tier_for_change(row, None, manifest),
+            "affects_customer": in_scope(row, None, manifest),
+        }
     client = client or AnthropicClient()
     bundle = ev.build_evidence(store, change_id) or {}
+    record_keys = ("id", "technical_risk", "change_type", "detail", "portal_url")
+    record_json = json.dumps({k: row.get(k) for k in record_keys}, default=str)
     user = (
         f"{_customer_blurb(store, customer_id)}\n\n"
-        f"Change record:\n{json.dumps({k: row.get(k) for k in ('id', 'technical_risk', 'change_type', 'detail', 'portal_url')}, default=str)}\n\n"
+        f"Change record:\n{record_json}\n\n"
         f"Evidence:\n{json.dumps(bundle, default=str)[:12000]}\n\n"
         "Explain what this change means for someone maintaining API integrations. "
         "Do not change or restate risk as a new classification; refer to the stored "

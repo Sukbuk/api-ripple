@@ -93,8 +93,14 @@ async def test_second_sync_leaves_small_upstream_inbox_and_version_links(
         transport=transport,
     )
     try:
-        assert await run_sync(settings=settings, source_filter=[SOURCE_ID], fetch_client=client) == 0
-        assert await run_sync(settings=settings, source_filter=[SOURCE_ID], fetch_client=client) == 0
+        ok = await run_sync(
+            settings=settings, source_filter=[SOURCE_ID], fetch_client=client
+        )
+        assert ok == 0
+        ok = await run_sync(
+            settings=settings, source_filter=[SOURCE_ID], fetch_client=client
+        )
+        assert ok == 0
         db = Store(settings.db_path())
         with db.connect() as conn:
             linked = conn.execute(
