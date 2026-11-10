@@ -3,6 +3,8 @@ name = "apiripple"
 version = "0.1.0"
 description = "Sync Autodesk Platform Services documentation to an Obsidian vault"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "platformdirs>=4.0",
@@ -45,7 +47,7 @@ apiripple = "apiripple.cli:main"
 tas-sync = "apiripple.cli:legacy_app"  # legacy-brand: deprecated alias through 1.x
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
