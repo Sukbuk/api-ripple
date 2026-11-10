@@ -1,5 +1,8 @@
 import { APP_NAME, TAGLINE } from "@/brand";
 import {
+  Banner,
+  BannerDescription,
+  BannerTitle,
   Button,
   Input,
   Switch,
@@ -30,6 +33,13 @@ export default function SettingsPage() {
     queryFn: () => api<{ settings: Record<string, unknown> }>("/api/config"),
   });
 
+  const { data: health } = useQuery({
+    queryKey: ["health"],
+    queryFn: () => api<Record<string, unknown>>("/api/system/health"),
+    refetchInterval: 15000,
+  });
+  const neoOk = (health?.neo4j as { ok?: boolean } | undefined)?.ok;
+
   const [form, setForm] = useState({
     max_concurrency: 8,
     requests_per_second: 4,
@@ -43,6 +53,7 @@ export default function SettingsPage() {
     neo4j_database: "",
     feature_graph: true,
     feature_neo4j: false,
+    feature_ai: false,
   });
   const [editorPrefs, setEditorPrefs] = useState({ wrap: true, fontSize: 14, autosave: true });
   const [neoTest, setNeoTest] = useState<string | null>(null);
@@ -61,6 +72,7 @@ export default function SettingsPage() {
       neo4j_database: String(data?.settings?.neo4j_database ?? ""),
       feature_graph: Boolean(data?.settings?.feature_graph ?? true),
       feature_neo4j: Boolean(data?.settings?.feature_neo4j ?? false),
+      feature_ai: Boolean(data?.settings?.feature_ai ?? false),
     }),
     [data?.settings],
   );
@@ -86,6 +98,7 @@ export default function SettingsPage() {
       neo4j_database: String(s.neo4j_database ?? ""),
       feature_graph: Boolean(s.feature_graph ?? true),
       feature_neo4j: Boolean(s.feature_neo4j ?? false),
+      feature_ai: Boolean(s.feature_ai ?? false),
     });
   }, [data]);
 
@@ -148,6 +161,7 @@ export default function SettingsPage() {
               ["appearance", "Appearance"],
               ["editor", "Editor"],
               ["neo4j", "Graph & Neo4j"],
+              ["ai", "AI"],
               ["maintenance", "Maintenance"],
               ["about", "About"],
             ].map(([id, label]) => (
@@ -264,9 +278,43 @@ export default function SettingsPage() {
               </Button>
             </Stack>
           ) : null}
+          {section === "ai" ? (
+            <Stack gap="md" className="pt-2">
+              <SectionHeader
+                title="Optional AI (Claude)"
+                description="Off by default. Your key stays in the environment — never in settings.yaml."
+              />
+              <Banner variant="informational">
+                <BannerTitle>Bring your own key</BannerTitle>
+                <BannerDescription>
+                  Set <code>APIRIPPLE_ANTHROPIC_API_KEY</code> in your shell or service environment,
+                  then enable the toggle below. Restart the server after adding the key. Generated
+                  text is marked as draft; APIRipple never uses AI to set technical risk labels.
+                </BannerDescription>
+              </Banner>
+              <FormSection label="Enable AI features">
+                <Switch
+                  checked={form.feature_ai}
+                  onCheckedChange={(v: boolean) => setForm({ ...form, feature_ai: v })}
+                />
+              </FormSection>
+              <Typography variant="caption" className="text-[var(--foreground-muted)]">
+                Draft brief, explain change, and ask-the-vault run only when the key is present and
+                this toggle is on.
+              </Typography>
+            </Stack>
+          ) : null}
           {section === "neo4j" ? (
             <Stack gap="md" className="pt-2">
               <SectionHeader title="Graph & Neo4j" />
+              {!neoOk ? (
+                <Banner variant="informational">
+                  <BannerTitle>Neo4j not connected</BannerTitle>
+                  <BannerDescription>
+                    Optional — set a password below and start the Neo4j service for Cypher and graph publish.
+                  </BannerDescription>
+                </Banner>
+              ) : null}
               <FormSection label="Neo4j URI">
                 <Input
                   value={form.neo4j_uri}

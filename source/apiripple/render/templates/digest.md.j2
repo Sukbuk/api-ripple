@@ -10,21 +10,31 @@ run_date: {{ run_date.isoformat() }}
 
 Run `#{{ run_id }}`
 
-## Documentation changes
+## Summary
 
-{% if page_changes %}
-{% for pc in page_changes %}
-### {{ pc.display_name }}
-[Portal]({{ pc.portal_url }})
-{% if pc.is_new %}*New page*{% endif %}
-{% for item in pc.items %}
-- {{ item.message }}
-{% endfor %}
-
-{% endfor %}
+{% if tiered.total %}
+- Needs review: {{ tiered.counts["needs_review"] }}
+- Worth a look: {{ tiered.counts["worth_a_look"] }}
+- Background: {{ tiered.counts["background"] }}
 {% else %}
 No structured documentation changes detected in this run.
 {% endif %}
+
+{% for tier_name, label in [
+    ("needs_review", "Needs review"),
+    ("worth_a_look", "Worth a look"),
+    ("background", "Background")
+] %}
+{% set rows = tiered.tiers[tier_name] %}
+{% if rows %}
+## {{ label }}
+
+{% for row in rows %}
+- {{ row.line }}{% if row.note_path %} · [[{{ row.note_path }}]]{% elif row.portal_url %} · [Portal]({{ row.portal_url }}){% endif %}
+{% endfor %}
+
+{% endif %}
+{% endfor %}
 
 ## SDK and OpenAPI
 

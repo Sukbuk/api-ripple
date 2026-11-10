@@ -194,7 +194,7 @@ def unread_count(rules: dict[str, list[str]], last_seen: int, store: Store) -> i
     with store.connect() as conn:
         row = conn.execute(
             "SELECT COUNT(*) AS n FROM changes c LEFT JOIN pages p ON p.page_key = c.page_key "
-            f"WHERE c.id > ? AND c.review_status = 'new' AND ({clause})",
+            f"WHERE c.id > ? AND c.review_status = 'new' AND c.is_baseline = 0 AND ({clause})",
             (last_seen, *params),
         ).fetchone()
     return int(row["n"])

@@ -5,7 +5,7 @@ import json
 import re
 from typing import Any
 
-from apiripple.parse.models import PageDocument
+from apiripple.parse.models import PageDocument, strip_enrichment
 
 # CDN HTML paths embed a build slug that changes between deploys.
 _CDN_BUILD_SLUG = re.compile(r"[a-z0-9-]+-api-documentation-main-\d+", re.I)
@@ -24,7 +24,7 @@ def _scrub_strings(value: Any) -> Any:
 def normalized_document_payload(doc: PageDocument) -> dict[str, Any]:
     """Document model for identity: excludes volatile CDN path and raw bytes hash."""
     data = doc.model_dump(mode="json", exclude={"prose_html", "cdn_source", "content_hash"})
-    return _scrub_strings(data)
+    return _scrub_strings(strip_enrichment(data))
 
 
 def normalized_document_hash(doc: PageDocument) -> str:

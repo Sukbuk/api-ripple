@@ -24,6 +24,7 @@ from apiripple.config import Settings
 from apiripple.discovery.toc import DiscoveredPage
 from apiripple.fetch.client import FetchClient
 from apiripple.identity.page_id import assign_page_ids
+from apiripple.intel.digest import build_tiered_digest
 from apiripple.pipeline.ingest import ingest_bundle, reuse_stored_pages
 from apiripple.pipeline.missing import decide_missing
 from apiripple.pipeline.notes import NoteBatch
@@ -436,10 +437,11 @@ async def run_source(
 
         today = date.today()
         sdk_summary = opts.sdk_summary or EMPTY_SDK
-        if stats.page_changes or opts.sdk_summary:
+        tiered_digest = build_tiered_digest(store, run_id)
+        if tiered_digest["total"] or opts.sdk_summary:
             batch.put(
                 f"_Changes/{today.isoformat()} Run {run_id} Digest.md",
-                render_digest_markdown(today, run_id, stats.page_changes, sdk_summary),
+                render_digest_markdown(today, run_id, tiered_digest, sdk_summary),
             )
         write_digest_json(
             settings.resolved_data_dir() / "reports" / f"run-{run_id}.json",

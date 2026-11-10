@@ -64,13 +64,20 @@ def moc_relative_path(api_slug: str, folder: NoteFolder) -> str:
     return f"{folder.root}/_{_sanitize_segment(api_slug)}.md"
 
 
-def shared_template_files(repo_root: Path) -> dict[str, str]:
+def shared_template_files(repo_root: Path | None = None) -> dict[str, str]:
     """Dashboard and meta templates shipped with the app, as ``rel path -> text``."""
+    from apiripple import defaults as packaged_defaults
+    from apiripple.config import _repo_root, is_dev_checkout
+
     out: dict[str, str] = {}
-    for name in ("_Dashboards", "_Meta"):
-        src = repo_root / "vault-templates" / name
-        if not src.is_dir():
-            continue
-        for item in sorted(src.glob("*.md")):
-            out[f"{name}/{item.name}"] = item.read_text(encoding="utf-8")
-    return out
+    root = repo_root if repo_root is not None else (_repo_root() if is_dev_checkout() else None)
+    if root is not None:
+        for name in ("_Dashboards", "_Meta"):
+            src = root / "vault-templates" / name
+            if not src.is_dir():
+                continue
+            for item in sorted(src.glob("*.md")):
+                out[f"{name}/{item.name}"] = item.read_text(encoding="utf-8")
+    if out:
+        return out
+    return dict(packaged_defaults.iter_vault_template_md())

@@ -27,6 +27,11 @@ type ShellUiState = {
   toggleVaultInspector: () => void;
   vaultEditorMode: VaultEditorMode;
   setVaultEditorMode: (mode: VaultEditorMode) => void;
+  diagnosticsOpen: boolean;
+  setDiagnosticsOpen: (open: boolean) => void;
+  toggleDiagnostics: () => void;
+  diagnosticsHeight: number;
+  setDiagnosticsHeight: (px: number) => void;
 };
 
 const defaultVaultLayout: VaultLayoutState = {
@@ -70,6 +75,12 @@ export const useShellUiStore = create<ShellUiState>()(
         }),
       vaultEditorMode: "preview",
       setVaultEditorMode: (mode) => set({ vaultEditorMode: mode }),
+      diagnosticsOpen: false,
+      setDiagnosticsOpen: (open) => set({ diagnosticsOpen: open }),
+      toggleDiagnostics: () => set({ diagnosticsOpen: !get().diagnosticsOpen }),
+      diagnosticsHeight: 200,
+      setDiagnosticsHeight: (px) =>
+        set({ diagnosticsHeight: Math.max(120, Math.min(Math.round(window.innerHeight * 0.45), px)) }),
     }),
     { name: STORAGE_KEYS.shellUi.key },
   ),

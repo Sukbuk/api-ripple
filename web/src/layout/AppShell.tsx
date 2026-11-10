@@ -32,7 +32,7 @@ import {
 } from "@adsk/weave-shadcn";
 import { ChevronRight, HelpCircle, Menu, Search } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 type CommandPaletteDialogProps = {
   open: boolean;
@@ -48,13 +48,15 @@ import { Link, Outlet, useLocation, useMatch, useNavigate } from "react-router-d
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import HelpDrawer from "@/components/HelpDrawer";
+import DiagnosticsDrawer, { DiagnosticsToggleButton } from "@/components/DiagnosticsDrawer";
 import JobTray from "@/components/JobTray";
+import RouteFallback from "@/components/RouteFallback";
 import NotificationsMenu from "@/components/NotificationsMenu";
 import SkipLink from "@/components/SkipLink";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useJobDocumentTitle } from "@/hooks/useJobDocumentTitle";
 import { useFeatures } from "@/hooks/useFeatures";
-import { ALL_NAV_ITEMS, navGroupsForFeatures, navItemForPath } from "@/layout/navConfig";
+import { navGroupsForFeatures, navItemForPath } from "@/layout/navConfig";
 import { registerJobToastNavigation } from "@/jobs/jobToastBridge";
 import { useConnectionToast } from "@/jobs/useConnectionToast";
 import { useJobAction } from "@/jobs/useJobAction";
@@ -76,6 +78,7 @@ export default function AppShell() {
   const [quickOpen, setQuickOpen] = useState(false);
   const sidebarCollapsed = useShellUiStore((s) => s.sidebarCollapsed);
   const setSidebarCollapsed = useShellUiStore((s) => s.setSidebarCollapsed);
+  const setDiagnosticsOpen = useShellUiStore((s) => s.setDiagnosticsOpen);
   const collapsedGroups = useShellUiStore((s) => s.collapsedGroups);
   const toggleGroup = useShellUiStore((s) => s.toggleGroup);
   const contextOpen = useShellUiStore((s) => s.contextPanelOpen);
@@ -91,7 +94,9 @@ export default function AppShell() {
 
   const features = useFeatures();
   const navGroups = useMemo(() => navGroupsForFeatures(features), [features]);
+  const paletteNavItems = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
   const currentNav = navItemForPath(location.pathname);
+  const activeNavId = currentNav?.to ?? location.pathname;
   const crumbs = useBreadcrumbItems();
   useJobDocumentTitle(currentNav?.label);
   useConnectionToast();
@@ -142,6 +147,7 @@ export default function AppShell() {
 
   const neo = health?.neo4j as { ok?: boolean } | undefined;
   const sched = health?.scheduler as { next_run?: string; enabled?: boolean } | undefined;
+  const logPath = typeof health?.log_path === "string" ? health.log_path : undefined;
 
   const runSync = () => void syncJob.start();
   const runGraph = () => void graphJob.start();
@@ -161,6 +167,7 @@ export default function AppShell() {
           <span className="text-[var(--foreground-muted)]">Ctrl K</span>
         </Button>
         <JobTray open={jobTrayOpen} onOpenChange={setJobTrayOpen} />
+        <DiagnosticsToggleButton />
         <NotificationsMenu />
         <ThemeMenu />
         <IconButton
@@ -177,7 +184,7 @@ export default function AppShell() {
   );
 
   const badgeFor = (to: string): ReactNode => {
-    if (to === "/domains" && attention > 0) {
+    if (to === "/sources" && attention > 0) {
       return (
         <span aria-label={`${attention} source${attention === 1 ? "" : "s"} need attention`}>
           {attention}
@@ -190,13 +197,17 @@ export default function AppShell() {
   const renderNav = (onNavigate?: () => void) => (
     <>
       {navGroups.map((group) => {
+        // A one-item group (Today, Sources, Settings) is just its item: a header with the
+        // same name would repeat it and give two controls called "Today" (v6 E9).
+        const single = group.items.length === 1;
+        const groupCollapsible = !single && group.collapsible !== false;
         return (
           <SidebarGroup
             key={group.id}
-            label={group.label}
-            collapsible={group.collapsible}
-            open={group.collapsible ? !collapsedGroups.includes(group.id) : undefined}
-            onOpenChange={group.collapsible ? () => toggleGroup(group.id) : undefined}
+            label={single ? undefined : group.label}
+            collapsible={groupCollapsible}
+            open={groupCollapsible ? !collapsedGroups.includes(group.id) : undefined}
+            onOpenChange={groupCollapsible ? () => toggleGroup(group.id) : undefined}
           >
             {group.items.map((item) => {
                   const Icon = item.icon;
@@ -243,6 +254,10 @@ export default function AppShell() {
         e.preventDefault();
         setJobTrayOpen((v) => !v);
       }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "j" || e.key === "J")) {
+        e.preventDefault();
+        useShellUiStore.getState().toggleDiagnostics();
+      }
       if (e.key === "?" && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA") return;
@@ -260,7 +275,10 @@ export default function AppShell() {
       className="flex h-full min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden p-[var(--space-page)]"
       role="main"
     >
-      <Outlet />
+      {/* Lazy pages suspend here, so the shell (nav, main landmark) stays on screen. */}
+      <Suspense fallback={<RouteFallback />}>
+        <Outlet />
+      </Suspense>
     </Box>
   );
   const showContext =
@@ -320,7 +338,7 @@ export default function AppShell() {
             <nav aria-label="Primary">
             <Sidebar
               className="shrink-0"
-              activeItemId={location.pathname}
+              activeItemId={activeNavId}
               onItemSelect={(id: string) => navigate(id)}
               collapsed={sidebarCollapsed}
               onCollapsedChange={setSidebarCollapsed}
@@ -370,6 +388,7 @@ export default function AppShell() {
             </>
           )}
         </Box>
+        <DiagnosticsDrawer logPath={logPath} />
         <StatusBar>
           <StatusBarItem label={<Status variant={health ? "success" : "warning"}>API</Status>} />
           <StatusBarItem label={<Status variant={neo?.ok ? "success" : "inactive"}>Neo4j</Status>} />
@@ -383,7 +402,7 @@ export default function AppShell() {
         <SheetContent side="left" className="w-72 p-0">
           <Sidebar
             className="h-full border-0"
-            activeItemId={location.pathname}
+            activeItemId={activeNavId}
             onItemSelect={(id: string) => {
               navigate(id);
               setMobileNavOpen(false);
@@ -401,6 +420,10 @@ export default function AppShell() {
       <HelpDrawer
         open={helpOpen}
         onOpenChange={setHelpOpen}
+        onShowDiagnostics={() => {
+          setHelpOpen(false);
+          setDiagnosticsOpen(true);
+        }}
         onShowSetup={() => {
           resetOnboardingDismissed();
           setHelpOpen(false);
@@ -439,7 +462,7 @@ export default function AppShell() {
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>
           <CommandGroup heading="Navigate">
-            {ALL_NAV_ITEMS.map((n) => (
+            {paletteNavItems.map((n) => (
               <CommandItem
                 key={n.to}
                 onSelect={() => {

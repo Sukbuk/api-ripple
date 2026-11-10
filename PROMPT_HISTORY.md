@@ -130,3 +130,33 @@ complete the open weave items as much as you can
 What needs to happen nexts
 
 Analyze the solution and plans. Get as much implementation done as possible before the usage budget runs out. Skip steps that need my action, do as much as you can to complete the remaining tasks.
+
+APS Postman Collections as reference. Develop a plan to implement Postman collection generation from a user selection set of API pages/endpoints. The user needs to be able to use the UI to create custom Postman collection .json files, which should include the selected API endpints, env variables, name of the collection and any ancillary data needed. Ask clarifying questions if needed.
+
+start and complete impmentation of this plan
+
+Self-contained desktop (Tauri) + Docker + native distribution: package APIRipple as a Tauri v2 desktop app with PyInstaller onedir sidecar, browser build flavor, debug profiles, Docker publish, native schedule install, CI/release workflows.
+
+wholelistacally analyze the complete project and solution in it's entirety Thinking critically propose a detialed plan and proposal for further improvements, enhancements, and features. With a primary focus on UI/UX, nothing is off limits. Be an unbias 2nd opinion, only for planning, no implementation. Ask clarifying questions as needed
+
+v6 PR2 (P1 IA + P4 setup): five-item nav (Today, Library, Sources, Explore, Settings); TodayPage with Overview KPIs, RegistryHome, Feed/History tabs; legacy redirects (inbox/changes/vault/domains/runs/schedule/jobs); /library primary vault route; Neo4j banner in Settings; default weekly schedule seed on init and migrate v4; today.journey e2e.
+
+Implement v6 PR3 and PR4 backend: customers table and CRUD, tiered inbox, customer briefs, deadlines API/ICS, tiered weekly digest.
+
+Implement v6 PR5 (desktop Tauri) and PR6 (BYOK Claude AI): tray poll, sync now, deep links, Obsidian URIs, notifications; Anthropic AI endpoints, Settings AI tab, brief builder draft button.
+
+Finish v6 (sequential PRs): implement full plan P0–P6 — trust feed, Today IA, tiers/customers, briefs/deadlines, desktop, BYOK AI.
+
+build and run the desktop version - I'm having trouble running the debugger
+
+Analyze the desktop debugger and desktop deployment. Nothing is working, its freezing on start up. Fix it
+
+the desktop debug profiles and tauri output app does not work and freezes on start up. Analyze and fix, ultimately I want a self contained desktop app that retains all functionality as the web app. I chose Tauri because of the tray interface. If there is another more effective approach, let me know. Ask questions if needed.
+
+package and deploy the desktop full stack via docker, update the readme for deployment and docker config
+
+When running the tauri app .exe a terminal window opens along with the app window. Is it possible to hide the command line interface? Or ideally, integrate it into the main window UI/UX. I would love to show/hide the cli in a discreet drawer located horizontally at the bottom of the app. It should still expose the live logging, but the user can toggle the console open and closed states. Similar to a dev tools console. Investigate and plan accordinally. For users that are not developers I do not want to intimidate them while using the app. Everything should run via the Main window, and all the dependancy processes should be descrete and managed with the main UI.
+
+Analyze the project. I want to wrap up and finilize version 1.0.0 of this app for distribusion and alpha release. Understand the functionality and where it stands today. Identify key objectives that need to be resolved before release. I want to also clean up the repo and git to remove/resolve unecessary branches or commits. Clean up the plan and define a high level plan and roadmap for further feature implementation and support. There are still some bugs, plan to handle low hanging fruit, but also long term solutions. Ask clarifying questions if needed. Remember to think critically, for the longterm, and efficiently. Ask clarifying questions if needed.
+
+PR created, checks failed, use MIT liscence, user installation instructions needed (keep desktop installation as simple as possible), remote updated. create a .md plan file

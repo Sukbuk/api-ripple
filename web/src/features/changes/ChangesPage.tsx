@@ -306,7 +306,7 @@ export default function ChangesPage() {
                           <Stack gap="xs">
                             <Typography variant="body">{head.display_name ?? pageKey}</Typography>
                             {head.note_path ? (
-                              <Link className="text-xs underline" to={`/vault/${head.note_path.split("/").map(encodeURIComponent).join("/")}`}>
+                              <Link className="text-xs underline" to={`/library/${head.note_path.split("/").map(encodeURIComponent).join("/")}`}>
                                 Open in vault
                               </Link>
                             ) : null}

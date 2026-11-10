@@ -1,0 +1,116 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "web: vite dev",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/web"
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Local:"
+        }
+      }
+    },
+    {
+      "label": "web: sandbox server",
+      "type": "shell",
+      "command": "python scripts/e2e_serve.py --port 8766",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "sandbox",
+        "pattern": {
+          "regexp": "^READY"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "READY"
+        }
+      }
+    },
+    {
+      "label": "desktop: cargo build debug",
+      "type": "shell",
+      "command": "cargo build --manifest-path desktop/src-tauri/Cargo.toml",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    },
+    {
+      "label": "desktop: tauri dev",
+      "type": "shell",
+      "command": "cargo tauri dev --manifest-path src-tauri/Cargo.toml --config src-tauri/tauri.dev.conf.json",
+      "options": {
+        "cwd": "${workspaceFolder}/desktop"
+      }
+    },
+    {
+      "label": "web: build",
+      "type": "shell",
+      "command": "npm run build",
+      "options": {
+        "cwd": "${workspaceFolder}/web"
+      }
+    },
+    {
+      "label": "desktop: build web + shell",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "web: build",
+        "desktop: cargo build debug"
+      ]
+    },
+    {
+      "label": "desktop: vite + shell",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "web: vite dev",
+        "desktop: cargo build debug"
+      ]
+    },
+    {
+      "label": "desktop: webview2 debug",
+      "type": "shell",
+      "command": "echo WEBVIEW2 remote debugging enabled",
+      "options": {
+        "env": {
+          "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": "--remote-debugging-port=9222"
+        }
+      }
+    },
+    {
+      "label": "package: window",
+      "type": "shell",
+      "command": "python packaging/build.py --flavor window",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    },
+    {
+      "label": "package: browser",
+      "type": "shell",
+      "command": "python packaging/build.py --flavor browser",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    },
+    {
+      "label": "smoke: frozen backend",
+      "type": "shell",
+      "command": "python packaging/build.py --flavor browser --skip-web --skip-smoke",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    }
+  ]
+}

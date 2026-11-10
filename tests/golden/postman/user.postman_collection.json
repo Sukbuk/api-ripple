@@ -1,0 +1,211 @@
+{
+  "info": {
+    "_postman_id": "5d57580b-e6d7-56f2-a502-50ff34b9c062",
+    "name": "Golden user",
+    "description": "## Setup\n1. Import this collection and its environment file, then select the environment.\n2. Fill in `client_id` and `client_secret` from your APS app.\n3. Register `callback_url` as a callback URL on the APS app, then use Get New Access Token on the collection's Authorization tab.\n4. Fill in the IDs the requests use: `projectId`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Data Management API",
+      "id": "45be5e4c-2b2c-5674-825f-a336d758fd0b",
+      "item": [
+        {
+          "name": "Items",
+          "id": "c4202302-8fed-5908-b8fa-ebad39e1f6f6",
+          "item": [
+            {
+              "name": "GET list",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/data/v1/projects/:projectId/items",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "data",
+                    "v1",
+                    "projects",
+                    ":projectId",
+                    "items"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "projectId",
+                      "value": "{{projectId}}",
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "Does list.\n\n**Authentication:** user context required  \n**Scopes:** `data:read`\n\n[Documentation](https://aps.autodesk.com/en/docs/list)"
+              },
+              "response": [
+                {
+                  "name": "200 example",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{base_url}}/data/v1/projects/:projectId/items",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "data",
+                        "v1",
+                        "projects",
+                        ":projectId",
+                        "items"
+                      ],
+                      "query": [
+                        {
+                          "key": "limit",
+                          "value": "",
+                          "disabled": true
+                        }
+                      ],
+                      "variable": [
+                        {
+                          "key": "projectId",
+                          "value": "{{projectId}}",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Does list.\n\n**Authentication:** user context required  \n**Scopes:** `data:read`\n\n[Documentation](https://aps.autodesk.com/en/docs/list)"
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"results\": []\n}"
+                }
+              ],
+              "id": "504abd54-2bfd-5b9e-b448-4896d93b28d8"
+            },
+            {
+              "name": "POST create",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "x-ads-region",
+                    "value": "{{region}}",
+                    "type": "text",
+                    "disabled": true
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/data/v1/projects/:projectId/items",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "data",
+                    "v1",
+                    "projects",
+                    ":projectId",
+                    "items"
+                  ],
+                  "variable": [
+                    {
+                      "key": "projectId",
+                      "value": "{{projectId}}",
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "Does create.\n\n**Authentication:** user context required  \n**Scopes:** `data:read`\n\n[Documentation](https://aps.autodesk.com/en/docs/create)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"n\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "id": "7b717b80-103e-5687-a461-6b93d0110b5a"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "grant_type",
+        "value": "authorization_code",
+        "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "{{auth_base_url}}/authentication/v2/authorize",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "{{auth_base_url}}/authentication/v2/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "{{client_id}}",
+        "type": "string"
+      },
+      {
+        "key": "clientSecret",
+        "value": "{{client_secret}}",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "{{scopes_3lo}}",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "{{callback_url}}",
+        "type": "string"
+      },
+      {
+        "key": "client_authentication",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "tokenName",
+        "value": "aps-3lo",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+# Copy to config/settings.yaml (or set APIRIPPLE_CONFIG_DIR). Env vars APIRIPPLE_* override file values.
+
+max_concurrency: 8
+requests_per_second: 4.0
+max_retries: 3
+success_threshold: 0.95
+graph_rebuild_after_run: false
+sdk_member_limit: 500
+
+feature_graph: true
+feature_neo4j: false
+feature_ai: false
+
+# Paths (restart required; not writable via dashboard API)
+# vault_dir: ./data/vault
+# data_dir: ./data
+# staging_dir: ./data/staging
+# config_dir: ./config
+
+ui_bind_host: "127.0.0.1"
+
+# neo4j_uri: bolt://127.0.0.1:7687
+# neo4j_user: neo4j
+# neo4j_database: neo4j
+# neo4j_auto_sync: false
+
+job_log_retention_days: 14

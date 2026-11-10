@@ -49,12 +49,12 @@ export default function LinksPage() {
               {edges.map((e) => (
                 <TableRow key={`${e.src}-${e.dst}`}>
                   <TableCell>
-                    <Link className="underline text-sm" to={`/vault/${e.src.split("/").map(encodeURIComponent).join("/")}`}>
+                    <Link className="underline text-sm" to={`/library/${e.src.split("/").map(encodeURIComponent).join("/")}`}>
                       {e.src}
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <Link className="underline text-sm" to={`/vault/${e.dst.split("/").map(encodeURIComponent).join("/")}`}>
+                    <Link className="underline text-sm" to={`/library/${e.dst.split("/").map(encodeURIComponent).join("/")}`}>
                       {e.dst}
                     </Link>
                   </TableCell>

@@ -9,26 +9,42 @@
   },
   "configurations": [
     {
-      "name": "tas-sync serve (API + dashboard)",
+      "name": "Web: API (debugpy)",
       "project": "source\\apiripple\\cli.py",
       "projectTarget": "",
-      "scriptArguments": "serve",
+      "scriptArguments": "serve --port 8765",
       "env": {
-        "TAS_DISABLE_API_AUTH": "1"
+        "APIRIPPLE_DISABLE_API_AUTH": "1",
+        "APIRIPPLE_ALLOW_DEV_ORIGIN": "1"
       },
       "webBrowserUrl": "http://127.0.0.1:8765"
     },
     {
-      "name": "tas-sync doctor",
+      "name": "Web: sandbox",
+      "project": "scripts\\e2e_serve.py",
+      "projectTarget": "",
+      "scriptArguments": "--port 8766",
+      "webBrowserUrl": "http://127.0.0.1:8766"
+    },
+    {
+      "name": "Desktop: browser flavor",
+      "project": "source\\apiripple\\cli.py",
+      "projectTarget": "",
+      "scriptArguments": "desktop --shell browser",
+      "env": { "APIRIPPLE_DISABLE_API_AUTH": "1" }
+    },
+    {
+      "name": "Web: API for Tauri attach",
+      "project": "source\\apiripple\\cli.py",
+      "projectTarget": "",
+      "scriptArguments": "serve --port 8765",
+      "env": { "APIRIPPLE_DISABLE_API_AUTH": "1" }
+    },
+    {
+      "name": "apiripple doctor",
       "project": "source\\apiripple\\cli.py",
       "projectTarget": "",
       "scriptArguments": "doctor"
-    },
-    {
-      "name": "tas-sync run (plan, oauth_v2)",
-      "project": "source\\apiripple\\cli.py",
-      "projectTarget": "",
-      "scriptArguments": "run --plan --source oauth_v2"
     }
   ]
 }

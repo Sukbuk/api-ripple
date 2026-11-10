@@ -10,7 +10,7 @@ const item = (id: number, extra: Partial<InboxItem> = {}): InboxItem => ({
   id, run_id: 1, page_key: `k${id}`, page_id: null, change_type: "endpoint", display_name: null,
   portal_url: null, source_id: null, operation: null, technical_risk: "unknown", risk_label: "",
   risk_basis: null, detector: null, review_status: "new", review_reason: null, insight_note: null,
-  before_no: null, after_no: null, evidence_available: false, detail: {}, ...extra,
+  before_no: null, after_no: null, evidence_available: false, note_path: null, detail: {}, ...extra,
 });
 
 describe("inbox model", () => {

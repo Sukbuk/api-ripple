@@ -26,6 +26,7 @@ def api_changes(
     q: str | None = None,
     risk: str | None = None,
     since: str | None = None,
+    include_baseline: bool = False,
 ) -> dict[str, Any]:
     settings = get_settings()
     store = Store(settings.db_path())
@@ -41,6 +42,7 @@ def api_changes(
         q=q,
         risk=risk or None,
         since=since or None,
+        include_baseline=include_baseline,
     )
 
 

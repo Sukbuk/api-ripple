@@ -1,5 +1,43 @@
 # Lessons
 
+## 2026-11-09: untracking files broke CI on a clean checkout
+- **Pattern:** the cleanup commit untracked the owner's `config/sources.yaml`. Locally every test still passed because the file stayed on disk, but `test_a2_registry.py` read it from the repo root, so all four CI python jobs failed. The same PR also showed OpenAPI drift from v6 routes added without regenerating the client (the 2026-10-31 lesson again).
+- **Rule:** after untracking or deleting tracked files, run the suite in a fresh `git clone` (no ignored files) before pushing.
+- **Rule:** tests read packaged defaults (`source/apiripple/defaults/`), never the repo-root `config/`.
+- **Rule:** any change to a route or schema ends with `npm run generate:api` and a commit of `web/openapi.json` and `web/src/api/generated/`.
+- **Pattern, same PR:** 21 commits of v6 UI work had never run e2e. Of the 28 failures, most were stale journeys, but two were real defects a user would hit: the Today feed toolbar was clipped so its buttons ignored mouse clicks, and the whole shell blanked while a lazy page loaded.
+- **Pattern, same PR:** I dismissed `test_installed_wheel_seeds_workspace_outside_repo` (WinError 10106) as a sandbox limit and deselected it. It was a real failure on every OS: the test stripped the environment, and `init` never did what the test expected.
+- **Rule:** never deselect or explain away a failing test without a run that proves the cause; a test that has never passed in CI is a bug until shown otherwise.
+- **Rule:** in a multi-line workflow `run:` step, never `cd` without a subshell; use `npm --prefix` or `working-directory`. Reproduce a CI step by running its lines exactly as written, from the repo root.
+- **Rule:** run `npm run test:e2e` locally before pushing UI work, and never let a feature branch go more than a few commits without a PR, so CI runs.
+
+## 2026-11-03 — Tauri sidecar missed READY for ~45s because Python stdout was block-buffered
+- **Pattern:** The desktop shell reads `APIRIPPLE_READY port=N` from the sidecar's piped stdout. Without `PYTHONUNBUFFERED=1` / `python -u`, the READY line stayed in a full buffer until flush, so `wait_for_ready` hit its 45s timeout and the splash looked frozen.
+- **Rule:** any Python sidecar spawned with piped stdout must run unbuffered (`-u` + `PYTHONUNBUFFERED=1`).
+
+## 2026-11-04 — Desktop froze on startup: the nav guard blocked the app's own splash page
+- **Pattern:** the `nav-guard` plugin allowed only `http://127.0.0.1:*`/`localhost:*`. On Windows the splash is served from `http://tauri.localhost/`, so the very first navigation was rejected and the guard called the system opener (ShellExecute) synchronously inside WebView2's NavigationStarting handler on the UI thread. The window went "Not responding" within 2s, with or without the Python sidecar. A previous session misread this as a threading problem and added `run_on_main_thread`, events, skip-nav and attach-wait flags; none of them touched the cause.
+- **Rule:** a navigation allowlist must include the app's own origin (`http(s)://tauri.localhost`, `tauri://localhost`), matched by parsed host, not prefix.
+- **Rule:** never block inside a webview callback (navigation, menu, tray, sync `#[tauri::command]`): spawn a thread or use an `async` command. `window.navigate()`/`eval()` from a worker thread are safe; Tauri dispatches them.
+- **Rule:** to diagnose a hung shell, isolate first: run against a trivial `python -m http.server` with `APIRIPPLE_DESKTOP_URL`, check `(Get-Process apiripple-desktop).Responding`, and read the page via WebView2 CDP (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`). Don't add flags until one isolating run shows which layer is at fault.
+- **Rule:** a probe of a port nobody listens on must fail in milliseconds (TCP connect before HTTP).
+
+## 2026-11-04 — The self-contained build had never produced a working backend
+- **Pattern:** `apiripple.spec` resolved the repo root two levels above `packaging/` (`SPECPATH` is already the spec's directory), and uvicorn loads `"apiripple.web.app"` by string, so PyInstaller dropped it. The frozen smoke would have caught both, but the release build was never run locally.
+- **Rule:** before calling the desktop build done, run `python packaging/build.py --flavor window` end to end and launch the installed app, not just `target/debug`.
+
+## 2026-11-01: a running app applied a draft migration to the real database
+- **Pattern:** the owner's live app runs from this checkout, so a new file in `store/migrations/` was applied to `data/state.db` within minutes, before the rehearsal on a copy had finished. Editing it afterwards would have raised `MigrationChecksumError` and stopped the app from starting.
+- **Rule:** treat a new migration file as already live. Rehearse the SQL from a scratch path outside `store/migrations/` first, and only then add the numbered file.
+- **Rule:** never edit an applied migration. Restore it byte-for-byte (compare the recorded checksum) and put changes in the next number.
+- **Rule:** a rehearsal on a copy found what unit tests could not (the legacy first-sync rows had fingerprints, so the first rule missed them). Keep rehearsing on real data shape.
+
+## 2026-10-31 — Three defects found while building the Postman builder (A9)
+- **Pattern:** (1) FastAPI's default 422 body echoes every submitted value, so a secret typed into a rejected form came straight back in the response (found by a test that sent `client_secret=hunter2`). (2) `Parameter` and `HttpEndpoint` are hashed by dumping the whole model, so a new field with a default would have changed every stored page's hash and written a change row for each. (3) weave `FormControl` does not link its label to the child input, so new text boxes had no accessible name until `htmlFor` plus `id` were set.
+- **Rule:** the validation handler drops `input`, `ctx` and `url` from errors; any new error path must not echo user input.
+- **Rule:** before adding a field to a model that feeds a hash, find every hashing site (`grep model_dump`), keep the new field out of them, and pin the hashes recorded on `main` in a test (`tests/test_a9_postman.py::PINNED`).
+- **Rule:** every form input gets `htmlFor` and `id` (or an `aria-label`), and a browser journey asserts axe with the project's own call (`disableRules(["color-contrast"])`, zero violations), not a stricter tag set that fails on shell parts.
+
 ## 2026-10-22 — CSP `default-src 'self'` broke CodeMirror layout
 - **Pattern:** `SecurityHeadersMiddleware` set only `default-src 'self'`, so browsers blocked CodeMirror's `style-mod` injected `<style>` tags. The vault edit view showed line numbers stacked in a column with document text displaced below.
 - **Rule:** CSP must include `style-src 'self' 'unsafe-inline'` (or ship equivalent layout CSS from `'self'` files). After adding headers, smoke-test CodeMirror and any library that injects runtime styles.

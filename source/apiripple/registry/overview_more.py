@@ -158,7 +158,7 @@ def search_registry(
     term = q.strip()
     if not term:
         return {"sources": [], "documents": []}
-    escaped = term.replace("\\", "\\\\").replace("%", "\%").replace("_", "\_")
+    escaped = term.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
     like = f"%{escaped}%"
     cap = max(1, min(limit, 25))
     scope = " AND s.domain_id = ?" if domain_id else ""

@@ -241,6 +241,8 @@ def start_job_worker(loop: asyncio.AbstractEventLoop) -> None:
 
 async def stop_job_worker() -> None:
     global _worker_task, _main_loop
+    for token in list(_cancel_tokens.values()):
+        token.set()
     if _worker_task is not None and not _worker_task.done():
         _worker_task.cancel()
         try:

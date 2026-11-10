@@ -50,7 +50,7 @@ import { useVaultTabsStore } from "@/stores/vaultTabsStore";
 import FileTree, { type FileTreeNode } from "@/ui/adapters/FileTree";
 import MarkdownEditor from "@/ui/adapters/MarkdownEditor";
 import MarkdownPreview from "@/ui/adapters/MarkdownPreview";
-import { findNodeByPath, isVaultFilePath, vaultPathFromRoute } from "./vaultPaths";
+import { findNodeByPath, isVaultFilePath, vaultHref, vaultPathFromRoute, VAULT_ROUTE_PREFIX } from "./vaultPaths";
 import {
   appendLoadMoreRow,
   folderPathFromLoadMore,
@@ -68,7 +68,7 @@ const LAZY_TREE_DEPTH = 1;
 const TREE_PAGE_SIZE = 200;
 
 function vaultNoteHref(path: string): string {
-  return `/vault/${path.split("/").map(encodeURIComponent).join("/")}`;
+  return vaultHref(path);
 }
 
 function mapTreeNodes(nodes: VaultTreeNode[]): FileTreeNode[] {
@@ -196,7 +196,7 @@ export default function VaultWorkspacePage() {
     clearDraft(activePath);
     const nextPath = closeTab(activePath);
     if (nextPath) navigate(vaultNoteHref(nextPath));
-    else navigate("/vault");
+    else navigate(VAULT_ROUTE_PREFIX);
   }, [activePath, clearDraft, closeTab, fileError, navigate]);
 
   useEffect(() => {
@@ -360,7 +360,7 @@ export default function VaultWorkspacePage() {
       const nextPath = closeTab(tabId);
       if (tabId === activeTabId) {
         if (nextPath) navigate(vaultNoteHref(nextPath));
-        else navigate("/vault");
+        else navigate(VAULT_ROUTE_PREFIX);
       }
     },
     [activeTabId, clearDraft, closeTab, isDirty, navigate],

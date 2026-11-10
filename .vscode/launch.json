@@ -1,0 +1,151 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Web: API (debugpy)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "apiripple.cli",
+      "args": [
+        "serve",
+        "--port",
+        "8765"
+      ],
+      "justMyCode": false,
+      "env": {
+        "APIRIPPLE_DISABLE_API_AUTH": "1",
+        "APIRIPPLE_ALLOW_DEV_ORIGIN": "1"
+      },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Web: Vite + browser",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/web/src",
+      "preLaunchTask": "web: vite dev"
+    },
+    {
+      "name": "Web: API on built bundle",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "apiripple.cli",
+      "args": [
+        "serve",
+        "--open"
+      ],
+      "env": {
+        "APIRIPPLE_DISABLE_API_AUTH": "1"
+      },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Web: sandbox server",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/e2e_serve.py",
+      "args": [
+        "--port",
+        "8766"
+      ],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Web: sandbox browser",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://127.0.0.1:8766",
+      "preLaunchTask": "web: sandbox server"
+    },
+    {
+      "name": "Desktop: Tauri (venv sidecar)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
+      "windows": {
+        "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
+      },
+      "cwd": "${workspaceFolder}/desktop",
+      "preLaunchTask": "desktop: build web + shell"
+    },
+    {
+      "name": "Desktop: Tauri on Vite (CodeLLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
+      "windows": {
+        "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
+      },
+      "cwd": "${workspaceFolder}/desktop",
+      "preLaunchTask": "desktop: vite + shell",
+      "args": [
+        "--desktop-url",
+        "http://localhost:5173/"
+      ]
+    },
+    {
+      "name": "Desktop: sandbox (Tauri)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop",
+      "windows": {
+        "program": "${workspaceFolder}/desktop/src-tauri/target/debug/apiripple-desktop.exe"
+      },
+      "cwd": "${workspaceFolder}/desktop",
+      "preLaunchTask": "desktop: cargo build debug",
+      "args": [
+        "--desktop-url",
+        "http://127.0.0.1:8766/"
+      ]
+    },
+    {
+      "name": "Desktop: WebView2 attach",
+      "type": "msedge",
+      "request": "attach",
+      "port": 9222,
+      "preLaunchTask": "desktop: webview2 debug"
+    },
+    {
+      "name": "Desktop: browser flavor",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "apiripple.cli",
+      "args": [
+        "desktop",
+        "--shell",
+        "browser"
+      ],
+      "env": {
+        "APIRIPPLE_DISABLE_API_AUTH": "1"
+      },
+      "cwd": "${workspaceFolder}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Web: full stack",
+      "configurations": [
+        "Web: API (debugpy)",
+        "Web: Vite + browser"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "Desktop: full stack",
+      "configurations": [
+        "Web: API (debugpy)",
+        "Desktop: Tauri on Vite (CodeLLDB)"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "Desktop: full stack (sandbox)",
+      "configurations": [
+        "Web: sandbox server",
+        "Desktop: sandbox (Tauri)"
+      ],
+      "stopAll": true
+    }
+  ]
+}

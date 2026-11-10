@@ -185,6 +185,7 @@ def source_stats() -> list[dict[str, Any]]:
             SELECT p.source_id, MAX(c.id) AS last_change_id
             FROM changes c
             JOIN pages p ON p.page_key = c.page_key
+            WHERE c.is_baseline = 0
             GROUP BY p.source_id
             """
         ).fetchall()

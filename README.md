@@ -2,7 +2,9 @@
 
 Weekly sync of [Autodesk Platform Services](https://aps.autodesk.com/developer/documentation) API documentation into an Obsidian knowledge vault, with semantic change detection.
 
-Architecture and v2 design: [`docs/plan/v2/`](docs/plan/v2/) and [`docs/plan/SPEC.md`](docs/plan/SPEC.md).
+**Install the desktop app:** [`docs/guide/install.md`](docs/guide/install.md). No Python or Git needed. The rest of this README is for developers.
+
+License: [MIT](LICENSE). Plan and roadmap: [`docs/plan/ROADMAP.md`](docs/plan/ROADMAP.md) (index of all plan docs: [`docs/plan/README.md`](docs/plan/README.md)).
 
 ## Local development (from scratch)
 
@@ -134,7 +136,7 @@ After at least two runs, **Changes** and diffs populate. Open **Vault** in the U
 Graph features use SQLite by default. For NVL + Cypher against Neo4j:
 
 1. Set `APIRIPPLE_NEO4J_PASSWORD` (and optionally `feature_neo4j: true` in `config/settings.yaml`).
-2. Start Neo4j: `docker compose -f docker/docker-compose.yml up -d neo4j`
+2. Start Neo4j: `docker compose --env-file docker/.env -f docker/docker-compose.yml --profile graph up -d neo4j`
 3. `apiripple graph rebuild`
 4. `apiripple graph push-neo4j`
 
@@ -169,28 +171,78 @@ apiripple graph rebuild   # SQLite knowledge graph
 apiripple serve           # API + dashboard on :8765
 ```
 
-## Docker
+## Docker deploy (full stack backend)
 
-From the repo root, put `APIRIPPLE_API_TOKEN` (and `APIRIPPLE_NEO4J_PASSWORD` for Neo4j) in `docker/.env`:
+Docker runs the **same Python backend and baked web UI** as the Tauri desktop sidecar: API, dashboard, vault browser, jobs, and the in-process scheduler. The Tauri shell (tray, single-instance, OS notifications) is **not** in the container — use a [desktop installer](#distribution) for that, or open http://127.0.0.1:8765 in a browser.
+
+### 1. Configure
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d --build
+cp docker/.env.example docker/.env
 ```
+
+Edit `docker/.env`:
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `APIRIPPLE_API_TOKEN` | yes | API auth (compose binds the dashboard on loopback, but the process listens on `0.0.0.0` inside the container) |
+| `APIRIPPLE_NEO4J_PASSWORD` | yes (always set; enforced when Neo4j starts) | Neo4j credentials |
+| `COMPOSE_PROFILES=graph` | for graph/Cypher | Starts Neo4j alongside `apiripple` |
+| `APIRIPPLE_FEATURE_NEO4J=1` | with `graph` profile | Enables Neo4j-backed graph explorer and Cypher |
+
+### 2. Build and run
+
+**Core** (API + dashboard + scheduler):
+
+```bash
+docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build
+```
+
+**Full stack** (+ Neo4j graph mirror):
+
+```bash
+# Option A: set COMPOSE_PROFILES=graph and APIRIPPLE_FEATURE_NEO4J=1 in docker/.env, then:
+docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build
+
+# Option B (Windows, from repo root):
+just docker-full
+```
+
+Open **http://127.0.0.1:8765**, sign in with the token from `docker/.env`. Neo4j Browser (full stack only): **http://127.0.0.1:7474**.
 
 The image **builds the web UI** in a Node stage; you do not need a local `npm run build` for Docker.
 
-Corporate SSL / offline PyPI: see [docker/certs/README.md](docker/certs/README.md) and `docker/prepare-wheelhouse.ps1`.
+### 3. Volumes and Obsidian
 
-| Service | Role |
-|---------|------|
-| `apiripple` | API, dashboard at http://127.0.0.1:8765 and **the only scheduler** (no cron sidecar) |
-| `neo4j` | Graph mirror for NVL + Cypher (Enterprise licence) |
+| Volume | Contents |
+|--------|----------|
+| `tas-data` | SQLite, job state, raw HTML |
+| `tas-vault` | Obsidian vault (inside Docker Desktop’s VM — not visible to host Obsidian by default) |
+| `tas-config` | `settings.yaml`, `sources.yaml` (seeded on first start if missing) |
+| `neo4j-data` | Graph DB (full stack only) |
 
-Volumes: `tas-data` (SQLite, raw HTML), `tas-vault` (Obsidian vault).
+To edit the vault in **host Obsidian**, bind-mount a host folder: set `APIRIPPLE_VAULT_HOST_DIR` in `docker/.env` and uncomment the vault bind line in `docker/docker-compose.yml`.
 
-A fresh volume starts with the old weekly schedule (Sundays 03:00 UTC) as the global schedule. Change it in the app, or give a domain or a single source its own schedule. `APIRIPPLE_SCHEDULE_CRON` only seeds a database that has no schedule yet.
+After the first sync, publish the graph: dashboard **Graph** → *Publish to Neo4j* (or `apiripple graph push-neo4j` via `docker compose exec`).
 
-On a desktop, `apiripple schedule install` keeps `apiripple serve --headless` running at login or boot; `apiripple schedule uninstall --legacy` removes the units the old installer wrote.
+### 4. Operations
+
+```bash
+docker compose --env-file docker/.env -f docker/docker-compose.yml logs -f apiripple
+docker compose --env-file docker/.env -f docker/docker-compose.yml --profile graph down
+curl -fsS http://127.0.0.1:8765/healthz
+```
+
+Corporate SSL / offline PyPI: [docker/certs/README.md](docker/certs/README.md) and `docker/prepare-wheelhouse.ps1`.
+
+| Service | Profile | Role |
+|---------|---------|------|
+| `apiripple` | (default) | API, dashboard, **only scheduler** (no cron sidecar) |
+| `neo4j` | `graph` | Graph mirror for NVL + Cypher (Neo4j 5 Enterprise — licence accepted in compose) |
+
+A fresh `tas-data` volume seeds the global schedule to Sundays 03:00 UTC. Change it in the app, or per domain/source. `APIRIPPLE_SCHEDULE_CRON` only applies when no schedule exists yet.
+
+On a native desktop (non-Docker), `apiripple schedule install` keeps `apiripple serve --headless` running at login; `apiripple schedule uninstall --legacy` removes units from the old installer.
 
 ## Visual Studio
 
@@ -208,6 +260,28 @@ Committed profiles:
 3. Set the Python environment to `.venv\Scripts\python.exe` if the default interpreter is wrong (**View → Other Windows → Python Environments**).
 
 `APIRIPPLE_DISABLE_API_AUTH=1` is set on the serve profile so the dashboard works without copying the API token. For UI hot reload, start **Run Web: npm run dev (Vite)** from a file’s context menu while the API is running, then open http://127.0.0.1:5173.
+
+## Distribution
+
+| Channel | How |
+|---------|-----|
+| Desktop (Tauri) | `python packaging/build.py --flavor window` after `pip install -e ".[packaging]"` and Rust/Tauri deps. Launch the **desktop installer / `APIRipple.exe`**, not `resources/backend/apiripple.exe`. Release builds use a GUI shell (no extra terminal). Debug builds (`cargo tauri dev`) may show a console for Rust logging. |
+| Browser bundle | `python packaging/build.py --flavor browser` → zip/tar under `dist/` |
+| Native server | `apiripple schedule install` or `apiripple schedule install --system` |
+| Docker | `cp docker/.env.example docker/.env`, `docker compose --env-file docker/.env -f docker/docker-compose.yml up -d --build` (full stack: `COMPOSE_PROFILES=graph` in `.env` or `just docker-full`) |
+| Python CLI | `pip install -e .` or `uv tool install` from a wheel that includes the built UI |
+
+Spec: [`docs/plan/v5/40-distribution.md`](docs/plan/v5/40-distribution.md). Debug: `.vscode/launch.json` (web + desktop profiles) and `just dev` / `just desktop-dev`.
+
+Unsigned desktop builds: Windows SmartScreen → More info → Run anyway; macOS right-click → Open, or `xattr -dr com.apple.quarantine /Applications/APIRipple.app`.
+
+Corporate desktop builds: install Rust via rustup, set `CARGO_HTTP_CAINFO` to a PEM bundle (see `docker/export-corporate-ca.ps1`), and use an internal crates mirror or `cargo vendor` when crates.io is blocked.
+
+### Desktop logs (support)
+
+- Rotating file: `%LOCALAPPDATA%\\apiripple\\data\\logs\\apiripple.log` on Windows (see **Settings → health** for the resolved path).
+- In the dashboard: **Logs** in the top bar or **Help → Open diagnostics log** (**Ctrl+Shift+J**). The drawer tails live server output; it is aimed at troubleshooting, not everyday use.
+- Tauri also writes sidecar stderr to its app log directory as `sidecar-stderr.log`.
 
 ## Frontend development
 

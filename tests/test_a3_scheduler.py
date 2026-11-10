@@ -300,13 +300,14 @@ def test_os_units_run_serve_headless_and_nothing_else() -> None:
 def test_uninstall_legacy_removes_only_the_old_units(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr("apiripple.schedule_install.platform.system", lambda: "Linux")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     units = tmp_path / ".config/systemd/user"
     units.mkdir(parents=True)
     for name in ("tas-sync-run.timer", "tas-sync-run.service", "apiripple.service"):
         (units / name).write_text("x", encoding="utf-8")
     monkeypatch.setattr("apiripple.schedule_install._run", lambda *_a, **_k: True)
-    assert uninstall_service(legacy=True, system="Linux") == 0
+    assert uninstall_service(legacy=True) == 0
     assert sorted(p.name for p in units.iterdir()) == ["apiripple.service"]
 
 
@@ -326,6 +327,11 @@ def test_container_has_one_scheduler_and_no_cron() -> None:
     assert runners == ["apiripple"]  # exactly one process that can own the scheduler
     assert "STAGING" not in str(services)
     assert "supercronic" not in str(compose).lower()
+    assert services["neo4j"]["profiles"] == ["graph"]
+    assert services["apiripple"]["depends_on"]["neo4j"]["required"] is False
+    for port in ("8765:8765", "7474:7474", "7687:7687"):
+        assert f"127.0.0.1:{port}" in str(compose)
+    assert "tas-config" in compose["volumes"]
 
 
 def test_global_cron_can_seed_a_fresh_database(

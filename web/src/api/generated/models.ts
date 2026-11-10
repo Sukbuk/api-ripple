@@ -40,3 +40,14 @@ export type GlobalOverview = S["GlobalOverview"];
 export type RegistrySearch = S["RegistrySearch"];
 export type DriftReport = S["DriftReport"];
 export type AdapterInfo = S["AdapterInfo"];
+
+// Postman collection builder (A9)
+export type PostmanSpec = S["CollectionSpec"];
+export type PostmanVariableSpec = S["VariableSpec"];
+export type PostmanEndpoint = S["PostmanEndpointRow"];
+export type PostmanEndpointPage = S["PostmanEndpointPage"];
+export type PostmanListRow = S["PostmanCollectionRow"];
+export type PostmanSaved = S["PostmanSavedCollection"];
+export type PostmanItemState = S["PostmanSavedItem"]["state"];
+export type PostmanVariableRow = S["PostmanVariableRow"];
+export type PostmanPreview = S["PostmanPreviewResult"];

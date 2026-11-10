@@ -42,7 +42,11 @@ def _text(node: Node | None) -> str:
         raw = node.text(separator=" ")
     except TypeError:
         raw = node.text(strip=True)
-    return re.sub(r"\s+", " ", (raw or "")).strip()
+    text = re.sub(r"\s+", " ", (raw or "")).strip()
+    # Keep words and inline code from merging (v6 P0.5, E7).
+    text = re.sub(r"(\w)(`[^`]+`)", r"\1 \2", text)
+    text = re.sub(r"(`[^`]+`)(\w)", r"\1 \2", text)
+    return text
 
 
 def _section_ids(root: HTMLParser) -> set[str]:

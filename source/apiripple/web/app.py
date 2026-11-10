@@ -18,14 +18,17 @@ from apiripple.sync_lock import SourceBusyError
 from apiripple.web.api_v1 import ApiV1MirrorMiddleware, attach_openapi_v1_aliases
 from apiripple.web.jobs import start_job_worker, stop_job_worker
 from apiripple.web.retention import run_retention
+from apiripple.web.routers.ai_router import router as ai_router
 from apiripple.web.routers.changes_router import router as changes_router
 from apiripple.web.routers.config_router import router as config_router
+from apiripple.web.routers.customers_router import router as customers_router
 from apiripple.web.routers.intel_router import router as intel_router
 from apiripple.web.routers.jobs_router import events_router
 from apiripple.web.routers.jobs_router import router as jobs_router
 from apiripple.web.routers.links_router import router as links_router
 from apiripple.web.routers.mcp_router import router as mcp_router
 from apiripple.web.routers.notifications_router import router as notifications_router
+from apiripple.web.routers.postman_router import router as postman_router
 from apiripple.web.routers.registry_router import router as registry_router
 from apiripple.web.routers.schedule_router import router as schedule_router
 from apiripple.web.routers.sources_router import router as sources_router
@@ -61,6 +64,11 @@ async def _lifespan(app: FastAPI):
     from apiripple.logging_config import configure_logging
 
     configure_logging(settings.resolved_data_dir())
+    # A fresh desktop install never runs `apiripple init`; copy default config files that are
+    # missing. Existing files (including a dev checkout's config/) are never overwritten.
+    from apiripple.workspace import seed_config_templates
+
+    seed_config_templates(settings.resolved_config_dir(), settings.repo_root)
     store = Store(settings.db_path())
     store.init_schema()
     store.recover_on_startup()
@@ -88,6 +96,7 @@ async def _lifespan(app: FastAPI):
 
         await stop_job_worker()
         shutdown_scheduler()
+        store.interrupt_on_shutdown()
         release_sync_lock(store, os.getpid())
 
 
@@ -138,7 +147,11 @@ async def http_problem_handler(_request: Request, exc: StarletteHTTPException) -
 async def validation_problem_handler(
     _request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    return _problem_response(422, title="Validation error", detail=str(exc.errors()))
+    # Never echo the submitted values: a rejected field can be a secret the user just typed.
+    errors = [
+        {k: v for k, v in e.items() if k not in ("input", "ctx", "url")} for e in exc.errors()
+    ]
+    return _problem_response(422, title="Validation error", detail=str(errors))
 
 
 def _registry_problem(status: int, code: str, detail: str, **extra: object) -> JSONResponse:
@@ -201,8 +214,11 @@ app.include_router(jobs_router)
 app.include_router(events_router)
 app.include_router(links_router)
 app.include_router(changes_router)
+app.include_router(customers_router)
 app.include_router(vault_router)
 app.include_router(notifications_router)
 app.include_router(mcp_router)
 app.include_router(intel_router)
+app.include_router(ai_router)
+app.include_router(postman_router)
 app.include_router(system_router)

@@ -7,7 +7,6 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from apiripple.diff.engine import PageChangeSet
 from apiripple.parse.models import PageDocument, PageKind
 from apiripple.render.escape import escape_md_cell
 from apiripple.render.obsidian import sanitize_tag_component
@@ -72,7 +71,7 @@ def render_moc_markdown(api_title: str, api_slug: str, child_links: list[str]) -
 def render_digest_markdown(
     run_date: date,
     run_id: int,
-    page_changes: list[PageChangeSet],
+    tiered_digest: dict[str, Any],
     sdk_summary: dict[str, Any],
 ) -> str:
     env = _template_env()
@@ -80,7 +79,7 @@ def render_digest_markdown(
     return template.render(
         run_date=run_date,
         run_id=run_id,
-        page_changes=page_changes,
+        tiered=tiered_digest,
         sdk_summary=sdk_summary,
     )
 

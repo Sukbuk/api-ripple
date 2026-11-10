@@ -239,16 +239,22 @@ class Store:
     def recover_on_startup(self) -> None:
         with self.connect() as conn:
             self._recover_stale_runs(conn)
-            self._recover_stale_jobs(conn)
+            self._recover_stale_jobs(conn, "interrupted on startup")
 
-    def _recover_stale_jobs(self, conn: sqlite3.Connection) -> None:
+    def interrupt_on_shutdown(self) -> None:
+        """Close unfinished jobs and runs so a clean exit leaves nothing marked running."""
+        with self.connect() as conn:
+            self._recover_stale_runs(conn)
+            self._recover_stale_jobs(conn, "interrupted on shutdown")
+
+    def _recover_stale_jobs(self, conn: sqlite3.Connection, message: str) -> None:
         now = utc_now_iso()
         conn.execute(
             """
-            UPDATE jobs SET status = 'interrupted', finished_at = ?, message = 'interrupted on startup'
+            UPDATE jobs SET status = 'interrupted', finished_at = ?, message = ?
             WHERE status IN ('queued', 'running') AND finished_at IS NULL
             """,
-            (now,),
+            (now, message),
         )
 
     def _recover_stale_runs(self, conn: sqlite3.Connection) -> None:
@@ -476,10 +482,12 @@ class Store:
         Returns the row id, or ``None`` when the same occurrence (same fingerprint, same earlier
         version) is already stored: a rescan never adds a second row (CI-INV-3).
         """
+        from apiripple.intel.baseline import is_baseline_detail
         from apiripple.intel.risk import classify, fingerprint
 
         cls = classify(change_type, detail)
         fp = fingerprint(key, change_type, detail, seq)
+        baseline = 1 if is_baseline_detail(detail, cls.technical_risk) else 0
         with self.connect() as conn:
             before = conn.execute(
                 "SELECT current_version_id FROM page_registry WHERE page_key = ?", (key,)
@@ -495,8 +503,8 @@ class Store:
                 INSERT OR IGNORE INTO changes (
                     run_id, page_key, change_type, detail_json, source_id, operation,
                     technical_risk, risk_basis, detector, entity_ref, field_path,
-                    before_version_id, fingerprint
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    before_version_id, fingerprint, is_baseline
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     run_id,
@@ -512,6 +520,7 @@ class Store:
                     cls.field_path,
                     before_id,
                     fp,
+                    baseline,
                 ),
             )
             return int(cur.lastrowid) if cur.rowcount else None
@@ -538,11 +547,14 @@ class Store:
         q: str | None = None,
         risk: str | None = None,
         since: str | None = None,
+        include_baseline: bool = False,
     ) -> dict[str, Any]:
         cap = max(1, min(limit, 200))
         off = max(0, offset)
         clauses = ["1=1"]
         params: list[Any] = []
+        if not include_baseline:
+            clauses.append("c.is_baseline = 0")
         if run_id is not None:
             clauses.append("c.run_id = ?")
             params.append(run_id)
@@ -857,7 +869,7 @@ class Store:
         from_run_id: int | None = None,
         to_run_id: int | None = None,
     ) -> dict[str, Any]:
-        clauses = ["1=1"]
+        clauses = ["c.is_baseline = 0"]
         params: list[Any] = []
         if from_run_id is not None:
             clauses.append("c.run_id >= ?")
@@ -1580,6 +1592,7 @@ class Store:
                     current_norm = row["normalized_hash"]
 
             if current_norm == normalized_hash:
+                self._refresh_enrichment(conn, reg, model_json)
                 page_id = self._touch_page_registry(
                     conn,
                     page_id=page_id,
@@ -1649,6 +1662,31 @@ class Store:
 
             conn.execute("UPDATE pages SET page_id = ? WHERE page_key = ?", (page_id, page_key))
             return version_id
+
+    @staticmethod
+    def _refresh_enrichment(
+        conn: sqlite3.Connection, reg: sqlite3.Row | None, model_json: dict[str, Any]
+    ) -> None:
+        """Store the export-only fields (server URLs, parameter locations, request example) on a
+        page that has not otherwise changed. They are in no hash, so a page stored before they
+        existed would never get them. Only a difference in those fields alone is written."""
+        if not reg or not reg["current_version_id"]:
+            return
+        row = conn.execute(
+            "SELECT d.content_hash, d.model_json FROM page_versions v "
+            "JOIN documents d ON d.content_hash = v.content_hash WHERE v.id = ?",
+            (reg["current_version_id"],),
+        ).fetchone()
+        if not row or not row["model_json"]:
+            return
+        from apiripple.parse.models import strip_enrichment
+
+        old = json.loads(row["model_json"])
+        if old != model_json and strip_enrichment(old) == strip_enrichment(model_json):
+            conn.execute(
+                "UPDATE documents SET model_json = ? WHERE content_hash = ?",
+                (json.dumps(model_json), row["content_hash"]),
+            )
 
     def get_document_model_json(self, content_hash: str) -> dict[str, Any] | None:
         with self.connect() as conn:

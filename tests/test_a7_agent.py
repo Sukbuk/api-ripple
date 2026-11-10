@@ -130,7 +130,7 @@ def _call(name: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
     return reply["result"]
 
 
-def test_initialize_and_tools_list_describe_nine_read_only_tools() -> None:
+def test_initialize_and_tools_list_describe_ten_read_only_tools() -> None:
     init = handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize"}, _store)
     assert init is not None and init["result"]["protocolVersion"] == PROTOCOL_VERSION
     listing = handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, _store)
@@ -145,13 +145,14 @@ def test_initialize_and_tools_list_describe_nine_read_only_tools() -> None:
         "list_changes",
         "diff_document",
         "find_by_scope",
+        "build_postman_collection",
         "resolve_url",
     }
     for tool in tools:
         assert tool["inputSchema"]["type"] == "object" and tool["description"]
         assert tool["annotations"]["readOnlyHint"] is True
         assert set(tool["inputSchema"]["required"]) <= set(tool["inputSchema"]["properties"])
-    assert len(TOOLS) == 9
+    assert len(TOOLS) == 10
     assert handle_message({"jsonrpc": "2.0", "method": "notifications/initialized"}, _store) is None
     unknown = handle_message({"jsonrpc": "2.0", "id": 3, "method": "nope"}, _store)
     assert unknown is not None and unknown["error"]["code"] == -32601
@@ -265,6 +266,7 @@ def test_no_tool_changes_the_database_or_the_vault(seeded: TestClient) -> None:
         "diff_document": {"page_id": page_id},
         "find_by_scope": {"scope": "items:write"},
         "resolve_url": {"url": "https://api.example.com/items"},
+        "build_postman_collection": {"page_ids": [page_id], "name": "Agent"},
     }
     assert set(calls) == {t.name for t in TOOLS}
     for name, args in calls.items():

@@ -4,7 +4,8 @@
 
 Registry of domains and sources; connectors `aps_toc`, `openapi`, `url_list`, `feed`; one scheduler;
 per-source runs; change intelligence (risk, evidence, watchlists, inbox, mutes, insights, briefs,
-Teams cards); read-only MCP and `llms.txt`.
+Teams cards); read-only MCP and `llms.txt`; Postman collections built from selected endpoints
+([guide](postman-collections.md)).
 
 ## Known limits
 
@@ -18,6 +19,9 @@ Teams cards); read-only MCP and `llms.txt`.
 - `Document` is not the stored model; OpenAPI operations are stored as page documents.
 - MCP over HTTP is plain request and response, with no streaming or sessions. `list_changes` takes
   `risk` and `since` (an ISO date compared with the run start).
+- Postman collections: IDs are passed between requests only from a saved JSON example into a path
+  variable, and the `b.` form of an ID is read from the wording of the page. OpenAPI endpoints
+  stored before this feature have no server address until the spec file is downloaded again.
 - Search is `LIKE`, not ranked.
 - No robots.txt handling or per-host rate limit for `url_list` beyond the client-wide limit.
 - The pilot has not been run. See [the pilot protocol](../pilot/README.md).

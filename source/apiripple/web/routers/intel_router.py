@@ -8,7 +8,8 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from apiripple.config import get_settings
-from apiripple.intel import inbox, insight
+from apiripple.intel import deadlines, inbox, insight
+from apiripple.intel import evidence as ev
 from apiripple.intel import watchlists as wl
 from apiripple.store.db import Store
 from apiripple.vault.fs_ops import VaultFsError
@@ -71,14 +72,25 @@ class BriefBody(BaseModel):
     title: str = Field(default="Change brief", max_length=120)
 
 
+class CustomerBriefBody(BaseModel):
+    customer_id: str = Field(min_length=1, max_length=64)
+    since: str | None = Field(default=None, max_length=40)
+    title: str = Field(default="Customer brief", max_length=120)
+
+
 @router.get("/inbox")
 def api_inbox(
     watchlist_id: int | None = None,
+    customer_id: str | None = None,
     status: str = "open",
     risk: str | None = None,
+    tier: str | None = None,
     source_id: str | None = None,
     run_id: int | None = None,
     include_muted: bool = False,
+    include_baseline: bool = False,
+    rollup: bool = True,
+    since_last_visit: bool = False,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
@@ -86,11 +98,16 @@ def api_inbox(
         return inbox.list_inbox(
             _store(),
             watchlist_id=watchlist_id,
+            customer_id=customer_id,
             status=status,
             risk=risk or None,
+            tier=tier or None,
             source_id=source_id or None,
             run_id=run_id,
             include_muted=include_muted,
+            include_baseline=include_baseline,
+            rollup=rollup,
+            since_last_visit=since_last_visit,
             limit=limit,
             offset=offset,
         )
@@ -103,6 +120,14 @@ def api_inbox_groups(
     status: str = "open", limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)
 ) -> dict[str, Any]:
     return inbox.group_inbox(_store(), status=status, limit=limit, offset=offset)
+
+
+@router.get("/inbox/{change_id}/evidence")
+def api_inbox_evidence(change_id: int) -> dict[str, Any]:
+    payload = ev.build_evidence(_store(), change_id)
+    if payload is None:
+        raise HTTPException(status_code=404, detail="Change not found")
+    return payload
 
 
 @router.post("/inbox/review")
@@ -207,6 +232,32 @@ def api_refresh_insight(body: InsightRefreshBody) -> dict[str, Any]:
     except (insight.InsightError, ValueError) as exc:
         raise _bad(exc) from exc
     return {"path": body.path, "changed": changed}
+
+
+@router.get("/deadlines")
+def api_deadlines(
+    since: str | None = None, limit: int = Query(100, ge=1, le=500)
+) -> dict[str, Any]:
+    return {"items": deadlines.list_deadlines(_store(), since_iso=since, limit=limit)}
+
+
+@router.get("/deadlines.ics")
+def api_deadlines_ics(
+    since: str | None = None, limit: int = Query(100, ge=1, le=500)
+) -> Response:
+    items = deadlines.list_deadlines(_store(), since_iso=since, limit=limit)
+    return Response(content=deadlines.render_ics(items), media_type="text/calendar; charset=utf-8")
+
+
+@router.post("/briefs/customer")
+def api_customer_brief(body: CustomerBriefBody) -> Response:
+    try:
+        text = insight.prepare_customer_brief(
+            _store(), body.customer_id, body.since, title=body.title
+        )
+    except insight.InsightError as exc:
+        raise _bad(exc) from exc
+    return Response(content=text, media_type="text/markdown; charset=utf-8")
 
 
 @router.post("/briefs")

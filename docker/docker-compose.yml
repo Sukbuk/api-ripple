@@ -1,20 +1,30 @@
+# Core: API + dashboard + scheduler (same backend as the Tauri desktop sidecar).
+# Full stack (add Neo4j for Graph explorer + Cypher): COMPOSE_PROFILES=graph in docker/.env
+#   or: docker compose --profile graph up -d --build
+
 services:
   neo4j:
+    profiles: [graph]
     image: neo4j:5-enterprise
     environment:
       NEO4J_ACCEPT_LICENSE_AGREEMENT: "yes"
-      # legacy-brand: TAS_NEO4J_PASSWORD is still honoured from an existing .env
-      NEO4J_AUTH: neo4j/${APIRIPPLE_NEO4J_PASSWORD:-${TAS_NEO4J_PASSWORD:-changeme}}
+      NEO4J_AUTH: neo4j/${APIRIPPLE_NEO4J_PASSWORD:?set APIRIPPLE_NEO4J_PASSWORD in docker/.env}
       NEO4J_PLUGINS: '["apoc"]'
     ports:
       - "127.0.0.1:7474:7474"
       - "127.0.0.1:7687:7687"
     volumes:
       - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
     restart: unless-stopped
 
-  # One process: the API, the UI and the only scheduler. There is no cron sidecar.
   apiripple:
+    image: ghcr.io/${APIRIPPLE_GH_OWNER:-apiripple}/apiripple:${APIRIPPLE_VERSION:-latest}
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -24,29 +34,33 @@ services:
       APIRIPPLE_DATA_DIR: /data
       APIRIPPLE_VAULT_DIR: /vault
       APIRIPPLE_UI_BIND_HOST: 0.0.0.0
-      # Serving on 0.0.0.0 needs a token; put one in docker/.env.
       APIRIPPLE_API_TOKEN: ${APIRIPPLE_API_TOKEN:?set APIRIPPLE_API_TOKEN in docker/.env}
-      # Seeds the global schedule on a fresh data volume: Sundays 03:00 UTC, as the old crontab
-      # did. After that, schedules live in the app (per source, per domain or global).
       APIRIPPLE_SCHEDULE_CRON: "0 3 * * 0"
       APIRIPPLE_SCHEDULE_TZ: UTC
       APIRIPPLE_NEO4J_URI: bolt://neo4j:7687
       APIRIPPLE_NEO4J_USER: neo4j
-      # legacy-brand: TAS_NEO4J_PASSWORD is still honoured from an existing .env
-      APIRIPPLE_NEO4J_PASSWORD: ${APIRIPPLE_NEO4J_PASSWORD:-${TAS_NEO4J_PASSWORD:-changeme}}
+      APIRIPPLE_NEO4J_PASSWORD: ${APIRIPPLE_NEO4J_PASSWORD:-changeme}
+      APIRIPPLE_FEATURE_GRAPH: ${APIRIPPLE_FEATURE_GRAPH:-1}
+      APIRIPPLE_FEATURE_NEO4J: ${APIRIPPLE_FEATURE_NEO4J:-0}
       APIRIPPLE_MAX_CONCURRENCY: "8"
       APIRIPPLE_REQUESTS_PER_SECOND: "4"
-      # APIRIPPLE_GITHUB_TOKEN: ${GITHUB_TOKEN}
     ports:
       - "127.0.0.1:8765:8765"
     volumes:
       - tas-data:/data
       - tas-vault:/vault
+      - tas-config:/app/config
+      # Host Obsidian: bind-mount a folder you control instead of the named vault volume:
+      # - ${APIRIPPLE_VAULT_HOST_DIR:-../vault}:/vault
     depends_on:
-      - neo4j
+      neo4j:
+        condition: service_healthy
+        required: false
+    stop_grace_period: 30s
     restart: unless-stopped
 
 volumes:
   tas-data:
   tas-vault:
+  tas-config:
   neo4j-data:

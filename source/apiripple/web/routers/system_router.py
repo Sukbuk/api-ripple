@@ -7,8 +7,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from apiripple import workspace_migrate
+from apiripple.ai.client import anthropic_api_key
 from apiripple.config import enabled_sources, get_settings
-from apiripple.features import graph_enabled, neo4j_enabled
+from apiripple.features import ai_enabled, graph_enabled, neo4j_enabled
 from apiripple.ontology.schema import ONTOLOGY_VERSION
 from apiripple.store.db import Store
 from apiripple.web.scheduler import (
@@ -119,9 +120,18 @@ def system_health() -> dict[str, Any]:
     sched = init_scheduler()
     schedule = get_schedule_state()
     active = store.active_job()
+    from apiripple.health.summary import compute_overview_health
     from apiripple.health.sync_health import compute_sync_health
+    from apiripple.pipeline.constants import PARSER_VERSION
+    from apiripple.web.scheduler import scheduled_jobs
 
     sync_health = compute_sync_health(store, active_job=active)
+    overview_health = compute_overview_health(store, scheduled_jobs(), active_job=active)
+    with store.connect() as conn:
+        stale_parser = conn.execute(
+            "SELECT COUNT(*) AS n FROM documents WHERE parser_version != ?",
+            (PARSER_VERSION,),
+        ).fetchone()["n"]
     return {
         "database": {"ok": settings.db_path().is_file(), "path": str(settings.db_path())},
         "vault_dir": str(settings.resolved_vault_dir()),
@@ -138,9 +148,19 @@ def system_health() -> dict[str, Any]:
         "features": {
             "graph": graph_enabled(settings),
             "neo4j": neo4j_enabled(settings),
+            "ai": ai_enabled(settings),
+        },
+        "ai": {
+            "feature_ai": ai_enabled(settings),
+            "key_set": bool(anthropic_api_key()),
+            "available": ai_enabled(settings) and bool(anthropic_api_key()),
         },
         "active_job": active,
         "sync_health": sync_health,
+        "overview_health": overview_health,
+        "content_format_update_pending": int(stale_parser) > 0,
+        "parser_version": PARSER_VERSION,
+        "log_path": str(settings.resolved_data_dir() / "logs" / "apiripple.log"),
     }
 
 
@@ -159,6 +179,14 @@ def system_features() -> dict[str, Any]:
         "graph": graph_enabled(settings),
         "neo4j": neo4j_enabled(settings),
     }
+
+
+@router.get("/system/logs/recent")
+def system_logs_recent(after_seq: int = 0, limit: int = 200) -> dict[str, Any]:
+    from apiripple.logging_buffer import recent_log_lines
+
+    lines, max_seq = recent_log_lines(after_seq=max(0, after_seq), limit=limit)
+    return {"lines": lines, "max_seq": max_seq}
 
 
 @router.get("/search")

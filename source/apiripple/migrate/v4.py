@@ -24,6 +24,7 @@ from apiripple.config import get_settings, load_sources
 from apiripple.registry.importer import APS_DOMAIN_ID, APS_VAULT_FOLDER, import_aps_sources
 from apiripple.registry.repo import RegistryRepo
 from apiripple.store.db import Store
+from apiripple.web.scheduler import seed_default_schedule_on_store
 
 console = Console()
 
@@ -90,6 +91,7 @@ def _verify(store: Store, report: V4Report) -> None:
 def _migrate(db_path: Path, report: V4Report, *, dry_run: bool) -> None:
     store = Store(db_path)
     store.init_schema()
+    seed_default_schedule_on_store(store)
     result = import_aps_sources(store, load_sources(), dry_run=False)
     report.domains_created = int(result.domain_created)
     report.sources_created = len(result.created)

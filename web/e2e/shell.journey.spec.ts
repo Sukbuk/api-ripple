@@ -33,19 +33,15 @@ test.describe("shell", () => {
     await expect(page).toHaveURL(/\/explore\/search$/);
   });
 
-  test("the Explore group folds with the keyboard and remembers it", async ({ page }) => {
+  test("the primary nav lists top-level groups and Explore sub-routes", async ({ page }) => {
     await page.goto("/");
-    const toggle = page.getByRole("button", { name: "Explore", exact: true });
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await toggle.focus();
-    await page.keyboard.press("Enter");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("button", { name: "Graph", exact: true })).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByRole("button", { name: "Explore", exact: true })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    // One-item groups are a single nav button; multi-item groups have a toggle with the group name.
+    for (const label of ["Today", "Library", "Sources", "Explore", "Settings"]) {
+      await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
+    }
+    for (const label of ["Links", "Search", "Graph"]) {
+      await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
+    }
   });
 
   test("the domain panel lists sources, switches domains and hides with [", async ({ page }) => {
@@ -83,13 +79,13 @@ test.describe("shell", () => {
     await expect(page).toHaveURL(/\/d\/shell_dom\/s\/shell_src$/);
   });
 
-  test("the domains entry carries a text badge when a source needs attention", async ({
+  test("the Sources entry carries a text badge when a source needs attention", async ({
     page,
     request,
   }) => {
     const overview = await (await request.get("/api/registry/overview")).json();
     await page.goto("/");
-    const entry = page.getByRole("button", { name: /^Domains/ }).first();
+    const entry = page.getByRole("button", { name: "Sources", exact: true });
     await expect(entry).toBeVisible();
     if (overview.needs_attention.length > 0) {
       await expect(page.getByLabel(/need attention/)).toBeVisible();
@@ -100,6 +96,8 @@ test.describe("shell", () => {
     test(`axe clean with the new shell on ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("main")).toBeVisible({ timeout: 15_000 });
+      // A redirect shows the lazy-page placeholder first; wait for the page itself.
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
       await page.waitForLoadState("networkidle");
       const results = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
       expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);

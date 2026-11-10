@@ -487,8 +487,6 @@ def diff_prose_sections(old_md: str, new_md: str) -> list[ChangeItem]:
                 path=key,
                 message=f"! prose section {key} changed",
                 severity="docs",
-                before=old_s[key][:120],
-                after=new_s[key][:120],
             )
     return items
 

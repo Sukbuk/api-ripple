@@ -15,6 +15,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urljoin
 
 import yaml
 
@@ -25,6 +26,7 @@ from apiripple.parse.models import (
     Parameter,
     ResponseBody,
     StatusCode,
+    strip_enrichment,
 )
 
 MAX_SPEC_BYTES = 10 * 1024 * 1024
@@ -199,6 +201,42 @@ def _json_schema(resolver: _Resolver, content: Any) -> Any:
     return None
 
 
+def _server_urls(
+    spec: dict[str, Any], item_servers: Any, op: dict[str, Any], spec_url: str
+) -> list[str]:
+    """Absolute server URLs: the operation's, else the path's, else the document's."""
+    for servers in (op.get("servers"), item_servers, spec.get("servers")):
+        if isinstance(servers, list) and servers:
+            urls = [
+                urljoin(spec_url, str(s["url"]).strip()).rstrip("/")
+                for s in servers
+                if isinstance(s, dict) and s.get("url")
+            ]
+            return [u for u in urls if u.startswith(("http://", "https://"))]
+    return []
+
+
+def _request_example(resolver: _Resolver, content: dict[str, Any]) -> str:
+    """The first JSON request example as text, or an empty string."""
+    for media in sorted(content, key=lambda m: ("json" not in str(m), str(m))):
+        body, _ = resolver.deref(content[media])
+        if not isinstance(body, dict):
+            continue
+        example: Any = body.get("example")
+        if example is None and isinstance(body.get("examples"), dict) and body["examples"]:
+            first, _ = resolver.deref(next(iter(body["examples"].values())))
+            example = first.get("value") if isinstance(first, dict) else None
+        if example is None:
+            continue
+        if isinstance(example, str):
+            return example
+        try:
+            return json.dumps(example, indent=2, sort_keys=True)
+        except (TypeError, ValueError):
+            return ""
+    return ""
+
+
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "api"
 
@@ -229,6 +267,7 @@ def _operation_document(
     method: str,
     op: dict[str, Any],
     path_params: list[Any],
+    item_servers: Any = None,
 ) -> PageDocument:
     method_up = method.upper()
     headers: list[Parameter] = []
@@ -248,13 +287,16 @@ def _operation_document(
                 (f"({where}) " if where != "header" else "")
                 + str(param.get("description") or "").strip()
             ).strip(),
+            location=where if where in ("path", "query", "header", "cookie") else "",
         )
         (headers if where in ("header", "cookie") else uri).append(item)
 
     body_params: list[Parameter] = []
     req, _ = resolver.deref(op.get("requestBody") or {})
     content_types: list[str] = []
+    request_example = ""
     if isinstance(req, dict):
+        request_example = _request_example(resolver, req.get("content") or {})
         content_types = sorted((req.get("content") or {}).keys())
         schema = _json_schema(resolver, req.get("content") or {})
         if schema is not None:
@@ -305,6 +347,8 @@ def _operation_document(
         body_parameters=_sorted(body_params),
         response_bodies=responses,
         status_codes=sorted(statuses, key=lambda s: s.code),
+        server_urls=_server_urls(spec, item_servers, op, spec_url),
+        request_example=request_example,
     )
     doc = PageDocument(
         source_id=source_id,
@@ -324,7 +368,9 @@ def _operation_document(
         "sha256:"
         + hashlib.sha256(
             json.dumps(
-                doc.model_dump(mode="json", exclude={"page_id", "content_hash", "prose_html"}),
+                strip_enrichment(
+                    doc.model_dump(mode="json", exclude={"page_id", "content_hash", "prose_html"})
+                ),
                 sort_keys=True,
                 separators=(",", ":"),
             ).encode()
@@ -361,6 +407,7 @@ def parse_spec(body: bytes, *, source_id: str, spec_url: str) -> ParsedSpec:
                         method=method,
                         op=op,
                         path_params=shared,
+                        item_servers=item.get("servers"),
                     )
                 )
     parsed.warnings = sorted(set(warnings))

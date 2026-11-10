@@ -89,7 +89,7 @@ jobs:
       - name: Install API + build UI
         run: |
           pip install -e ".[dev]"
-          cd web && npm ci && npm run build
+          npm --prefix web ci && npm --prefix web run build
       - name: Install Playwright
         working-directory: web
         run: npx playwright install --with-deps chromium
@@ -103,3 +103,72 @@ jobs:
       - uses: actions/checkout@v4
       - name: Docker build
         run: docker build -f docker/Dockerfile .
+      - name: Compose smoke
+        working-directory: docker
+        run: |
+          cp .env.example .env
+          sed -i 's/change-me/ci-test-token/' .env
+          docker compose up -d apiripple
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8765/healthz && exit 0
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+
+  packaging:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install and build browser bundle
+        run: |
+          pip install -e ".[dev,packaging]"
+          npm --prefix web ci && npm --prefix web run build
+          python packaging/build.py --flavor browser --skip-web
+        shell: bash
+
+  desktop:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - name: Linux Tauri deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb
+      - name: Cargo test and clippy
+        working-directory: desktop/src-tauri
+        run: |
+          cargo test
+          cargo clippy -- -D warnings
+      - name: Stage frozen backend and debug bundle
+        run: |
+          pip install -e ".[packaging]"
+          npm --prefix web ci && npm --prefix web run build
+          python packaging/build.py --flavor window --skip-web --no-bundle
+          (cd desktop && npx --yes @tauri-apps/cli@^2 build --debug --config src-tauri/tauri.release.conf.json)
+      - name: Desktop bundle smoke (xvfb)
+        run: python scripts/desktop_bundle_smoke.py
