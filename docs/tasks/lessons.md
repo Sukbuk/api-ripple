@@ -5,6 +5,8 @@
 - **Rule:** after untracking or deleting tracked files, run the suite in a fresh `git clone` (no ignored files) before pushing.
 - **Rule:** tests read packaged defaults (`source/apiripple/defaults/`), never the repo-root `config/`.
 - **Rule:** any change to a route or schema ends with `npm run generate:api` and a commit of `web/openapi.json` and `web/src/api/generated/`.
+- **Pattern, same PR:** 21 commits of v6 UI work had never run e2e. Of the 28 failures, most were stale journeys, but two were real defects a user would hit: the Today feed toolbar was clipped so its buttons ignored mouse clicks, and the whole shell blanked while a lazy page loaded.
+- **Rule:** run `npm run test:e2e` locally before pushing UI work, and never let a feature branch go more than a few commits without a PR, so CI runs.
 
 ## 2026-11-03 — Tauri sidecar missed READY for ~45s because Python stdout was block-buffered
 - **Pattern:** The desktop shell reads `APIRIPPLE_READY port=N` from the sidecar's piped stdout. Without `PYTHONUNBUFFERED=1` / `python -u`, the READY line stayed in a full buffer until flush, so `wait_for_ready` hit its 45s timeout and the splash looked frozen.

@@ -36,7 +36,9 @@ The first run on the PR failed in 10 of 11 jobs. Reproduced in a clean clone; ca
 |-----|-------|-----|-------|
 | python (4) | `test_real_sources_yaml_imports_every_source` read `config/sources.yaml`, untracked in `78919df` | Test reads the packaged default (`c386b01`) | Fixed: 468 pass in a clean clone |
 | web | OpenAPI drift: v6 routes added without regenerating `web/openapi.json` and the client | Regenerated (`5c54eef`); typecheck passes | Fixed locally |
-| e2e, packaging (3), desktop | Not reproduced yet; logs not readable from here (private repo) | Re-run after the fixes above; read the logs of any job still red | Open |
+| e2e | 28 of 77 failed. Never run on the v6 UI commits. Two real defects: the Logs button name (axe on every page) and the Today feed toolbar clipped so its buttons could not be clicked; plus the shell blanking while a lazy page loads, and journeys still written for the v5 navigation | `41416a7` (UI), `c7280ef` (tests) | Fixed: 77 of 77 pass twice in a clean clone |
+| packaging (Windows) | Not reproduced: the browser build and frozen-backend smoke pass in a clean clone on Windows | Re-run; read the log if still red | Open |
+| packaging (Ubuntu, macOS), desktop | Linux and macOS cannot be reproduced here; `cargo clippy -D warnings` and `cargo test` pass on Windows | Re-run; read the logs of any job still red | Open |
 
 Lesson recorded: after untracking files, run the suite in a fresh clone before pushing.
 
