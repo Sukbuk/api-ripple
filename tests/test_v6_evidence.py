@@ -63,7 +63,12 @@ def test_evidence_shows_real_diff(store: Store) -> None:
     before_id, after_id = _link_versions(
         store, page_id, key, run, ("Alpha only", "Beta changed")
     )
-    d = detail("docs", "! prose section #root changed", "#root")
+    d = {
+        "message": "! prose section #root changed",
+        "severity": "docs",
+        "path": "#root",
+        "event": "modified",
+    }
     cid = store.record_change(run, key, "prose", d, source_id="api")
     assert cid
     with store.connect() as conn:
@@ -76,6 +81,16 @@ def test_evidence_shows_real_diff(store: Store) -> None:
     assert "Alpha only" in payload["before_text"]
     assert "Beta" in payload["after_text"]
     assert payload["unified_diff"]
+
+
+def test_prose_change_without_versions_stays_out_of_feed(store: Store) -> None:
+    run, key = seed(store)
+    d = detail("docs", "! prose section #root changed", "#root")
+    d.pop("before", None)
+    d.pop("after", None)
+    store.record_change(run, key, "prose", d, source_id="api")
+    assert inbox.list_inbox(store)["total"] == 0
+    assert store.list_changes(include_baseline=False)["total"] == 1
 
 
 def test_first_discovery_is_baseline_at_record_time(store: Store) -> None:

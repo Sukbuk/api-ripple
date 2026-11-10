@@ -12,6 +12,30 @@ from apiripple.store.db import Store
 
 _PROSE_HEADING_RE_IMPORT = _PROSE_HEADING_RE
 
+# Rows matching this belong in History (/api/changes), not the Today feed (v6 P0.3).
+_FEED_EVIDENCE_SQL = """(
+    (c.before_version_id IS NOT NULL AND c.after_version_id IS NOT NULL)
+    OR (
+        json_extract(c.detail_json, '$.before') IS NOT NULL
+        AND json_extract(c.detail_json, '$.after') IS NOT NULL
+        AND json_extract(c.detail_json, '$.before') != json_extract(c.detail_json, '$.after')
+    )
+)"""
+
+
+def feed_evidence_sql() -> str:
+    return _FEED_EVIDENCE_SQL
+
+
+def row_has_feed_evidence(row: dict) -> bool:
+    if row.get("before_version_id") and row.get("after_version_id"):
+        return True
+    detail = row.get("detail")
+    if not isinstance(detail, dict):
+        return False
+    before, after = detail.get("before"), detail.get("after")
+    return before is not None and after is not None and before != after
+
 
 def _prose_sections(md: str) -> dict[str, str]:
     blocks: dict[str, str] = {}

@@ -1,6 +1,6 @@
 [project]
 name = "apiripple"
-version = "0.1.0"
+version = "1.0.0a1"
 description = "Sync Autodesk Platform Services documentation to an Obsidian vault"
 readme = "README.md"
 license = "MIT"

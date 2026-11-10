@@ -20,10 +20,10 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 - [ ] T1 Parser- or adapter-version baseline (2026-11-10: ingest tags `parser_upgrade` when stored parser ≠ current; `is_baseline` treats it like `tool`; `aps_toc` adapter v2; parser/render in run `config_json` — still need T2 reclassify + gate T6)
 - [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR)
-- [ ] T3 Word-level evidence; no-evidence rows only in History
-- [ ] T4 Glued words and status-code parse, golden test, pinned hashes
+- [ ] T3 Word-level evidence; no-evidence rows only in History (2026-11-10: Today feed + groups require version-linked or detail before/after evidence; History unchanged — local pytest 476 passed)
+- [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
 - [ ] T5 One definition of "healthy"
-- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows
+- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-10: `test_parser_bump_on_stored_docs_does_not_grow_feed` added; reparse case already covered)
 - [ ] T7 Rollup to "restructured"
 
 ### U: navigation and first run
@@ -38,13 +38,13 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### R: release engineering
 
-- [ ] R1 One version source, `1.0.0a1` / `1.0.0-alpha.1`
+- [ ] R1 One version source, `1.0.0a1` / `1.0.0-alpha.1` (2026-11-10: `pyproject.toml` 1.0.0a1, `__version__` from metadata, FastAPI/OpenAPI use it; `build.py` stamps Tauri/Cargo only in CI — npm/desktop tree still manual until release workflow)
 - [ ] R2 Updater spike and build (blocked on ROADMAP §8 Q1)
 - [ ] R3 `release.yml`: gated on CI, pre-release, archives attached, Docker out of alpha
 - [ ] R4 CI on `main` as default branch
 - [ ] R5 Tauri CSP, devtools only in debug, safe attach
 - [ ] R6 NSIS per-user on Windows; DMG on macOS arm64
-- [ ] R7 LICENSE, third-party notices, CHANGELOG
+- [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-10: `CHANGELOG.md` started at 1.0.0-alpha.1; third-party notices still open)
 - [ ] R8 Clean-machine install smoke on Windows and macOS (record: )
 - [ ] R9 Dependency declarations
 - [ ] R10 One migration backup per upgrade
@@ -67,7 +67,12 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ## Review
 
-### 2026-11-10: alpha backlog (no owner input)
+### 2026-11-10 (b): feed gates and R1
+
+- T3 feed gate (evidence-required), T4 pinned parse hash, T6 parser-bump gate test, R1 version source, CHANGELOG draft.
+- Local verification: `pytest tests/` → **476 passed**.
+
+### 2026-11-10 (a): alpha backlog (no owner input)
 
 - Shipped T1 core behaviour (parser upgrade → baseline at record time) and eight ROADMAP §5 bugs; U6 workspace URL fallback; partial U2 (BriefBuilder behind `feature_experimental`).
 - Local verification: `pytest tests/` → **471 passed** (same count as 2026-11-09 audit).

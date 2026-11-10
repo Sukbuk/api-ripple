@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from apiripple import __version__
 from apiripple.brand import API_TOKEN_HEADER, APP_NAME
 from apiripple.config import get_settings
 from apiripple.plugins.graph import register_graph_plugin
@@ -100,7 +101,7 @@ async def _lifespan(app: FastAPI):
         release_sync_lock(store, os.getpid())
 
 
-app = FastAPI(title=f"{APP_NAME} dashboard", lifespan=_lifespan, version="1.0.0")
+app = FastAPI(title=f"{APP_NAME} dashboard", lifespan=_lifespan, version=__version__)
 attach_openapi_v1_aliases(app)
 
 

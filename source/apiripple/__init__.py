@@ -1,3 +1,5 @@
 """APS documentation sync to Obsidian vault."""
 
-__version__ = "0.1.0"
+from apiripple.version_info import package_version
+
+__version__ = package_version()

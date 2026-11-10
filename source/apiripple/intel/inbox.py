@@ -13,6 +13,7 @@ from typing import Any
 from apiripple.intel import customers as cust
 from apiripple.intel import watchlists as wl
 from apiripple.intel.risk import DISMISS_REASONS, REVIEW_STATUSES, RISK_LABELS
+from apiripple.intel.evidence import feed_evidence_sql, row_has_feed_evidence
 from apiripple.intel.tiers import TIERS, tier_for_change
 from apiripple.store.db import Store, utc_now_iso
 
@@ -43,9 +44,7 @@ def _item(row: Any) -> dict[str, Any]:
     item["detail"] = json.loads(item.pop("detail_json") or "{}")
     item["risk_label"] = RISK_LABELS.get(item["technical_risk"], "Unclassified")
     # CI-INV-4: no earlier version means no evidence; the earlier text is never reconstructed.
-    item["evidence_available"] = bool(
-        item.get("before_version_id") and item.get("after_version_id")
-    )
+    item["evidence_available"] = row_has_feed_evidence(item)
     return item
 
 
@@ -61,6 +60,7 @@ def list_inbox(
     run_id: int | None = None,
     include_muted: bool = False,
     include_baseline: bool = False,
+    require_evidence: bool = True,
     rollup: bool = True,
     since_last_visit: bool = False,
     limit: int = 50,
@@ -95,6 +95,8 @@ def list_inbox(
         params.append(run_id)
     if not include_baseline:
         clauses.append("c.is_baseline = 0")
+    if require_evidence:
+        clauses.append(feed_evidence_sql())
     if not include_muted:
         clauses.append(_active_mute_sql())
         params.append(utc_now_iso())
@@ -192,7 +194,8 @@ def group_inbox(
             SELECT c.run_id, c.source_id, c.change_type, c.technical_risk,
                    COUNT(*) AS count, MIN(c.id) AS first_id, MAX(c.id) AS last_id,
                    COUNT(DISTINCT c.page_key) AS pages
-            FROM changes c WHERE {status_sql} AND c.is_baseline = 0 AND {_active_mute_sql()}
+            FROM changes c WHERE {status_sql} AND c.is_baseline = 0
+            AND {feed_evidence_sql()} AND {_active_mute_sql()}
             GROUP BY c.run_id, c.source_id, c.change_type, c.technical_risk
             ORDER BY CASE c.technical_risk WHEN 'breaking' THEN 0
                      WHEN 'potential_breaking' THEN 1 ELSE 2 END, MAX(c.id) DESC

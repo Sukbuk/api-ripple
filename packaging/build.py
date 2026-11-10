@@ -32,13 +32,27 @@ def write_build_info(flavor: str, version: str) -> None:
     BUILD_INFO.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
+def pep440_to_tauri(version: str) -> str:
+    raw = version.strip()
+    if "a" in raw and "-alpha." not in raw:
+        head, _, tail = raw.partition("a")
+        if head.count(".") == 2 and tail.isdigit():
+            return f"{head}-alpha.{tail}"
+    if "b" in raw and "-beta." not in raw:
+        head, _, tail = raw.partition("b")
+        if head.count(".") == 2 and tail.isdigit():
+            return f"{head}-beta.{tail}"
+    return raw
+
+
 def stamp_tauri_version(version: str) -> None:
+    semver = pep440_to_tauri(version)
     conf = json.loads(TAURI_CONF.read_text(encoding="utf-8"))
-    conf["version"] = version
+    conf["version"] = semver
     TAURI_CONF.write_text(json.dumps(conf, indent=2) + "\n", encoding="utf-8")
     cargo = TAURI_DIR / "Cargo.toml"
     text = cargo.read_text(encoding="utf-8")
-    text = re.sub(r'^version = ".*"$', f'version = "{version}"', text, count=1, flags=re.M)
+    text = re.sub(r'^version = ".*"$', f'version = "{semver}"', text, count=1, flags=re.M)
     cargo.write_text(text, encoding="utf-8")
 
 
@@ -233,7 +247,8 @@ def main() -> None:
         path = package_browser_archive(onedir, version)
         print(f"Browser archive: {path}")
         return
-    stamp_tauri_version(version)
+    if os.environ.get("CI") == "true" or os.environ.get("GITHUB_ACTIONS") == "true":
+        stamp_tauri_version(version)
     stage_tauri_backend(onedir)
     if not args.no_bundle:
         build_tauri()
