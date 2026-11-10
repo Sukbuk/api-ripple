@@ -34,7 +34,7 @@ The first run on the PR failed in 10 of 11 jobs. Reproduced in a clean clone; ca
 
 | Job | Cause | Fix | State |
 |-----|-------|-----|-------|
-| python (4) | `test_real_sources_yaml_imports_every_source` read `config/sources.yaml`, untracked in `78919df` | Test reads the packaged default (`c386b01`) | Fixed: 468 pass in a clean clone |
+| python (4) | (1) `test_real_sources_yaml_imports_every_source` read `config/sources.yaml`, untracked in `78919df`. (2) `test_installed_wheel_seeds_workspace_outside_repo` had failed since it was written: `init` never seeded vault templates, and the test dropped `SYSTEMROOT` | (1) packaged default (`c386b01`); (2) `init` seeds templates, test keeps the OS environment (`64f503a`) | Fixed: 469 of 469 in a clean clone with fresh dependencies |
 | web | OpenAPI drift: v6 routes added without regenerating `web/openapi.json` and the client | Regenerated (`5c54eef`); typecheck passes | Fixed locally |
 | e2e | 28 of 77 failed. Never run on the v6 UI commits. Two real defects: the Logs button name (axe on every page) and the Today feed toolbar clipped so its buttons could not be clicked; plus the shell blanking while a lazy page loads, and journeys still written for the v5 navigation | `41416a7` (UI), `c7280ef` (tests) | Fixed: 77 of 77 pass twice in a clean clone |
 | packaging (Windows) | Not reproduced: the browser build and frozen-backend smoke pass in a clean clone on Windows | Re-run; read the log if still red | Open |

@@ -6,6 +6,8 @@
 - **Rule:** tests read packaged defaults (`source/apiripple/defaults/`), never the repo-root `config/`.
 - **Rule:** any change to a route or schema ends with `npm run generate:api` and a commit of `web/openapi.json` and `web/src/api/generated/`.
 - **Pattern, same PR:** 21 commits of v6 UI work had never run e2e. Of the 28 failures, most were stale journeys, but two were real defects a user would hit: the Today feed toolbar was clipped so its buttons ignored mouse clicks, and the whole shell blanked while a lazy page loaded.
+- **Pattern, same PR:** I dismissed `test_installed_wheel_seeds_workspace_outside_repo` (WinError 10106) as a sandbox limit and deselected it. It was a real failure on every OS: the test stripped the environment, and `init` never did what the test expected.
+- **Rule:** never deselect or explain away a failing test without a run that proves the cause; a test that has never passed in CI is a bug until shown otherwise.
 - **Rule:** run `npm run test:e2e` locally before pushing UI work, and never let a feature branch go more than a few commits without a PR, so CI runs.
 
 ## 2026-11-03 — Tauri sidecar missed READY for ~45s because Python stdout was block-buffered
