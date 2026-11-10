@@ -8,6 +8,7 @@
 - **Pattern, same PR:** 21 commits of v6 UI work had never run e2e. Of the 28 failures, most were stale journeys, but two were real defects a user would hit: the Today feed toolbar was clipped so its buttons ignored mouse clicks, and the whole shell blanked while a lazy page loaded.
 - **Pattern, same PR:** I dismissed `test_installed_wheel_seeds_workspace_outside_repo` (WinError 10106) as a sandbox limit and deselected it. It was a real failure on every OS: the test stripped the environment, and `init` never did what the test expected.
 - **Rule:** never deselect or explain away a failing test without a run that proves the cause; a test that has never passed in CI is a bug until shown otherwise.
+- **Rule:** in a multi-line workflow `run:` step, never `cd` without a subshell; use `npm --prefix` or `working-directory`. Reproduce a CI step by running its lines exactly as written, from the repo root.
 - **Rule:** run `npm run test:e2e` locally before pushing UI work, and never let a feature branch go more than a few commits without a PR, so CI runs.
 
 ## 2026-11-03 — Tauri sidecar missed READY for ~45s because Python stdout was block-buffered
