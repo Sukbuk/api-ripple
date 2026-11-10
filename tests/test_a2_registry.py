@@ -42,7 +42,8 @@ def _sources(*ids: str, enabled: bool = True) -> SourcesFile:
 
 def test_shipped_sources_yaml_imports_every_source(store: Store) -> None:
     # The packaged default; the repo-root config/ is the owner's untracked live config.
-    data = yaml.safe_load((REPO_ROOT / "source" / "apiripple" / "defaults" / "config" / "sources.yaml").read_text(encoding="utf-8"))
+    shipped = REPO_ROOT / "source" / "apiripple" / "defaults" / "config" / "sources.yaml"
+    data = yaml.safe_load(shipped.read_text(encoding="utf-8"))
     sf = SourcesFile.model_validate(data)
     result = import_aps_sources(store, sf)
     repo = RegistryRepo(store)
