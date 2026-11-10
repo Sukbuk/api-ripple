@@ -8,6 +8,8 @@ test.describe("accessibility smoke", () => {
     test(`axe clean on ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("main")).toBeVisible({ timeout: 15_000 });
+      // A redirect shows the lazy-page placeholder first; wait for the page itself.
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
       const results = await new AxeBuilder({ page })
         .disableRules(["color-contrast"])
         .analyze();

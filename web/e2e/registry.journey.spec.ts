@@ -34,9 +34,8 @@ test.describe("domains and sources", () => {
   });
 
   test("a domain lists its sources with a status word and opens one", async ({ page }) => {
-    await page.goto("/domains");
-    await page.getByRole("link", { name: /Autodesk Platform Services/ }).click();
-    await expect(page).toHaveURL(/\/d\/aps$/);
+    // v6 IA: /domains redirects to Sources, which has no domain list; open the domain directly.
+    await page.goto("/d/aps");
     await expect(page.getByRole("heading", { name: "Autodesk Platform Services" })).toBeVisible();
     const row = page.getByRole("row", { name: /E2E fixture API/ });
     await expect(row).toContainText(/Healthy|Warnings|Failing|Not synced yet|Disabled/);
@@ -78,6 +77,8 @@ test.describe("domains and sources", () => {
     test(`axe clean on ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("main")).toBeVisible({ timeout: 15_000 });
+      // A redirect shows the lazy-page placeholder first; wait for the page itself.
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
       const results = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
       expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
     });

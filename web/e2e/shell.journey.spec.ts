@@ -35,8 +35,9 @@ test.describe("shell", () => {
 
   test("the primary nav lists top-level groups and Explore sub-routes", async ({ page }) => {
     await page.goto("/");
+    // One-item groups are a single nav button; multi-item groups have a toggle with the group name.
     for (const label of ["Today", "Library", "Sources", "Explore", "Settings"]) {
-      await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
     }
     for (const label of ["Links", "Search", "Graph"]) {
       await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
@@ -95,6 +96,8 @@ test.describe("shell", () => {
     test(`axe clean with the new shell on ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("main")).toBeVisible({ timeout: 15_000 });
+      // A redirect shows the lazy-page placeholder first; wait for the page itself.
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
       await page.waitForLoadState("networkidle");
       const results = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
       expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);

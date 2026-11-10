@@ -77,7 +77,8 @@ test.describe("inbox", () => {
 
     await page.keyboard.press("r");
     await expect.poll(() => seen.reviewed).toEqual([2]);
-    await expect(page.getByRole("status")).toContainText("Marked reviewed");
+    // Today also has the overview's status banner, so pick the feed's live region by its text.
+    await expect(page.getByRole("status").filter({ hasText: "Marked reviewed" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
   });
 
@@ -105,6 +106,8 @@ test("the Overview explains a workspace folder that still has the old name", asy
   await expect(page.getByText("apiripple workspace migrate")).toBeVisible();
   const results = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+  // The health poll keeps firing; a fetch still in flight would fail the next test.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 async function axeClean(page: Page): Promise<void> {
@@ -212,7 +215,7 @@ test.describe("inbox extras", () => {
     await expect(preview.getByText("My reading.")).toBeVisible({ timeout: 15_000 });
     await expect(preview.getByRole("link", { name: "Open in vault" })).toHaveAttribute(
       "href",
-      /\/vault\/Items\/_Insights\/2026-10-30%20Scope\.md/,
+      /\/library\/Items\/_Insights\/2026-10-30%20Scope\.md/,
     );
     expect(await page.evaluate(() => (window as unknown as { __ran?: boolean }).__ran)).toBeUndefined();
     await axeClean(page);
