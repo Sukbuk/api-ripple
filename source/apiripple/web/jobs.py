@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from apiripple.config import get_settings
 from apiripple.features import allowed_job_kinds
@@ -227,8 +230,8 @@ async def _worker_loop() -> None:
                 async with _job_lock:
                     if store.running_job() is None:
                         await _run_job(int(nxt["id"]))
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:
+            logger.exception("Job worker loop error")
         await asyncio.sleep(0.5)
 
 

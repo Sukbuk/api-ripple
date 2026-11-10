@@ -25,6 +25,7 @@ from apiripple.discovery.toc import DiscoveredPage
 from apiripple.fetch.client import FetchClient
 from apiripple.identity.page_id import assign_page_ids
 from apiripple.intel.digest import build_tiered_digest
+from apiripple.pipeline.constants import PARSER_VERSION, RENDER_VERSION
 from apiripple.pipeline.ingest import ingest_bundle, reuse_stored_pages
 from apiripple.pipeline.missing import decide_missing
 from apiripple.pipeline.notes import NoteBatch
@@ -148,6 +149,10 @@ def config_snapshot(
                 for k, v in policy.items()
             },
             "trigger": trigger,
+            "pipeline": {
+                "parser_version": PARSER_VERSION,
+                "render_version": RENDER_VERSION,
+            },
         }
     )
 

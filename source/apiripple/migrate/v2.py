@@ -56,7 +56,7 @@ def run_migration_v2(*, dry_run: bool = False) -> int:
         f"Pages: {page_count}, snapshots: {snap_count}, existing page_registry rows: {reg}"
     )
     if dry_run:
-        console.print("[yellow]Dry run — no backup or writes[/yellow]")
+        console.print("[yellow]Dry run - no backup or writes[/yellow]")
         console.print("Would backfill page_id + documents + page_versions from latest snapshots.")
         return 0
 
@@ -65,9 +65,9 @@ def run_migration_v2(*, dry_run: bool = False) -> int:
         return 1
 
     db_bak, vault_bak = _backup_paths(settings, backups)
-    console.print(f"Backed up DB → {db_bak}")
+    console.print(f"Backed up DB -> {db_bak}")
     if vault_bak:
-        console.print(f"Backed up vault → {vault_bak}")
+        console.print(f"Backed up vault -> {vault_bak}")
 
     migrated = 0
     skipped = 0

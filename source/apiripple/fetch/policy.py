@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import ipaddress
+import logging
 import socket
 from collections.abc import Callable, Iterable
 from urllib.parse import urlparse
 
 from apiripple.config import load_sources
+
+logger = logging.getLogger(__name__)
 
 
 class FetchPolicyError(ValueError):
@@ -42,8 +45,8 @@ def allowed_fetch_hosts(settings) -> set[str]:
             host = urlparse(url).hostname
             if host:
                 hosts.add(host.lower())
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Could not load sources.yaml for fetch allowlist: %s", exc)
     hosts.update(
         {
             "developer.api.autodesk.com",

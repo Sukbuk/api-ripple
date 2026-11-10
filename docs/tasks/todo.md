@@ -18,7 +18,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### T: trust the feed
 
-- [ ] T1 Parser- or adapter-version baseline
+- [ ] T1 Parser- or adapter-version baseline (2026-11-10: ingest tags `parser_upgrade` when stored parser ≠ current; `is_baseline` treats it like `tool`; `aps_toc` adapter v2; parser/render in run `config_json` — still need T2 reclassify + gate T6)
 - [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR)
 - [ ] T3 Word-level evidence; no-evidence rows only in History
 - [ ] T4 Glued words and status-code parse, golden test, pinned hashes
@@ -29,11 +29,11 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 ### U: navigation and first run
 
 - [ ] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources
-- [ ] U2 Experimental features hidden behind flags that are off by default
+- [ ] U2 Experimental features hidden behind flags that are off by default (2026-11-10: `feature_experimental` + hide Today BriefBuilder; `/api/system/features` exposes ai/experimental — still need customers/deadlines nav audit)
 - [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync
 - [ ] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection
 - [ ] U5 `vault_dir` editable from the UI with restart prompt
-- [ ] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); `APIRIPPLE_*` comment and `graph_rebuild_after_run: false` done 2026-11-09 (brand lint was red); base URL left
+- [x] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); workspace bootstrap `sources.yaml` fallback URLs aligned with packaged defaults (local pytest 471 passed, 2026-11-10)
 - [ ] U7 Theme flash and font 404s
 
 ### R: release engineering
@@ -58,7 +58,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### Low-hanging bugs
 
-- [ ] BUG-1 to BUG-10 (ROADMAP §5)
+- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-10: BUG-1 jobs worker logs; BUG-2 reparse + sources allowlist warning; BUG-3 `APIRIPPLE_ANTHROPIC_MODEL`; BUG-4 launcher `_repo_root`; BUG-5 + `.env-example` repo URL; BUG-6 docker freeze comment; BUG-7 portal `/en/docs` dedupe + golden; BUG-8 migrate v2 ASCII arrows; BUG-9/10 unchanged
 
 ### Release
 
@@ -66,6 +66,12 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
 ## Review
+
+### 2026-11-10: alpha backlog (no owner input)
+
+- Shipped T1 core behaviour (parser upgrade → baseline at record time) and eight ROADMAP §5 bugs; U6 workspace URL fallback; partial U2 (BriefBuilder behind `feature_experimental`).
+- Local verification: `pytest tests/` → **471 passed** (same count as 2026-11-09 audit).
+- Still blocked on you: G1/G3, R2 Q1, D4 pilots, R8 clean-machine, T2 reclassify rehearsal on owner DB copy.
 
 ### 2026-11-09: analysis and cleanup
 

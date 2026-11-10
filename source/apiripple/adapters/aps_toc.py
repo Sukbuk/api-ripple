@@ -35,7 +35,7 @@ class ApsTocConfig(BaseModel):
 class ApsTocAdapter:
     kind = "aps_toc"
     # Bump when discovery or parsing output changes; it is recorded on every run.
-    version = "1"
+    version = "2"
     title = "Autodesk documentation (APS)"
     summary = "Reads a documentation contents file and every page it lists. Best for APS portal documentation."  # noqa: E501
     target_roles = ("toc",)

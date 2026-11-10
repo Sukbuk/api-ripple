@@ -29,6 +29,15 @@ def ai_enabled(settings: Settings | None = None) -> bool:
     return bool(getattr(s, "feature_ai", False))
 
 
+def experimental_enabled(settings: Settings | None = None) -> bool:
+    """Post-alpha surfaces: briefs, customers, deadlines (v6 P2–P3). Off by default for alpha."""
+    s = settings or get_settings()
+    env = envvars.get("FEATURE_EXPERIMENTAL").strip()
+    if env:
+        return _env_bool("FEATURE_EXPERIMENTAL", False)
+    return bool(getattr(s, "feature_experimental", False))
+
+
 def neo4j_enabled(settings: Settings | None = None) -> bool:
     s = settings or get_settings()
     if not graph_enabled(s):

@@ -20,7 +20,7 @@ def _repo_root() -> Path:
     for parent in [here, *here.parents]:
         if (parent / "pyproject.toml").exists():
             return parent
-    return here.parents[3]
+    return here.parents[2]
 
 
 def run_desktop(*, shell: str | None = None) -> None:

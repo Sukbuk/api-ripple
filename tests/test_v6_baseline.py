@@ -30,6 +30,15 @@ def _record(store: Store, run: int, key: str, origin: str, n: int = 1) -> list[i
     return ids
 
 
+def test_parser_upgrade_origin_rows_are_baseline_and_hidden(store: Store) -> None:
+    run, key = seed(store)
+    _record(store, run, key, "upstream", 1)
+    _record(store, run, key, "parser_upgrade", 4)
+    assert inbox.list_inbox(store)["total"] == 1
+    with store.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM changes WHERE is_baseline = 1").fetchone()[0] == 4
+
+
 def test_tool_origin_rows_are_baseline_and_hidden(store: Store) -> None:
     run, key = seed(store)
     _record(store, run, key, "upstream", 2)

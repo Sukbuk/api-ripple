@@ -4,9 +4,11 @@ import { api } from "@/api/client";
 export type AppFeatures = {
   graph: boolean;
   neo4j: boolean;
+  ai: boolean;
+  experimental: boolean;
 };
 
-const DEFAULTS: AppFeatures = { graph: true, neo4j: false };
+const DEFAULTS: AppFeatures = { graph: true, neo4j: false, ai: false, experimental: false };
 
 export function useFeatures(): AppFeatures {
   const { data } = useQuery({

@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 
 ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages"
-DEFAULT_MODEL = "claude-sonnet-4-20250514"
+DEFAULT_MODEL = "claude-sonnet-4-20250514"  # override via APIRIPPLE_ANTHROPIC_MODEL
 DEFAULT_MAX_TOKENS = 4096
 
 
@@ -21,12 +21,17 @@ class AnthropicError(RuntimeError):
     pass
 
 
+def default_model() -> str:
+    raw = os.environ.get("APIRIPPLE_ANTHROPIC_MODEL", "").strip()
+    return raw or DEFAULT_MODEL
+
+
 class AnthropicClient:
     def __init__(
         self,
         *,
         api_key: str | None = None,
-        model: str = DEFAULT_MODEL,
+        model: str | None = None,
         timeout_s: float = 120.0,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
@@ -34,7 +39,7 @@ class AnthropicClient:
         if not key:
             raise AnthropicError("APIRIPPLE_ANTHROPIC_API_KEY is not set")
         self._api_key = key
-        self.model = model
+        self.model = model if model is not None else default_model()
         self._timeout = timeout_s
         self._transport = transport
 

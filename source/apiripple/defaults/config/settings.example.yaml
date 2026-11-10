@@ -10,6 +10,7 @@ sdk_member_limit: 500
 feature_graph: true
 feature_neo4j: false
 feature_ai: false
+feature_experimental: false
 
 # Paths (restart required; not writable via dashboard API)
 # vault_dir: ./data/vault
