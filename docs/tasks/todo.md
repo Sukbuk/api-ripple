@@ -32,7 +32,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync
 - [ ] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection
 - [ ] U5 `vault_dir` editable from the UI with restart prompt
-- [ ] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL) — `APIRIPPLE_*` comment and `graph_rebuild_after_run: false` done 2026-11-09 (brand lint was red); base URL left
+- [ ] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); `APIRIPPLE_*` comment and `graph_rebuild_after_run: false` done 2026-11-09 (brand lint was red); base URL left
 - [ ] U7 Theme flash and font 404s
 
 ### R: release engineering
