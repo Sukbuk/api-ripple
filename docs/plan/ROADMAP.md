@@ -24,7 +24,7 @@ APIRipple watches API documentation and contracts (APS TOC, OpenAPI, URL lists, 
 |----|----------|
 | D-15 | Alpha scope is v6 P0 (trust the feed), P1 and P4 (navigation, first run) and shipping. P2 to P6 stay in the code, hidden behind flags that are off by default, and become 1.1 to 1.4. |
 | D-16 | Alpha ships for Windows x64 and macOS arm64, unsigned (macOS ad-hoc), with tested install instructions. Linux builds keep running in CI and are not supported for the pilot. |
-| D-17 | The repo stays at the personal, private `Sukbuk/tas-sync` for the alpha. Moving it to an Autodesk org, changing the identifier and code signing are beta work (§6). |
+| D-17 | The repo stays at the personal, private `Sukbuk/api-ripple` (renamed from `Sukbuk/tas-sync`; the old URL redirects) for the alpha. Moving it to an Autodesk org, changing the identifier and code signing are beta work (§6). |
 | D-18 | Git: `main` is the trunk and default branch; all merged branches are deleted; work happens on short branches merged by PR with CI. Releases are tags on `main`. |
 
 All earlier decisions (D1 to D6, D-1 to D-14) are listed in [README.md](README.md#decisions-log).
@@ -97,7 +97,7 @@ Size: S under a day, M one to three days, L more. Priority: **B** blocks the alp
 | ID | Pri | Size | Item |
 |----|-----|------|------|
 | G1 | B | S | PR `feat/v5-plans` into `main`; CI green; this closes the "CI link pending" debt for v5 and v6 items that the run proves. |
-| G2 | B | S | Make `main` the GitHub default branch, then delete `feat/plans` and `feat/v5-plans` on origin. |
+| G2 | B | S | `main` is already the GitHub default branch and `feat/plans` is deleted (2026-11-09). Delete `feat/v5-plans` after G1 merges; point local clones at `https://github.com/Sukbuk/api-ripple.git`. |
 | G3 | Q | S | Branch protection on `main`: PR plus green CI required. |
 | G4 | Q | S | Tag `v1.0.0-alpha.1` on `main` when §3 holds. |
 
@@ -109,7 +109,7 @@ Size: S under a day, M one to three days, L more. Priority: **B** blocks the alp
 | BUG-2 | Reparse failures counted but never logged; a broken `sources.yaml` ignored silently by the fetch policy | `pipeline/reparse.py:199,206`, `fetch/policy.py:45` |
 | BUG-3 | AI model ID hard-coded to a dated model | `ai/client.py:11` |
 | BUG-4 | `desktop/launcher.py` duplicates `_repo_root` with a different parent depth than `config.py` | `desktop/launcher.py:18-23` |
-| BUG-5 | User agent advertises the personal repo URL; `.env-example` a placeholder one | `brand.py:12`, `.env-example` |
+| BUG-5 | User agent advertises the old personal repo URL (`Sukbuk/tas-sync`, since renamed); `.env-example` a placeholder one | `brand.py:12`, `.env-example` |
 | BUG-6 | `docker/requirements-freeze.txt` still pins `tas_sync` from git | `docker/requirements-freeze.txt:50` |
 | BUG-7 | Portal links double the path (`/en/docs/en/docs`), from the v4 A1 notes; verify, then fix | `registry/urls.py` |
 | BUG-8 | `migrate v2` fails on a non-UTF-8 console | `migrate/` |

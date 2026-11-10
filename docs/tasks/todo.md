@@ -12,7 +12,8 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [x] Repo hygiene: delete stale debug files, `tmp_dbg_sync*`, `obj/`; untrack `build/lib/tas_sync`, `.vs/`, the owner's `config/settings.yaml` and `config/sources.yaml`, built `web/static`; anchored `.gitignore` rules. Commit `78919df`.
 - [x] One plan: `docs/plan/ROADMAP.md` and `docs/plan/README.md` (status of every plan doc, decisions D1 to D-18); this todo restarted; old log archived
 - [ ] G1 PR `feat/v5-plans` into `main`, CI green (link: )
-- [ ] G2 `main` is the GitHub default branch; `feat/plans` and `feat/v5-plans` deleted on origin
+- [x] Git cleanup 2026-11-09: 10 merged branches deleted locally, 8 on origin (all verified ancestors of `feat/v5-plans` or `main`); tag `archive/pre-1.0-cleanup` at `c7d3df1`; `git gc` (pack 29 MB)
+- [ ] G2 Delete `feat/v5-plans` on origin after G1 (default branch is already `main`); local remote URL to `Sukbuk/api-ripple`
 - [ ] G3 Branch protection on `main`
 
 ### T: trust the feed
