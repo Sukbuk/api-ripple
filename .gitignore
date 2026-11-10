@@ -34,11 +34,17 @@ source/apiripple.egg-info/
 .copilot/
 web/test-results/
 web/playwright-report/
-/.vs/apiripple/v18
-/.vs/apiripple/FileContentIndex
+/.vs/
+/obj/
 /build/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
 desktop/src-tauri/resources/backend/*
 !desktop/src-tauri/resources/backend/README.txt
-*.txt
+# Local scratch output at the repo root (logs, captured stderr, debug workspaces)
+/*.txt
+/*.log
+/tmp_*/
+# The owner's live config. Packaged defaults are in source/apiripple/defaults/config/
+/config/settings.yaml
+/config/sources.yaml
