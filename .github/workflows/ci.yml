@@ -89,7 +89,7 @@ jobs:
       - name: Install API + build UI
         run: |
           pip install -e ".[dev]"
-          cd web && npm ci && npm run build
+          npm --prefix web ci && npm --prefix web run build
       - name: Install Playwright
         working-directory: web
         run: npx playwright install --with-deps chromium
@@ -135,7 +135,7 @@ jobs:
       - name: Install and build browser bundle
         run: |
           pip install -e ".[dev,packaging]"
-          cd web && npm ci && npm run build
+          npm --prefix web ci && npm --prefix web run build
           python packaging/build.py --flavor browser --skip-web
         shell: bash
 
@@ -167,8 +167,8 @@ jobs:
       - name: Stage frozen backend and debug bundle
         run: |
           pip install -e ".[packaging]"
-          cd web && npm ci && npm run build
+          npm --prefix web ci && npm --prefix web run build
           python packaging/build.py --flavor window --skip-web --no-bundle
-          cd desktop && npx --yes @tauri-apps/cli@^2 build --debug --config src-tauri/tauri.release.conf.json
+          (cd desktop && npx --yes @tauri-apps/cli@^2 build --debug --config src-tauri/tauri.release.conf.json)
       - name: Desktop bundle smoke (xvfb)
         run: python scripts/desktop_bundle_smoke.py

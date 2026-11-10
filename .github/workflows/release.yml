@@ -46,7 +46,7 @@ jobs:
       - name: Build window flavor
         run: |
           pip install -e ".[packaging]"
-          cd web && npm ci && npm run build
+          npm --prefix web ci && npm --prefix web run build
           python packaging/build.py --flavor window --skip-web --no-bundle
       - uses: tauri-apps/tauri-action@v0
         env:
@@ -80,7 +80,7 @@ jobs:
         shell: bash
         run: |
           pip install -e ".[packaging]"
-          cd web && npm ci && npm run build
+          npm --prefix web ci && npm --prefix web run build
           python packaging/build.py --flavor browser --skip-web
       - uses: actions/upload-artifact@v4
         with:
