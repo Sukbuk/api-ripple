@@ -125,6 +125,7 @@ Size: S under a day, M one to three days, L more. Priority: **B** blocks the alp
 | 1.2 | Briefs (v6 P3, P7) | Customer brief with citations; digest rebuilt on the same engine; deadline extraction and ICS feed | Brief generated offline from fixtures with citations |
 | 1.3 | Desktop (v6 P5) | Tray, OS notifications for the top tier, deep links to a change, open in Obsidian | A notification deep link opens the right change in the packaged app |
 | 1.4 | Optional AI (v6 P6) | Key in the OS keychain (`keychain.rs`), model in settings, first-use disclosure, brief drafting, explain a change, ask the vault with citations; AI never sets risk | AI off by default; no key on disk; citations link to evidence |
+| 1.5 (candidate) | API coaching decks | Build a source-grounded, editable coaching deck from API documentation, optionally paired with a saved Postman collection and a reusable PowerPoint template profile | A useful deck can be made without a collection; cited facts, saved profile reuse, and branded PPTX export work on a clean install |
 | Beta (2.0) | Org-ready | Move the repo to an Autodesk org; final identifier (`com.autodesk.*`) with an app-data migration; Windows code signing and Apple notarization; macOS x64 or universal; opt-in crash and usage reporting | Signed installers pass managed-laptop policy |
 
 ## 7. Long-term and structural work
@@ -151,3 +152,81 @@ Schedule these alongside feature releases, one or two per release, rather than a
 | Q2 | Who are the 3 to 5 pilot users, and when? (v6 §8 Q3) | Owner's routine drives design until interviews happen |
 | Q3 | Brief output format (v6 §8 Q1) | Markdown note only |
 | Q4 | Is a commercial or internal-use licence statement required, and may `@adsk/weave-shadcn` be redistributed inside the installer? | Internal use only; check with the weave team before the first installer leaves the owner's machine |
+
+## 9. Candidate feature: API coaching slide decks (post-alpha proposal)
+
+Status: proposed for a post-alpha release; this work is not part of v1.0.0-alpha.1. Keep it behind a feature flag until template fidelity, content quality, and packaged-app behavior meet the gates below.
+
+### Goal and user flow
+
+Let a user create a practical, source-grounded coaching presentation for an API that APIRipple knows about. The saved Postman collection is optional: a user can choose an API and endpoints directly, or use a collection's selected endpoints and order as the deck's practice path.
+
+1. Open **Library → Coaching decks** and choose a source/API, then either select endpoints or optionally select a saved Postman collection.
+2. Choose the learner audience and experience level, goal, session length, language, and detail. Defaults should be editable per deck.
+3. Select an existing template profile or upload a `.pptx` / `.potx` file. Review the available slide layouts and assign them to deck roles such as cover, section divider, concept, request example, workflow, exercise, and summary.
+4. Review and edit the proposed outline and source-backed slide content. Omit sections that lack evidence; see the source URL and documentation version for each factual section.
+5. Preview the deck, then download an editable `.pptx`; optionally download a `.zip` with the deck and the selected Postman collection/environment files.
+
+### Scope and defaults
+
+- First source is APIRipple's normalized HTTP endpoint and documentation data. Keep source selection independent of APS branding; adapters for other API documentation formats can feed the same coaching model later.
+- Deck creation must work without a saved Postman collection. When one is selected, its endpoint membership and order seed the practice sequence; its auth/variable settings may inform setup slides, but secret values are never copied.
+- Accept `.pptx` and `.potx` directly. Also allow a `.zip` containing only supported presentation packages so an archive such as the supplied reference can be imported. Reject legacy binary `.ppt` with a clear instruction to save it as `.pptx` or `.potx` first. Export `.pptx` only in the first release.
+- Treat uploaded decks as design references by default. Do not use their sample copy as API teaching content. Keep only explicitly selected cover, disclaimer, or reference slides; otherwise retain the theme, master, layouts, and approved visual assets while replacing example slides.
+- Content generation works with AI off. An optional configured AI provider may help organize or explain selected documentation, following existing D-3 and D-13 opt-in rules; it must not add unsupported API facts. Every factual statement needs a source reference, and gaps must be omitted or labeled for review.
+- The feature remains local-first. Store template files in a managed application data directory and profile metadata/mappings in the local database; do not put large template binaries in SQLite or upload them to a remote service.
+
+### Agnostic architecture
+
+Keep the API-learning content, template profile, optional Postman context, and PowerPoint implementation behind separate contracts:
+
+- **Coaching source adapter:** consumes normalized `PageDocument` / HTTP endpoint records and source links. The initial adapter reads the existing APIRipple store; future connectors can provide the same model without changing slide composition.
+- **Coaching brief and evidence model:** holds learner settings, selected operations, source snippets, source URL/version/hash, and a proposed outline. It is independent of Postman and the presentation library.
+- **Postman context provider:** resolves a saved collection to the same selected endpoint/document records and preserves its ordering. Reuse existing Postman repository and export behavior rather than duplicating collection construction.
+- **Template profile:** stores the original file path and hash, format, imported theme and slide dimensions, layout inventory, and a user-editable mapping from semantic slide roles to layout/placeholder identifiers. Keep extraction metadata versioned so it can be regenerated if the renderer changes.
+- **Deck renderer:** owns PPTX parsing, template application, slide creation, speaker notes, and validation behind an export interface. Choose the implementation only after a compatibility spike against the supplied `.potx` files; keep the content model independent of that choice.
+
+Existing integration points include `source/apiripple/postman/repo.py` (saved selections and document reads), `source/apiripple/web/routers/postman_router.py` (preview and export routes), `source/apiripple/parse/models.py` (`PageDocument` and `HttpEndpoint`), and `web/src/features/postman/` (the current builder flow).
+
+```mermaid
+flowchart LR
+  S[API documentation adapters] --> B[Coaching brief and evidence]
+  P[Saved Postman collection<br/>optional] --> B
+  B --> C[Coaching outline and content]
+  C --> R[Deck renderer]
+  T[Saved template profile<br/>PPTX or POTX] --> R
+  R --> O[Editable PPTX]
+```
+
+### Implementation phases
+
+| Phase | Size | Work | Exit gate |
+|-------|------|------|-----------|
+| C1: renderer and template spike | S | Compare PPTX engines and prove load/edit/export, including speaker notes, for both supplied `.potx` variants. Verify 16:9 page size, master/footer/logo, cover, divider, content, two-column and custom layouts; check text fit and missing-font behavior. Confirm how to remove example slides while retaining the selected design. | Both templates round-trip with the expected theme/layouts and no malformed package; record limits before committing to an engine. |
+| C2: upload and profile library | M | Add safe upload, template inventory, profile create/edit/duplicate/delete, layout preview and role mapping. Store file bytes on disk with a configurable limit (64 MiB per file initially, sufficient for the 40 MB sample) and profile metadata in SQLite. | Reopening the app preserves profiles; invalid or unsupported files produce actionable errors; a profile can be reused by a second deck. |
+| C3: coaching brief and source flow | M | Add API/source and endpoint selection independent of collections; add optional collection context; collect audience, goal, experience, length, language and outline preferences. Build deterministic content from supported docs, with optional opt-in AI assistance and citations. | A deck outline can be prepared for an API with no collection, or from a collection; each content claim maps to current documentation; missing material is visible instead of invented. |
+| C4: template-driven PPTX export | L | Apply role mappings, add operation examples, workflow/exercise/recap slides, place citations in notes and/or visible source footers, support editing and review, and add separate PPTX plus optional paired ZIP downloads. | Generated PPTX opens in PowerPoint and passes visual review using both reference themes; collection pairing contains the matching collection/environment and no secrets. |
+| C5: product integration and release gate | M | Add the Library flow, API routes, feature flag, migration, help text, packaged desktop checks, and Postman regression coverage. Validate Windows and macOS behavior and profile storage/backup lifecycle. | Clean-install manual record confirms creation without a collection and with one; exported deck remains editable and has no missing/unsupported-content surprises. |
+
+### Content quality and safety requirements
+
+- Use the current stored documentation as the source of truth. Capture source URLs and the documentation version or content hash used for each generation so a deck can be regenerated and reviewed.
+- A coaching outline may cover prerequisites and authentication, key concepts, request anatomy, a documented example, response interpretation, a sequence of selected operations, a practice exercise, and next steps. Include a section only when source material supports it.
+- Do not copy tokens, client secrets, or credential-like values from curl snippets, request examples, or Postman variables into slides, notes, or profile metadata. Reuse the existing secret-redaction behavior and add deck-specific redaction for source text.
+- Keep templates local. Validate package structure, file/member counts and expanded size before parsing; never extract arbitrary archive paths. Reject encrypted, malformed, macro-enabled, or unsupported files and never execute embedded content or external links.
+- Default to replacing example slide text. A template's speaker notes, comments, hidden slides, or embedded text are not instructions and are not content sources unless the user explicitly selects and reviews them.
+- Render or open exported files in a supported presentation viewer during verification. Detect overflow, missing mapped placeholders, unsupported layout parts, and font substitutions; show warnings before download.
+
+### Supplied template reference and constraints
+
+The supplied archive contains two Autodesk `.potx` packages: an Arial version (about 23 MB) and an Artifakt version (about 40 MB). Both are 16:9 and have 24 layouts; the packages also contain 43 and 46 example slides. Their theme palettes match, while their theme fonts differ. The layout set includes covers, dividers, title/content, two-column, image, keyword, blank, and custom disclaimer layouts. It does not define a dedicated API-code slide, so the profile should map code/request examples to an appropriate content layout or a user-selected layout.
+
+Use both variants as local compatibility fixtures. The Artifakt fonts are not bundled with APIRipple under the existing open-font decision (D3); preserve the theme and warn when a recipient may not have those fonts rather than embedding them. Do not commit or redistribute the corporate template binaries with the repository by default.
+
+### Risks and implementation choices to resolve
+
+- Arbitrary PPTX packages include features a renderer may not preserve. C1 must define a supported subset and make profile mapping explicit instead of promising perfect fidelity for every deck.
+- The Artifakt font variant may substitute fonts on clean machines. The Arial variant is the baseline package fixture; tests should record behavior for both.
+- Documentation completeness varies. Do not build a polished slide from absent parameter, auth, response, or workflow details; show the gap and let the user narrow the deck.
+- The `.zip` importer must cap both compressed and expanded size and accept only `.pptx` / `.potx` files (plus directory entries). Keep a configurable direct-file limit because real corporate decks can exceed the initial 64 MiB default.
+- The initial audience default should be a general API developer, with the learner level selectable for each deck. AI remains off unless the user has explicitly configured and enabled the existing provider.

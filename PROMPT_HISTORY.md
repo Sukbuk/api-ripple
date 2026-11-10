@@ -160,3 +160,5 @@ When running the tauri app .exe a terminal window opens along with the app windo
 Analyze the project. I want to wrap up and finilize version 1.0.0 of this app for distribusion and alpha release. Understand the functionality and where it stands today. Identify key objectives that need to be resolved before release. I want to also clean up the repo and git to remove/resolve unecessary branches or commits. Clean up the plan and define a high level plan and roadmap for further feature implementation and support. There are still some bugs, plan to handle low hanging fruit, but also long term solutions. Ask clarifying questions if needed. Remember to think critically, for the longterm, and efficiently. Ask clarifying questions if needed.
 
 PR created, checks failed, use MIT liscence, user installation instructions needed (keep desktop installation as simple as possible), remote updated. create a .md plan file
+
+Analyze APIRipple and plan a provider-agnostic API coaching slide-deck feature, optionally paired with saved Postman collections and reusable uploaded PowerPoint template profiles, using the supplied corporate templates as reference.
