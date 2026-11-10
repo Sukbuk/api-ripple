@@ -1,5 +1,11 @@
 # Lessons
 
+## 2026-11-09: untracking files broke CI on a clean checkout
+- **Pattern:** the cleanup commit untracked the owner's `config/sources.yaml`. Locally every test still passed because the file stayed on disk, but `test_a2_registry.py` read it from the repo root, so all four CI python jobs failed. The same PR also showed OpenAPI drift from v6 routes added without regenerating the client (the 2026-10-31 lesson again).
+- **Rule:** after untracking or deleting tracked files, run the suite in a fresh `git clone` (no ignored files) before pushing.
+- **Rule:** tests read packaged defaults (`source/apiripple/defaults/`), never the repo-root `config/`.
+- **Rule:** any change to a route or schema ends with `npm run generate:api` and a commit of `web/openapi.json` and `web/src/api/generated/`.
+
 ## 2026-11-03 — Tauri sidecar missed READY for ~45s because Python stdout was block-buffered
 - **Pattern:** The desktop shell reads `APIRIPPLE_READY port=N` from the sidecar's piped stdout. Without `PYTHONUNBUFFERED=1` / `python -u`, the READY line stayed in a full buffer until flush, so `wait_for_ready` hit its 45s timeout and the splash looked frozen.
 - **Rule:** any Python sidecar spawned with piped stdout must run unbuffered (`-u` + `PYTHONUNBUFFERED=1`).

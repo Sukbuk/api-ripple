@@ -2,7 +2,9 @@
 
 Weekly sync of [Autodesk Platform Services](https://aps.autodesk.com/developer/documentation) API documentation into an Obsidian knowledge vault, with semantic change detection.
 
-Plan and roadmap: [`docs/plan/ROADMAP.md`](docs/plan/ROADMAP.md) (index of all plan docs: [`docs/plan/README.md`](docs/plan/README.md)).
+**Install the desktop app:** [`docs/guide/install.md`](docs/guide/install.md). No Python or Git needed. The rest of this README is for developers.
+
+License: [MIT](LICENSE). Plan and roadmap: [`docs/plan/ROADMAP.md`](docs/plan/ROADMAP.md) (index of all plan docs: [`docs/plan/README.md`](docs/plan/README.md)).
 
 ## Local development (from scratch)
 

@@ -9,6 +9,7 @@ The numbered documents below are kept in place because code, migrations and test
 | Document | Status | Use it for |
 |----------|--------|------------|
 | [ROADMAP.md](ROADMAP.md) | **Current** | What to build next and why |
+| [RELEASE-1.0-ALPHA.md](RELEASE-1.0-ALPHA.md) | **Current** | Step-by-step plan to the v1.0.0-alpha.1 tag, CI status, desktop install design |
 | [v6/50-second-opinion.md](v6/50-second-opinion.md) | Reference | Evidence E1 to E11, principles, the detail behind v6 phases P0 to P8 |
 | [v6/51-verification-pass.md](v6/51-verification-pass.md) | Reference | Open alpha checks for U1 |
 | [v5/40-distribution.md](v5/40-distribution.md) | Reference | Sidecar contract, build flavours, Docker, unsigned installs |
@@ -44,6 +45,7 @@ The numbered documents below are kept in place because code, migrations and test
 | D-16 | 2026-11-09 | Alpha on Windows x64 and macOS arm64, unsigned | ROADMAP §2 |
 | D-17 | 2026-11-09 | Repo stays personal and private for the alpha | ROADMAP §2 |
 | D-18 | 2026-11-09 | `main` is trunk and default; merged branches deleted | ROADMAP §2 |
+| D-19 | 2026-11-09 | MIT licence; desktop install kept to one file per OS (per-user NSIS, DMG) | RELEASE-1.0-ALPHA |
 
 ## Rules for plan changes
 

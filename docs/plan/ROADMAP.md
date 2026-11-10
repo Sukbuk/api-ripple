@@ -77,8 +77,8 @@ Size: S under a day, M one to three days, L more. Priority: **B** blocks the alp
 | R3 | B | S | `release.yml`: run only after CI passes on the tag; `prerelease: true` for `-alpha`/`-beta` tags; attach browser archives to the release; drop Docker from alpha releases (or fix the tag on manual dispatch and stop pushing `:latest` for pre-releases). |
 | R4 | B | S | `ci.yml` runs on push to `main` (already) and `main` becomes the GitHub default branch (G2). |
 | R5 | B | S | Tauri hardening: a real CSP instead of `null`; `devtools` feature only in debug; attach to an existing `:8765` server only in debug builds or when its build ID matches (`sidecar.rs:140-143`). |
-| R6 | B | S | Windows bundle: NSIS per-user install (no admin, fits an unsigned pilot); drop MSI from alpha targets. macOS arm64 DMG, ad-hoc signed. |
-| R7 | B | S | `LICENSE` (internal use, all rights reserved, unless the owner picks otherwise), generated third-party notices for Python, npm and Rust dependencies, `CHANGELOG.md` starting at 1.0.0-alpha.1. |
+| R6 | B | S | Windows bundle: NSIS per-user install (no admin, fits an unsigned pilot); drop MSI from alpha targets. macOS arm64 DMG, ad-hoc signed. Detail in [RELEASE-1.0-ALPHA.md](RELEASE-1.0-ALPHA.md) §3. |
+| R7 | B | S | `LICENSE`: MIT, done 2026-11-09 (D-19). Still to do: generated third-party notices for Python, npm and Rust dependencies, `CHANGELOG.md` starting at 1.0.0-alpha.1. |
 | R8 | B | M | Clean-machine smoke: install, first run, first sync, uninstall, reinstall keeps data, on a Windows VM and a Mac. Recorded in the PR. |
 | R9 | Q | S | Dependencies: declare `beautifulsoup4` and `tzlocal`; remove unused `deepdiff` and `sqlalchemy` (check `numpy` against the PyInstaller spec first); move `neo4j`, `rdflib` (and `networkx` if only graph uses it) to the `graph` extra. |
 | R10 | Q | S | Migration runner: one backup per upgrade, not per migration, and none for a new empty DB (`store/migrate_runner.py:78`). |
@@ -87,7 +87,7 @@ Size: S under a day, M one to three days, L more. Priority: **B** blocks the alp
 
 | ID | Pri | Size | Item |
 |----|-----|------|------|
-| D1 | B | M | Pilot install guide: download, SmartScreen "More info, Run anyway" and macOS `xattr -dr com.apple.quarantine`, first run, where data lives, upgrade, uninstall, how to send the diagnostics log. |
+| D1 | B | M | Pilot install guide (draft: [`docs/guide/install.md`](../guide/install.md)): download, SmartScreen "More info, Run anyway" and macOS `xattr -dr com.apple.quarantine`, first run, where data lives, upgrade, uninstall, how to send the diagnostics log. |
 | D2 | B | S | Rewrite `docs/guide/getting-started.md` for the desktop app and current nav names; move the developer install (`pip install -e .` plus `npm run build`) to `CONTRIBUTING.md`. |
 | D3 | Q | S | Known issues and privacy note: loopback API has no auth unless a token is set; AI is off; nothing leaves the machine except fetches to the configured documentation hosts. |
 | D4 | B | S | Pilot plan: 3 to 5 TAS users (v6 §8 Q3), a feedback channel, a 30-minute interview script, go or no-go criteria for beta. |
