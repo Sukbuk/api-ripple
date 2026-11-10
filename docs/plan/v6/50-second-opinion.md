@@ -1,6 +1,6 @@
 # 50: Second opinion and UI/UX proposal (v6)
 
-Date: 2026-11-01 · Status: **direction approved by the owner on 2026-11-01 (decisions D-11 to D-14 below); phase-level go-ahead is still requested before each phase. No implementation has started.** · Branch: `feat/v5-plans`
+Date: 2026-11-01 · Status: **direction approved by the owner on 2026-11-01 (decisions D-11 to D-14 below); phase-level go-ahead is still requested before each phase.** Superseded as the plan by [`../ROADMAP.md`](../ROADMAP.md) on 2026-11-09; kept as the evidence and design reference. · Branch: `feat/v5-plans`
 
 | ID | Decision (owner, 2026-11-01) | Consequence |
 |----|------------------------------|-------------|

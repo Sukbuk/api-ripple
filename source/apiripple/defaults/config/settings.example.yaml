@@ -1,10 +1,10 @@
-# Copy to config/settings.yaml (or set TAS_CONFIG_DIR). Env vars TAS_* override file values.
+# Copy to config/settings.yaml (or set APIRIPPLE_CONFIG_DIR). Env vars APIRIPPLE_* override file values.
 
 max_concurrency: 8
 requests_per_second: 4.0
 max_retries: 3
 success_threshold: 0.95
-graph_rebuild_after_run: true
+graph_rebuild_after_run: false
 sdk_member_limit: 500
 
 feature_graph: true

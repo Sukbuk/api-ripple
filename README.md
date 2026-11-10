@@ -2,7 +2,7 @@
 
 Weekly sync of [Autodesk Platform Services](https://aps.autodesk.com/developer/documentation) API documentation into an Obsidian knowledge vault, with semantic change detection.
 
-Architecture and v2 design: [`docs/plan/v2/`](docs/plan/v2/) and [`docs/plan/SPEC.md`](docs/plan/SPEC.md).
+Plan and roadmap: [`docs/plan/ROADMAP.md`](docs/plan/ROADMAP.md) (index of all plan docs: [`docs/plan/README.md`](docs/plan/README.md)).
 
 ## Local development (from scratch)
 

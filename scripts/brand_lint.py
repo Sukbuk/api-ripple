@@ -2,8 +2,8 @@
 """Fail if the previous product name leaks into source, web code, scripts, docker or the README.
 
 Plan v4 BR-2 verify. Allowed: files listed in ALLOW_FILES (compatibility shims that must name
-the old identifiers), and any line that has the marker ``legacy-brand`` on it or within the two lines
-before it. Docs under docs/ and tests are history and are not scanned.
+the old identifiers), and any line that has the marker ``legacy-brand`` on it or within the two
+lines before it. Docs under docs/ and tests are history and are not scanned.
 """
 
 from __future__ import annotations
@@ -52,7 +52,8 @@ def tracked_files() -> list[str]:
 def main() -> int:
     problems: list[str] = []
     for rel in tracked_files():
-        if not rel.startswith(SCAN) or rel in ALLOW_FILES or any(s in f"/{rel}" for s in SKIP_PARTS):
+        skipped = any(s in f"/{rel}" for s in SKIP_PARTS)
+        if not rel.startswith(SCAN) or rel in ALLOW_FILES or skipped:
             continue
         path = ROOT / rel
         try:
