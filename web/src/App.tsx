@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { createQueryClient } from "@/api/queryClient";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
+import RouteFallback from "@/components/RouteFallback";
 import JobEventsProvider from "@/jobs/JobEventsProvider";
 import AppShell from "@/layout/AppShell";
 import { BreadcrumbProvider } from "@/layout/breadcrumbs";
@@ -37,21 +38,9 @@ import {
   TodayPage,
   VaultWorkspacePage,
 } from "@/routes/lazyPages";
-import { SkeletonItem, Stack } from "@adsk/weave-shadcn";
 import AppThemeProvider from "@/theme/AppThemeProvider";
 
 const queryClient = createQueryClient();
-
-function RouteFallback() {
-  return (
-    <div className="p-[var(--space-page)]" role="status" aria-label="Loading page">
-      <Stack gap="md">
-        <SkeletonItem className="h-8 w-48" />
-        <SkeletonItem className="h-32 w-full" />
-      </Stack>
-    </div>
-  );
-}
 
 export default function App() {
   return (

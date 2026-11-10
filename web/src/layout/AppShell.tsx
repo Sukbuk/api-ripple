@@ -32,7 +32,7 @@ import {
 } from "@adsk/weave-shadcn";
 import { ChevronRight, HelpCircle, Menu, Search } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 type CommandPaletteDialogProps = {
   open: boolean;
@@ -50,6 +50,7 @@ import { api } from "@/api/client";
 import HelpDrawer from "@/components/HelpDrawer";
 import DiagnosticsDrawer, { DiagnosticsToggleButton } from "@/components/DiagnosticsDrawer";
 import JobTray from "@/components/JobTray";
+import RouteFallback from "@/components/RouteFallback";
 import NotificationsMenu from "@/components/NotificationsMenu";
 import SkipLink from "@/components/SkipLink";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -196,11 +197,14 @@ export default function AppShell() {
   const renderNav = (onNavigate?: () => void) => (
     <>
       {navGroups.map((group) => {
-        const groupCollapsible = group.collapsible !== false;
+        // A one-item group (Today, Sources, Settings) is just its item: a header with the
+        // same name would repeat it and give two controls called "Today" (v6 E9).
+        const single = group.items.length === 1;
+        const groupCollapsible = !single && group.collapsible !== false;
         return (
           <SidebarGroup
             key={group.id}
-            label={group.label}
+            label={single ? undefined : group.label}
             collapsible={groupCollapsible}
             open={groupCollapsible ? !collapsedGroups.includes(group.id) : undefined}
             onOpenChange={groupCollapsible ? () => toggleGroup(group.id) : undefined}
@@ -271,7 +275,10 @@ export default function AppShell() {
       className="flex h-full min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden p-[var(--space-page)]"
       role="main"
     >
-      <Outlet />
+      {/* Lazy pages suspend here, so the shell (nav, main landmark) stays on screen. */}
+      <Suspense fallback={<RouteFallback />}>
+        <Outlet />
+      </Suspense>
     </Box>
   );
   const showContext =

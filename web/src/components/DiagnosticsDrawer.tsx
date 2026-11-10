@@ -234,7 +234,7 @@ export function DiagnosticsToggleButton() {
       variant="ghost"
       size="sm"
       className="hidden sm:inline-flex"
-      aria-label={open ? "Hide diagnostics log" : "Show diagnostics log, Ctrl Shift J"}
+      aria-label={open ? "Logs: hide diagnostics log" : "Logs: show diagnostics log, Ctrl Shift J"}
       aria-expanded={open}
       onClick={toggle}
     >

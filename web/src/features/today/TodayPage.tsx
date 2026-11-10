@@ -45,20 +45,28 @@ export default function TodayPage() {
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <OverviewDashboard embedded />
         <BriefBuilderPanel defaultChangeIds={briefSeed} />
-        <PageBlock grow scroll={false}>
-          <Tabs value={tab} onValueChange={(v) => setTab(v === "history" ? "history" : "feed")}>
-            <TabsList aria-label="Today views">
-              <TabsTrigger value="feed">Feed</TabsTrigger>
-              <TabsTrigger value="history">History</TabsTrigger>
-            </TabsList>
-            <TabsContent value="feed" className="mt-3 flex min-h-0 flex-1 flex-col">
-              <InboxWorkspace embedded />
-            </TabsContent>
-            <TabsContent value="history" className="mt-3 flex min-h-0 flex-1 flex-col">
-              <TodayHistoryPanel />
-            </TabsContent>
-          </Tabs>
-        </PageBlock>
+        {/* The feed keeps a usable height; the page scrolls instead of clipping the feed
+            toolbar under the overview (its buttons could not be clicked on a short window). */}
+        <div className="flex min-h-[36rem] flex-1 flex-col">
+          <PageBlock grow scroll={false}>
+            <Tabs
+              value={tab}
+              onValueChange={(v) => setTab(v === "history" ? "history" : "feed")}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <TabsList aria-label="Today views">
+                <TabsTrigger value="feed">Feed</TabsTrigger>
+                <TabsTrigger value="history">History</TabsTrigger>
+              </TabsList>
+              <TabsContent value="feed" className="mt-3 flex min-h-0 flex-1 flex-col">
+                <InboxWorkspace embedded />
+              </TabsContent>
+              <TabsContent value="history" className="mt-3 flex min-h-0 flex-1 flex-col">
+                <TodayHistoryPanel />
+              </TabsContent>
+            </Tabs>
+          </PageBlock>
+        </div>
       </div>
     </PageFrame>
   );
