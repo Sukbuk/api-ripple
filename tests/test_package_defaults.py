@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import zipfile
@@ -97,7 +98,12 @@ def test_installed_wheel_seeds_workspace_outside_repo(tmp_path: Path) -> None:
         pytest.skip(f"pip install wheel needs PyPI access: {install.stderr[-500:]}")
 
     workspace = tmp_path / "ws"
+    # Keep the OS environment (without SYSTEMROOT, Windows sockets fail with WinError 10106), but
+    # drop the test fixture's workspace variables so only the three below apply.
+    prefixes = ("APIRIPPLE_", "TAS_")
+    base = {k: v for k, v in os.environ.items() if not k.startswith(prefixes)}
     env = {
+        **base,
         "APIRIPPLE_CONFIG_DIR": str(workspace / "config"),
         "APIRIPPLE_DATA_DIR": str(workspace / "data"),
         "APIRIPPLE_VAULT_DIR": str(workspace / "vault"),
