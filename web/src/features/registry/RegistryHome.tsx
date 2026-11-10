@@ -32,6 +32,18 @@ function FirstRun() {
   );
 }
 
+function OverviewKpis({ totals: t }: { totals: GlobalOverview["totals"] }) {
+  return (
+    <KpiStrip aria-label="Totals" className="w-full min-w-0 flex-wrap">
+      <StatCard label="Domains" value={t.domains} />
+      <StatCard label="Sources healthy" value={`${t.healthy} of ${t.enabled}`} />
+      <StatCard label="Documents" value={t.documents} />
+      <StatCard label="Changes, 7 days" value={t.changes_7d} />
+      <StatCard label="Next run" value={<When iso={t.next_run_time} empty="Not scheduled" />} />
+    </KpiStrip>
+  );
+}
+
 export default function RegistryHome() {
   const { data } = useQuery({
     queryKey: ["registry-overview"],
@@ -42,13 +54,7 @@ export default function RegistryHome() {
   const t = data.totals;
   return (
     <Stack gap="md">
-      <KpiStrip aria-label="Totals">
-        <StatCard label="Domains" value={t.domains} />
-        <StatCard label="Sources healthy" value={`${t.healthy} of ${t.enabled}`} />
-        <StatCard label="Documents" value={t.documents} />
-        <StatCard label="Changes, 7 days" value={t.changes_7d} />
-        <StatCard label="Next run" value={<When iso={t.next_run_time} empty="Not scheduled" />} />
-      </KpiStrip>
+      <OverviewKpis totals={t} />
       {data.needs_attention.length > 0 ? (
         <PageBlock title="Needs attention">
           <ul className="space-y-1">
