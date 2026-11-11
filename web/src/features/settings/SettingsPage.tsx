@@ -1,6 +1,5 @@
 import { APP_NAME, TAGLINE } from "@/brand";
 import {
-  Banner,
   BannerDescription,
   BannerTitle,
   Button,
@@ -13,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import { ApiError, api, postEmpty, putJson } from "@/api/client";
+import DismissibleBanner from "@/components/DismissibleBanner";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import { FormSection, SectionHeader } from "@/components/layout";
 import StateBoundary from "@/components/StateBoundary";
@@ -21,8 +21,24 @@ import { useDirtyGuard } from "@/hooks/useDirtyGuard";
 import { appNotify } from "@/lib/notifyApp";
 import { useJobAction } from "@/jobs/useJobAction";
 import AppearanceSettings from "@/theme/AppearanceSettings";
+import GlobalScheduleEditor from "@/features/schedule/GlobalScheduleEditor";
+import { useFeatures } from "@/hooks/useFeatures";
+
+const SETTINGS_SECTIONS: [string, string][] = [
+  ["general", "General"],
+  ["vault", "Vault"],
+  ["features", "Sync & features"],
+  ["schedule", "Schedule"],
+  ["appearance", "Appearance"],
+  ["editor", "Editor"],
+  ["neo4j", "Graph & Neo4j"],
+  ["ai", "AI"],
+  ["maintenance", "Maintenance"],
+  ["about", "About"],
+];
 
 export default function SettingsPage() {
+  const features = useFeatures();
   useDocumentTitle("Settings");
   const reparseJob = useJobAction("reparse");
   const graphJob = useJobAction("graph_rebuild");
@@ -58,6 +74,22 @@ export default function SettingsPage() {
   const [editorPrefs, setEditorPrefs] = useState({ wrap: true, fontSize: 14, autosave: true });
   const [neoTest, setNeoTest] = useState<string | null>(null);
   const [section, setSection] = useState(() => window.location.hash.replace("#", "") || "general");
+
+  const visibleSections = useMemo(() => {
+    return SETTINGS_SECTIONS.filter(([id]) => {
+      if (id === "ai" && !features.ai) return false;
+      if (id === "neo4j" && !features.neo4j) return false;
+      return true;
+    });
+  }, [features.ai, features.neo4j]);
+
+  useEffect(() => {
+    if (!visibleSections.some(([id]) => id === section)) {
+      const fallback = visibleSections[0]?.[0] ?? "general";
+      setSection(fallback);
+      window.location.hash = fallback;
+    }
+  }, [section, visibleSections]);
 
   const serverBaseline = useMemo(
     () => ({
@@ -154,17 +186,7 @@ export default function SettingsPage() {
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
         <div className="flex min-h-0 flex-1 gap-6">
           <nav className="hidden w-44 shrink-0 flex-col gap-1 md:flex" aria-label="Settings sections">
-            {[
-              ["general", "General"],
-              ["vault", "Vault"],
-              ["features", "Sync & features"],
-              ["appearance", "Appearance"],
-              ["editor", "Editor"],
-              ["neo4j", "Graph & Neo4j"],
-              ["ai", "AI"],
-              ["maintenance", "Maintenance"],
-              ["about", "About"],
-            ].map(([id, label]) => (
+            {visibleSections.map(([id, label]) => (
               <Button
                 key={id}
                 variant={section === id ? "solid" : "ghost"}
@@ -221,6 +243,15 @@ export default function SettingsPage() {
                   onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, vault_dir: e.target.value })}
                 />
               </FormSection>
+            </Stack>
+          ) : null}
+          {section === "schedule" ? (
+            <Stack gap="md" className="pt-2">
+              <SectionHeader
+                title="Schedule"
+                description="Default automatic sync for sources that inherit the global timer."
+              />
+              <GlobalScheduleEditor />
             </Stack>
           ) : null}
           {section === "features" ? (
@@ -284,14 +315,19 @@ export default function SettingsPage() {
                 title="Optional AI (Claude)"
                 description="Off by default. Your key stays in the environment — never in settings.yaml."
               />
-              <Banner variant="informational">
+              <DismissibleBanner
+                variant="informational"
+                bannerKey="settings-ai-byok"
+                notifyTitle="Bring your own key"
+                notifyDescription="Set APIRIPPLE_ANTHROPIC_API_KEY in the environment, then enable AI in settings."
+              >
                 <BannerTitle>Bring your own key</BannerTitle>
                 <BannerDescription>
                   Set <code>APIRIPPLE_ANTHROPIC_API_KEY</code> in your shell or service environment,
                   then enable the toggle below. Restart the server after adding the key. Generated
                   text is marked as draft; APIRipple never uses AI to set technical risk labels.
                 </BannerDescription>
-              </Banner>
+              </DismissibleBanner>
               <FormSection label="Enable AI features">
                 <Switch
                   checked={form.feature_ai}
@@ -308,12 +344,17 @@ export default function SettingsPage() {
             <Stack gap="md" className="pt-2">
               <SectionHeader title="Graph & Neo4j" />
               {!neoOk ? (
-                <Banner variant="informational">
+                <DismissibleBanner
+                  variant="informational"
+                  bannerKey="settings-neo4j-offline"
+                  notifyTitle="Neo4j not connected"
+                  notifyDescription="Optional — set a password and start Neo4j for Cypher and graph publish."
+                >
                   <BannerTitle>Neo4j not connected</BannerTitle>
                   <BannerDescription>
                     Optional — set a password below and start the Neo4j service for Cypher and graph publish.
                   </BannerDescription>
-                </Banner>
+                </DismissibleBanner>
               ) : null}
               <FormSection label="Neo4j URI">
                 <Input
@@ -364,12 +405,16 @@ export default function SettingsPage() {
               <Button variant="outline" onClick={() => void reparseJob.start()} disabled={reparseJob.isStarting}>
                 Re-process stored pages
               </Button>
-              <Button variant="outline" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
-                Rebuild knowledge graph
-              </Button>
-              <Button variant="outline" onClick={() => void neoJob.start()} disabled={neoJob.isStarting}>
-                Publish to Neo4j
-              </Button>
+              {features.graph ? (
+                <Button variant="outline" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
+                  Rebuild knowledge graph
+                </Button>
+              ) : null}
+              {features.neo4j ? (
+                <Button variant="outline" onClick={() => void neoJob.start()} disabled={neoJob.isStarting}>
+                  Publish to Neo4j
+                </Button>
+              ) : null}
             </Stack>
           ) : null}
           {section === "about" ? (

@@ -108,24 +108,10 @@ def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
             scope_raw = params.get("scope")
             scope_obj = SourceScope.from_json(scope_raw) if isinstance(scope_raw, dict) else None
 
-            def _progress(done: int, total: int, message: str) -> None:
-                reporter.advance(0, message=message)
-                store.update_job(
-                    job_id,
-                    progress={
-                        "done": done,
-                        "total": total,
-                        "unit": "pages",
-                        "pct": round(100.0 * done / total, 1) if total else None,
-                        "message": message,
-                    },
-                )
-
             exit_code = asyncio.run(
                 run_sync(
                     source_filter=sources,
                     sync_scope=scope_obj,
-                    progress_callback=_progress,
                     job_id=job_id,
                     reporter=reporter,
                     trigger=str(params.get("trigger") or "manual"),

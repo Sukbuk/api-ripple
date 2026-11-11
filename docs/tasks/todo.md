@@ -22,15 +22,15 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR)
 - [ ] T3 Word-level evidence; no-evidence rows only in History (2026-11-10: Today feed + groups require version-linked or detail before/after evidence; History unchanged — local pytest 476 passed)
 - [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
-- [ ] T5 One definition of "healthy"
+- [ ] T5 One definition of "healthy" (2026-11-11: Today Overview badge reads only `/api/system/health` `sync_health` — source-table health unchanged)
 - [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-10: `test_parser_bump_on_stored_docs_does_not_grow_feed` added; reparse case already covered)
 - [ ] T7 Rollup to "restructured"
 
 ### U: navigation and first run
 
 - [ ] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources
-- [ ] U2 Experimental features hidden behind flags that are off by default (2026-11-10: `feature_experimental` + hide Today BriefBuilder; `/api/system/features` exposes ai/experimental — still need customers/deadlines nav audit)
-- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync
+- [ ] U2 Experimental features hidden behind flags that are off by default (2026-11-11: customers, deadlines, briefs APIs return 403 unless `feature_experimental`; Settings hides AI/Neo4j sections and maintenance graph actions when flags off; status bar Neo4j hidden; command palette gated — no customer/deadlines routes in web nav yet)
+- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-10: first-run Sources overview links to Settings → Schedule; calendar UI wired for global + per-source)
 - [ ] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection
 - [ ] U5 `vault_dir` editable from the UI with restart prompt
 - [x] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); workspace bootstrap `sources.yaml` fallback URLs aligned with packaged defaults (local pytest 471 passed, 2026-11-10)
@@ -58,7 +58,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### Low-hanging bugs
 
-- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-10: BUG-1 jobs worker logs; BUG-2 reparse + sources allowlist warning; BUG-3 `APIRIPPLE_ANTHROPIC_MODEL`; BUG-4 launcher `_repo_root`; BUG-5 + `.env-example` repo URL; BUG-6 docker freeze comment; BUG-7 portal `/en/docs` dedupe + golden; BUG-8 migrate v2 ASCII arrows; BUG-9/10 unchanged
+- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-10: BUG-1–8 as before; 2026-11-11: BUG-10 golden `humanize_change_line` for "New page discovered"; BUG-9 dead-code cleanup still open
 
 ### Release
 
@@ -66,6 +66,19 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
 ## Review
+
+### 2026-11-11: alpha flags, digest line, sync health KPI
+
+- U2: `403` on `/api/customers`, `/api/deadlines`, `/api/briefs*` when `feature_experimental` is off (default); web hides Neo4j status bar, optional Settings sections, and graph/Neo4j maintenance when flags off.
+- BUG-10: `test_humanize_change_line_avoids_new_page_discovered_dup`.
+- T5: Overview sync badge uses server `sync_health` only (no duplicate client heuristics).
+- Local: targeted pytest **12 passed**; `npm run typecheck` clean.
+
+### 2026-11-10 (c): schedule UI
+
+- `web/src/ui/schedule/`: `SchedulePicker` (daily/weekly/custom cron + interval), `ScheduleFirePreview`, `cronPresets` + vitest.
+- Settings **Schedule** section (`GlobalScheduleEditor`); per-source/domain `ScheduleEditor` uses shared picker; legacy `/schedule` → `/settings#schedule`.
+- `GET /api/schedule` returns `timezone`; web typecheck + vitest **80 passed**.
 
 ### 2026-11-10 (b): feed gates and R1
 

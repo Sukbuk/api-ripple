@@ -1,12 +1,12 @@
 import {
   Badge,
-  Banner,
   BannerDescription,
   BannerTitle,
   Button,
   Stack,
   Typography,
 } from "@adsk/weave-shadcn";
+import DismissibleBanner from "@/components/DismissibleBanner";
 import type { PostmanPreview } from "@/api/endpoints";
 import { postmanExportUrl } from "@/api/endpoints";
 import { AUTH_MODE_LABELS, treeRows, type TreeNode } from "./postmanModel";
@@ -37,7 +37,13 @@ export default function ReviewStep({
   return (
     <Stack gap="md">
       {problems.length > 0 ? (
-        <Banner variant="error" role="alert">
+        <DismissibleBanner
+          variant="error"
+          role="alert"
+          resetKey={problems.join("\n")}
+          notifyTitle="The collection cannot be built yet"
+          notifyDescription={problems.join(" · ")}
+        >
           <BannerTitle>The collection cannot be built yet</BannerTitle>
           <BannerDescription>
             <ul className="m-0 list-disc pl-5">
@@ -46,7 +52,7 @@ export default function ReviewStep({
               ))}
             </ul>
           </BannerDescription>
-        </Banner>
+        </DismissibleBanner>
       ) : null}
 
       {loading && !preview ? (
@@ -89,7 +95,13 @@ export default function ReviewStep({
           ) : null}
 
           {preview.warnings.length > 0 ? (
-            <Banner variant="warning" role="status">
+            <DismissibleBanner
+              variant="warning"
+              role="status"
+              resetKey={preview.warnings.join("\n")}
+              notifyTitle="Check these before you use it"
+              notifyDescription={preview.warnings.join(" · ")}
+            >
               <BannerTitle>Check these before you use it</BannerTitle>
               <BannerDescription>
                 <ul className="m-0 list-disc pl-5">
@@ -98,7 +110,7 @@ export default function ReviewStep({
                   ))}
                 </ul>
               </BannerDescription>
-            </Banner>
+            </DismissibleBanner>
           ) : null}
 
           <section aria-label="What the collection contains">

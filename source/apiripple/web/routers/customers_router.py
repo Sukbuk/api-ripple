@@ -8,10 +8,16 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from apiripple.config import get_settings
+from apiripple.features import experimental_enabled
 from apiripple.intel import customers as cust
 from apiripple.store.db import Store
 
 router = APIRouter(prefix="/api/customers", tags=["customers"])
+
+
+def _require_experimental() -> None:
+    if not experimental_enabled():
+        raise HTTPException(status_code=403, detail="Experimental features are disabled in settings")
 
 
 def _store() -> Store:
@@ -42,11 +48,13 @@ class PostmanImportBody(BaseModel):
 
 @router.get("")
 def api_list_customers() -> dict[str, Any]:
+    _require_experimental()
     return {"items": cust.list_customers(_store())}
 
 
 @router.post("", status_code=201)
 def api_create_customer(body: CustomerBody) -> dict[str, Any]:
+    _require_experimental()
     try:
         return cust.create_customer(
             _store(), body.name, source_ids=body.source_ids, manifest=body.manifest
@@ -57,6 +65,7 @@ def api_create_customer(body: CustomerBody) -> dict[str, Any]:
 
 @router.get("/{customer_id}")
 def api_get_customer(customer_id: str) -> dict[str, Any]:
+    _require_experimental()
     found = cust.get_customer(_store(), customer_id)
     if found is None:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -65,6 +74,7 @@ def api_get_customer(customer_id: str) -> dict[str, Any]:
 
 @router.patch("/{customer_id}")
 def api_update_customer(customer_id: str, body: CustomerPatch) -> dict[str, Any]:
+    _require_experimental()
     try:
         found = cust.update_customer(
             _store(),
@@ -82,12 +92,14 @@ def api_update_customer(customer_id: str, body: CustomerPatch) -> dict[str, Any]
 
 @router.delete("/{customer_id}", status_code=204)
 def api_delete_customer(customer_id: str) -> None:
+    _require_experimental()
     if not cust.delete_customer(_store(), customer_id):
         raise HTTPException(status_code=404, detail="Customer not found")
 
 
 @router.post("/{customer_id}/import-postman")
 def api_import_postman(customer_id: str, body: PostmanImportBody) -> dict[str, Any]:
+    _require_experimental()
     try:
         return cust.import_manifest_from_postman(_store(), customer_id, body.collection_id)
     except cust.CustomerError as exc:

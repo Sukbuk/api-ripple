@@ -26,6 +26,8 @@ class SchedulePayload(BaseModel):
 
 @router.get("")
 def api_get_schedule() -> dict[str, Any]:
+    from apiripple.web.scheduler import _global_tz
+
     state = get_schedule_state()
     init_scheduler()
     next_run = next_run_time()
@@ -35,6 +37,7 @@ def api_get_schedule() -> dict[str, Any]:
         "cron": state.cron,
         "enabled": state.enabled,
         "next_run_time": next_run,
+        "timezone": _global_tz(),
     }
 
 

@@ -3,6 +3,10 @@ export type JobProgress = {
   total?: number;
   unit?: string;
   pct?: number;
+  overall_pct?: number;
+  sources_total?: number;
+  sources_done?: number;
+  current_source?: string;
   eta_s?: number;
   message?: string;
   phase_key?: string;

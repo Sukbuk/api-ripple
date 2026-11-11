@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from apiripple.config import get_settings
+from apiripple.features import experimental_enabled
 from apiripple.intel import deadlines, inbox, insight
 from apiripple.intel import evidence as ev
 from apiripple.intel import watchlists as wl
@@ -21,6 +22,11 @@ def _store() -> Store:
     store = Store(get_settings().db_path())
     store.init_schema()
     return store
+
+
+def _require_experimental() -> None:
+    if not experimental_enabled():
+        raise HTTPException(status_code=403, detail="Experimental features are disabled in settings")
 
 
 def _bad(exc: Exception) -> HTTPException:
@@ -238,6 +244,7 @@ def api_refresh_insight(body: InsightRefreshBody) -> dict[str, Any]:
 def api_deadlines(
     since: str | None = None, limit: int = Query(100, ge=1, le=500)
 ) -> dict[str, Any]:
+    _require_experimental()
     return {"items": deadlines.list_deadlines(_store(), since_iso=since, limit=limit)}
 
 
@@ -245,12 +252,14 @@ def api_deadlines(
 def api_deadlines_ics(
     since: str | None = None, limit: int = Query(100, ge=1, le=500)
 ) -> Response:
+    _require_experimental()
     items = deadlines.list_deadlines(_store(), since_iso=since, limit=limit)
     return Response(content=deadlines.render_ics(items), media_type="text/calendar; charset=utf-8")
 
 
 @router.post("/briefs/customer")
 def api_customer_brief(body: CustomerBriefBody) -> Response:
+    _require_experimental()
     try:
         text = insight.prepare_customer_brief(
             _store(), body.customer_id, body.since, title=body.title
@@ -262,6 +271,7 @@ def api_customer_brief(body: CustomerBriefBody) -> Response:
 
 @router.post("/briefs")
 def api_brief(body: BriefBody) -> Response:
+    _require_experimental()
     try:
         text = insight.prepare_brief(
             _store(),

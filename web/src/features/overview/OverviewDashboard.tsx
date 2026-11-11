@@ -1,6 +1,5 @@
 import {
   Badge,
-  Banner,
   BannerDescription,
   BannerTitle,
   Button,
@@ -29,6 +28,8 @@ import {
 } from "@/features/overview/overviewAlertDismiss";
 import { api } from "@/api/client";
 import { fetchChangesSummary, fetchVaultConflicts } from "@/api/endpoints";
+import DismissibleBanner from "@/components/DismissibleBanner";
+import SyncOverallProgress from "@/components/SyncOverallProgress";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useJobAction } from "@/jobs/useJobAction";
@@ -148,24 +149,23 @@ export default function OverviewDashboard({ embedded = false, isFetchingBanner }
   const syncHealth = health?.sync_health as { state?: string; label?: string } | undefined;
 
   const healthLabel = useMemo(() => {
-    if (syncHealth?.label) {
-      const variant =
-        syncHealth.state === "healthy"
-          ? "success"
-          : syncHealth.state === "running"
-            ? "info"
-            : syncHealth.state === "never_synced"
-              ? "inactive"
-              : "warning";
-      return { text: syncHealth.label, variant: variant as "success" | "info" | "inactive" | "warning" };
-    }
-    if (running) return { text: "Sync in progress", variant: "info" as const };
-    if (lastRun?.status === "failed" || lastRun?.status === "partial") {
-      return { text: "Needs attention", variant: "warning" as const };
-    }
-    if (hasCompletedSync) return { text: "Healthy", variant: "success" as const };
-    return { text: "Not synced yet", variant: "inactive" as const };
-  }, [running, lastRun, hasCompletedSync, syncHealth]);
+    const state = syncHealth?.state ?? (running ? "running" : undefined);
+    const label =
+      syncHealth?.label
+      ?? (running ? "Sync in progress" : "Not synced yet");
+    const variant =
+      state === "healthy"
+        ? "success"
+        : state === "running"
+          ? "info"
+          : state === "never_synced"
+            ? "inactive"
+            : "warning";
+    return {
+      text: label,
+      variant: variant as "success" | "info" | "inactive" | "warning",
+    };
+  }, [running, syncHealth]);
 
   const successRatio =
     lastSuccess && lastSuccess.pages_total
@@ -177,9 +177,11 @@ export default function OverviewDashboard({ embedded = false, isFetchingBanner }
   const alertBanners = !isLoading && data ? (
     <>
       {health?.workspace_migration_pending === true && !isAlertDismissed("workspace-migration") ? (
-        <Banner
+        <DismissibleBanner
           variant="informational"
-          dismissible
+          bannerKey="workspace-migration"
+          notifyTitle="Workspace folder still has the old name"
+          notifyDescription="Run apiripple workspace migrate (preview, then --apply) when you are ready to relocate data."
           onDismiss={() => dismissAlert("workspace-migration")}
         >
           <BannerTitle>Workspace folder still has the old name</BannerTitle>
@@ -187,12 +189,14 @@ export default function OverviewDashboard({ embedded = false, isFetchingBanner }
             Your data is safe and in use. To move it to the new location, stop the app and run{" "}
             <code>apiripple workspace migrate</code> to preview, then add <code>--apply</code>.
           </BannerDescription>
-        </Banner>
+        </DismissibleBanner>
       ) : null}
       {rebuildNeeded && !isAlertDismissed(`rebuild:${String(data.ontology_version)}:${String(data.stored_ontology_version)}`) ? (
-        <Banner
+        <DismissibleBanner
           variant="warning"
-          dismissible
+          bannerKey={`rebuild:${String(data.ontology_version)}:${String(data.stored_ontology_version)}`}
+          notifyTitle="Knowledge graph out of date"
+          notifyDescription={`Ontology v${String(data.ontology_version)} vs stored v${String(data.stored_ontology_version)}`}
           onDismiss={() => dismissAlert(`rebuild:${String(data.ontology_version)}:${String(data.stored_ontology_version)}`)}
           actions={(
             <Button size="sm" variant="outline" onClick={() => void graphJob.start()} disabled={graphJob.isStarting}>
@@ -204,12 +208,14 @@ export default function OverviewDashboard({ embedded = false, isFetchingBanner }
           <BannerDescription>
             Ontology v{String(data.ontology_version)} vs stored v{String(data.stored_ontology_version)}
           </BannerDescription>
-        </Banner>
+        </DismissibleBanner>
       ) : null}
       {lastRun && (lastRun.status === "failed" || lastRun.status === "partial") && !isAlertDismissed(`run-failed:${lastRun.id}`) ? (
-        <Banner
+        <DismissibleBanner
           variant="warning"
-          dismissible
+          bannerKey={`run-failed:${lastRun.id}`}
+          notifyTitle="Last run did not fully succeed"
+          notifyDescription={`Run #${lastRun.id} ended with status ${lastRun.status}.`}
           onDismiss={() => dismissAlert(`run-failed:${lastRun.id}`)}
           actions={(
             <Button size="sm" variant="outline" asChild>
@@ -219,14 +225,16 @@ export default function OverviewDashboard({ embedded = false, isFetchingBanner }
         >
           <BannerTitle>Last run did not fully succeed</BannerTitle>
           <BannerDescription>Run #{lastRun.id} ended with status {lastRun.status}.</BannerDescription>
-        </Banner>
+        </DismissibleBanner>
       ) : null}
       {(changeSummary?.by_severity?.breaking ?? 0) > 0
         && latestRunId != null
         && !isAlertDismissed(`breaking:${latestRunId}:${changeSummary?.by_severity?.breaking}`) ? (
-        <Banner
+        <DismissibleBanner
           variant="warning"
-          dismissible
+          bannerKey={`breaking:${latestRunId}:${changeSummary?.by_severity?.breaking}`}
+          notifyTitle="Breaking changes in latest run"
+          notifyDescription={`${changeSummary?.by_severity?.breaking} breaking item(s) — open History for details.`}
           onDismiss={() => dismissAlert(`breaking:${latestRunId}:${changeSummary?.by_severity?.breaking}`)}
           actions={(
             <Button size="sm" variant="outline" asChild>
@@ -238,7 +246,7 @@ export default function OverviewDashboard({ embedded = false, isFetchingBanner }
           <BannerDescription>
             {changeSummary?.by_severity?.breaking} breaking item(s) — open History for details and diffs.
           </BannerDescription>
-        </Banner>
+        </DismissibleBanner>
       ) : null}
     </>
   ) : null;
@@ -246,10 +254,10 @@ export default function OverviewDashboard({ embedded = false, isFetchingBanner }
   const before = (
     <>
       {showFetching ? (
-        <Banner variant="informational">
+        <DismissibleBanner variant="informational" notifyOnDismiss={false} resetKey={showFetching ? 1 : 0}>
           <BannerTitle>Refreshing</BannerTitle>
           <BannerDescription>Updating dashboard data…</BannerDescription>
-        </Banner>
+        </DismissibleBanner>
       ) : null}
       <SetupChecklist
         vaultDir={vaultDir}
@@ -313,9 +321,15 @@ export default function OverviewDashboard({ embedded = false, isFetchingBanner }
                 <Stack gap="sm">
                   <Typography variant="body">
                     {jobKindLabel(active.kind)} — {jobPhaseLabel(active.phase_key)}
-                    {formatJobProgress(active.progress) ? ` · ${formatJobProgress(active.progress)}` : ""}
+                    {active.kind !== "sync" && formatJobProgress(active.progress)
+                      ? ` · ${formatJobProgress(active.progress)}`
+                      : ""}
                   </Typography>
-                  <Progress value={active.progress?.pct ?? 0} aria-label="Active job progress" />
+                  {active.kind === "sync" ? (
+                    <SyncOverallProgress progress={active.progress} />
+                  ) : (
+                    <Progress value={active.progress?.pct ?? 0} aria-label="Active job progress" />
+                  )}
                 </Stack>
               ) : null}
             </Stack>

@@ -47,6 +47,22 @@ def test_prepare_customer_brief_groups_and_cites(store: Store) -> None:
     assert "https://docs.example.test" in text
 
 
+def test_humanize_change_line_avoids_new_page_discovered_dup(store: Store) -> None:
+    from apiripple.intel.tiers import humanize_change_line
+
+    _, key = seed(store, name="Widget overview")
+    line = humanize_change_line(
+        {
+            "page_key": key,
+            "display_name": "Widget overview",
+            "technical_risk": "unknown",
+            "detail": detail("docs", "New page discovered"),
+        }
+    )
+    assert "New page discovered" not in line
+    assert "Widget overview" in line
+
+
 def test_tiered_digest_markdown_skips_raw_engine_strings(store: Store) -> None:
     run, key = seed(store)
     store.record_change(

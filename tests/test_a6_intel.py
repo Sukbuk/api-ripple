@@ -435,6 +435,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     monkeypatch.setenv("TAS_DATA_DIR", str(data))
     monkeypatch.setenv("TAS_VAULT_DIR", str(v))
     monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
+    monkeypatch.setenv("APIRIPPLE_FEATURE_EXPERIMENTAL", "1")
     clear_settings_cache()
     sched.shutdown_scheduler()
     with TestClient(app) as c:

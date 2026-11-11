@@ -1,6 +1,5 @@
 import { STORAGE_KEYS } from "@/brand";
 import {
-  Banner,
   BannerDescription,
   BannerTitle,
   Button,
@@ -17,6 +16,7 @@ import {
 import { useCallback, useState } from "react";
 import type { ChangeEvent, KeyboardEvent } from "react";
 import { ApiError, postJson } from "@/api/client";
+import DismissibleBanner from "@/components/DismissibleBanner";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
@@ -92,10 +92,15 @@ export default function CypherPage() {
       title="Cypher"
       description="Read-only Neo4j console for power users (Ctrl+Enter to run)."
       before={(
-        <Banner variant="informational">
+        <DismissibleBanner
+          variant="informational"
+          bannerKey="cypher-readonly-hint"
+          notifyTitle="Cypher is read-only"
+          notifyDescription="Writes are rejected. Results capped at 500 rows with a 30s timeout."
+        >
           <BannerTitle>Read-only</BannerTitle>
           <BannerDescription>Writes are rejected. Results capped at 500 rows with a 30s timeout.</BannerDescription>
-        </Banner>
+        </DismissibleBanner>
       )}
     >
       <PageBlock title="Query" className="shrink-0">
@@ -128,10 +133,16 @@ export default function CypherPage() {
               ))}
             </Stack>
             {error ? (
-              <Banner variant="error" role="alert">
+              <DismissibleBanner
+                variant="error"
+                role="alert"
+                resetKey={error}
+                notifyTitle="Query failed"
+                notifyDescription={error}
+              >
                 <BannerTitle>Query failed</BannerTitle>
                 <BannerDescription>{error}</BannerDescription>
-              </Banner>
+              </DismissibleBanner>
             ) : null}
             {history.length > 0 ? (
               <Stack gap="xs">

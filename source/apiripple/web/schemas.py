@@ -125,6 +125,10 @@ class JobProgressModel(BaseModel):
     total: float | None = None
     unit: str | None = None
     pct: float | None = None
+    overall_pct: float | None = None
+    sources_total: int | None = None
+    sources_done: int | None = None
+    current_source: str | None = None
     eta_s: float | None = None
     message: str | None = None
     phase_key: str | None = None

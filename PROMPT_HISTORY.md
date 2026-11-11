@@ -166,3 +166,7 @@ Analyze APIRipple and plan a provider-agnostic API coaching slide-deck feature, 
 analyze the project and plans. Continue implementation of open tasks that do not need my input
 
 continue
+
+continue with alpha implementation. Additionally for the sync scheduling, create a UI/UX component for date & time/cron scheduling. Update weave-shadcn components if needed
+
+continue with the plans and pick up with the next implementation steps

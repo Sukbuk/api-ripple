@@ -11,6 +11,7 @@ import {
 } from "@adsk/weave-shadcn";
 import { Loader2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import SyncOverallProgress from "@/components/SyncOverallProgress";
 import {
   formatJobProgress,
   jobKindLabel,
@@ -76,6 +77,7 @@ export default function JobTray({ open, onOpenChange }: JobTrayProps) {
 
   const steps = active ? phaseSteps(active.kind, active.phase_key, active.phase_index) : [];
   const pct = active?.progress?.pct;
+  const showSyncOverall = running && active?.kind === "sync";
 
   return (
     <Flyout open={open} onOpenChange={onOpenChange}>
@@ -105,7 +107,9 @@ export default function JobTray({ open, onOpenChange }: JobTrayProps) {
                 {steps.length > 0 ? (
                   <StepIndicator steps={steps} orientation="vertical" className="w-full" />
                 ) : null}
-                {typeof pct === "number" ? (
+                {showSyncOverall ? (
+                  <SyncOverallProgress progress={active.progress} />
+                ) : typeof pct === "number" ? (
                   <Progress value={pct} aria-label="Job progress" />
                 ) : (
                   <Progress value={undefined} aria-label="Job progress" />

@@ -26,6 +26,9 @@ function FirstRun() {
           <Button variant="outline" asChild>
             <Link to="/domains/new">Import a config file</Link>
           </Button>
+          <Button variant="outline" asChild>
+            <Link to="/settings#schedule">Set global schedule</Link>
+          </Button>
         </Stack>
       </Stack>
     </PageBlock>
