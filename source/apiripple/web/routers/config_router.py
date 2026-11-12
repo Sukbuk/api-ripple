@@ -15,6 +15,7 @@ from apiripple.config_persist import (
     settings_json_schema,
 )
 from apiripple.graph.neo4j_store import neo4j_health
+from apiripple.ai.providers.factory import VALID_PROVIDERS
 from apiripple.path_safety import env_disables_path_checks, validate_path_updates
 from apiripple.web.restart_only import RESTART_ONLY_FIELDS
 
@@ -37,6 +38,11 @@ class ConfigUpdatePayload(BaseModel):
     feature_graph: bool | None = None
     feature_neo4j: bool | None = None
     feature_ai: bool | None = None
+    ai_provider: str | None = Field(default=None, max_length=32)
+    ai_model: str | None = Field(default=None, max_length=120)
+    claude_cli_path: str | None = Field(default=None, max_length=512)
+    ai_disclosure_acknowledged: bool | None = None
+    ai_cli_visible_on_failure: bool | None = None
     job_log_retention_days: int | None = Field(default=None, ge=1, le=365)
     config_dir: str | None = None
     data_dir: str | None = None
@@ -82,6 +88,10 @@ def api_put_config(payload: ConfigUpdatePayload) -> dict[str, str]:
                 detail=f"{key} can only be changed in settings.yaml (restart required)",
             )
     typed: dict[str, Any] = {}
+    if "ai_provider" in updates:
+        provider = updates.get("ai_provider")
+        if provider is not None and str(provider).strip().lower() not in VALID_PROVIDERS:
+            raise HTTPException(status_code=400, detail=f"Invalid ai_provider: {provider}")
     for key, value in updates.items():
         if value is None:
             continue

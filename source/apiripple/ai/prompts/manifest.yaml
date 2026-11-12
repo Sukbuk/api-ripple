@@ -1,0 +1,15 @@
+tasks:
+  brief.draft:
+    version: "1"
+    max_output_tokens: 2048
+    diff_cap: 2000
+    max_changes: 25
+  change.explain:
+    version: "1"
+    max_output_tokens: 1024
+    evidence_cap: 6000
+  vault.ask:
+    version: "1"
+    max_output_tokens: 1536
+    passages: 4
+    passage_chars: 3000

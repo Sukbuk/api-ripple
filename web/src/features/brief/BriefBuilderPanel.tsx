@@ -1,7 +1,7 @@
 import { Button, Input, Stack, Textarea, Typography } from "@adsk/weave-shadcn";
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { ApiError, api, postJson } from "@/api/client";
+import { ApiError, postJson } from "@/api/client";
+import { useAiStatus } from "@/features/ai/useAiStatus";
 import { FormSection, SectionHeader } from "@/components/layout";
 import { appNotify } from "@/lib/notifyApp";
 
@@ -20,11 +20,7 @@ export default function BriefBuilderPanel({ defaultChangeIds = [] }: BriefBuilde
     }
   }, [defaultChangeIds]);
 
-  const { data: aiStatus } = useQuery({
-    queryKey: ["ai-status"],
-    queryFn: () =>
-      api<{ available?: boolean; feature_ai?: boolean; key_set?: boolean }>("/api/ai/status"),
-  });
+  const { data: aiStatus } = useAiStatus();
 
   const changeIds = useMemo(() => {
     return idsText
@@ -93,7 +89,7 @@ export default function BriefBuilderPanel({ defaultChangeIds = [] }: BriefBuilde
       </Stack>
       {!aiReady ? (
         <Typography variant="caption" className="text-[var(--foreground-muted)]">
-          Enable AI in Settings and set APIRIPPLE_ANTHROPIC_API_KEY to use Generate draft.
+          Enable AI in Settings, choose Claude CLI or an API key, and acknowledge the disclosure.
         </Typography>
       ) : null}
       {markdown ? (

@@ -32,6 +32,7 @@ import {
   type InboxItem,
 } from "@/api/endpoints";
 import { InboxGroups, InsightPreview, MutesPanel } from "./InboxPanels";
+import ExplainChangeButton from "@/features/ai/ExplainChangeButton";
 import WatchlistDialog from "./WatchlistDialog";
 import { evidenceText, isTypingTarget, keyAction, moveSelection, weaveRisk } from "./inboxModel";
 
@@ -324,6 +325,7 @@ export default function InboxWorkspace({ embedded = false }: InboxWorkspaceProps
                       <Button size="sm" variant="outline" onClick={() => insight.mutate(selected)}>
                         Create insight
                       </Button>
+                      <ExplainChangeButton changeId={selected.id} />
                       {selected.note_path && vaultDir ? (
                         <Button
                           size="sm"

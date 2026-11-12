@@ -1,3 +1,4 @@
+pub mod claude_cli;
 pub mod deep_link;
 pub mod keychain;
 pub mod nav;
@@ -123,7 +124,7 @@ pub fn run() {
             app_url: Mutex::new(None),
             shell_log: ShellLogBuffer::default(),
         })
-        .invoke_handler(tauri::generate_handler![open_in_obsidian])
+        .invoke_handler(tauri::generate_handler![open_in_obsidian, claude_cli::detect_claude_cli])
         .setup(|app| {
             install_tray(app.handle())?;
 

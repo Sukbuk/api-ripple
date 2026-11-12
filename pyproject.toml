@@ -60,6 +60,8 @@ apiripple = [
     "store/migrations/*.sql",
     "defaults/config/*",
     "defaults/vault-templates/**/*.md",
+    "ai/prompts/*.md",
+    "ai/prompts/manifest.yaml",
     "build_info.json",
 ]
 

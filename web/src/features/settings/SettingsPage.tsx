@@ -5,6 +5,11 @@ import {
   Button,
   Input,
   Switch,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Stack,
   Typography,
 } from "@adsk/weave-shadcn";
@@ -70,7 +75,13 @@ export default function SettingsPage() {
     feature_graph: true,
     feature_neo4j: false,
     feature_ai: false,
+    ai_provider: "off",
+    ai_model: "",
+    claude_cli_path: "",
+    ai_disclosure_acknowledged: false,
+    ai_cli_visible_on_failure: false,
   });
+  const [agentsSnippet, setAgentsSnippet] = useState<string | null>(null);
   const [editorPrefs, setEditorPrefs] = useState({ wrap: true, fontSize: 14, autosave: true });
   const [neoTest, setNeoTest] = useState<string | null>(null);
   const [section, setSection] = useState(() => window.location.hash.replace("#", "") || "general");
@@ -105,6 +116,11 @@ export default function SettingsPage() {
       feature_graph: Boolean(data?.settings?.feature_graph ?? true),
       feature_neo4j: Boolean(data?.settings?.feature_neo4j ?? false),
       feature_ai: Boolean(data?.settings?.feature_ai ?? false),
+      ai_provider: String(data?.settings?.ai_provider ?? "off"),
+      ai_model: String(data?.settings?.ai_model ?? ""),
+      claude_cli_path: String(data?.settings?.claude_cli_path ?? ""),
+      ai_disclosure_acknowledged: Boolean(data?.settings?.ai_disclosure_acknowledged ?? false),
+      ai_cli_visible_on_failure: Boolean(data?.settings?.ai_cli_visible_on_failure ?? false),
     }),
     [data?.settings],
   );
@@ -131,8 +147,19 @@ export default function SettingsPage() {
       feature_graph: Boolean(s.feature_graph ?? true),
       feature_neo4j: Boolean(s.feature_neo4j ?? false),
       feature_ai: Boolean(s.feature_ai ?? false),
+      ai_provider: String(s.ai_provider ?? "off"),
+      ai_model: String(s.ai_model ?? ""),
+      claude_cli_path: String(s.claude_cli_path ?? ""),
+      ai_disclosure_acknowledged: Boolean(s.ai_disclosure_acknowledged ?? false),
+      ai_cli_visible_on_failure: Boolean(s.ai_cli_visible_on_failure ?? false),
     });
   }, [data]);
+
+  const { data: aiStatus } = useQuery({
+    queryKey: ["ai-status"],
+    queryFn: () => api<Record<string, unknown>>("/api/ai/status"),
+    enabled: section === "ai",
+  });
 
   useEffect(() => {
     void api<{ value?: Record<string, unknown> }>("/api/ui-prefs/editor")
@@ -313,19 +340,19 @@ export default function SettingsPage() {
             <Stack gap="md" className="pt-2">
               <SectionHeader
                 title="Optional AI (Claude)"
-                description="Off by default. Your key stays in the environment — never in settings.yaml."
+                description="Off by default. Use Claude Code CLI (corporate SSO) or a BYOK Anthropic API key."
               />
               <DismissibleBanner
                 variant="informational"
-                bannerKey="settings-ai-byok"
-                notifyTitle="Bring your own key"
-                notifyDescription="Set APIRIPPLE_ANTHROPIC_API_KEY in the environment, then enable AI in settings."
+                bannerKey="settings-ai-disclosure"
+                notifyTitle="Data disclosure"
+                notifyDescription="AI requests may include change metadata, doc excerpts, and customer manifest scope."
               >
-                <BannerTitle>Bring your own key</BannerTitle>
+                <BannerTitle>What leaves this machine</BannerTitle>
                 <BannerDescription>
-                  Set <code>APIRIPPLE_ANTHROPIC_API_KEY</code> in your shell or service environment,
-                  then enable the toggle below. Restart the server after adding the key. Generated
-                  text is marked as draft; APIRipple never uses AI to set technical risk labels.
+                  Public APS documentation excerpts, change metadata, and diff excerpts. With a customer
+                  selected, the customer name and manifest JSON are included. User-authored vault notes are
+                  never sent. Generated text is draft only — APIRipple never uses AI to set technical risk.
                 </BannerDescription>
               </DismissibleBanner>
               <FormSection label="Enable AI features">
@@ -334,10 +361,75 @@ export default function SettingsPage() {
                   onCheckedChange={(v: boolean) => setForm({ ...form, feature_ai: v })}
                 />
               </FormSection>
+              <FormSection label="Provider">
+                <Select
+                  value={form.ai_provider}
+                  onValueChange={(v: string) => setForm({ ...form, ai_provider: v })}
+                >
+                  <SelectTrigger className="w-64" aria-label="AI provider">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="off">Off</SelectItem>
+                    <SelectItem value="claude_cli">Claude Code CLI (corporate session)</SelectItem>
+                    <SelectItem value="anthropic_api">Anthropic API (BYOK)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormSection>
               <Typography variant="caption" className="text-[var(--foreground-muted)]">
-                Draft brief, explain change, and ask-the-vault run only when the key is present and
-                this toggle is on.
+                CLI: {aiStatus?.cli_available ? `found (${String(aiStatus.cli_version ?? "")})` : "not detected"}
+                {aiStatus?.key_set ? " · API key set" : ""}
+                {aiStatus?.available ? " · ready" : " · not ready"}
               </Typography>
+              <FormSection label="Claude CLI path (optional)">
+                <Input
+                  value={form.claude_cli_path}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setForm({ ...form, claude_cli_path: e.target.value })
+                  }
+                  placeholder="Leave empty to search PATH"
+                />
+              </FormSection>
+              <FormSection label="Model override (optional)">
+                <Input
+                  value={form.ai_model}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, ai_model: e.target.value })}
+                />
+              </FormSection>
+              <FormSection label="Acknowledge disclosure">
+                <Switch
+                  checked={form.ai_disclosure_acknowledged}
+                  onCheckedChange={(v: boolean) => setForm({ ...form, ai_disclosure_acknowledged: v })}
+                />
+              </FormSection>
+              <FormSection label="Open terminal hint on CLI failure">
+                <Switch
+                  checked={form.ai_cli_visible_on_failure}
+                  onCheckedChange={(v: boolean) => setForm({ ...form, ai_cli_visible_on_failure: v })}
+                />
+              </FormSection>
+              <Typography variant="caption" className="text-[var(--foreground-muted)]">
+                For BYOK: set <code>APIRIPPLE_ANTHROPIC_API_KEY</code> in the environment, choose Anthropic API,
+                and restart the server after adding the key.
+              </Typography>
+              <Stack direction="row" gap="sm" className="flex-wrap">
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() =>
+                    void api<{ mcp_add?: string }>("/api/ai/agents-setup").then((res) =>
+                      setAgentsSnippet(res.mcp_add ?? ""),
+                    )
+                  }
+                >
+                  Show Claude Code MCP snippet
+                </Button>
+              </Stack>
+              {agentsSnippet ? (
+                <Typography variant="caption" className="font-mono text-xs">
+                  {agentsSnippet}
+                </Typography>
+              ) : null}
             </Stack>
           ) : null}
           {section === "neo4j" ? (
