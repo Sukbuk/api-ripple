@@ -91,6 +91,13 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - Local verification: `pytest tests/` → **471 passed** (same count as 2026-11-09 audit).
 - Still blocked on you: G1/G3, R2 Q1, D4 pilots, R8 clean-machine, T2 reclassify rehearsal on owner DB copy.
 
+### 2026-11-11: Corporate Claude AI integration (plan)
+
+- [x] Provider stack: `claude_cli` + `anthropic_api`, factory, `/api/ai/status`, disclosure gate (`pytest tests/test_v6_ai.py` → **7 passed**, 2026-11-11)
+- [x] Versioned prompts (`source/apiripple/ai/prompts/`), cache + audit metadata, token caps in services
+- [x] UI: Settings provider picker, Brief/Explain/Ask surfaces; MCP `prompts/list`; Tauri `detect_claude_cli`
+- [x] Docs: `docs/guide/ai-providers.md`, ROADMAP §1.4 update
+
 ### 2026-11-09: analysis and cleanup
 
 - All 11 other branches, local and on origin, are ancestors of `feat/v5-plans`; `origin/main` and `origin/feat/plans` differ from it only by empty merge commits. Nothing is lost by deleting them.
