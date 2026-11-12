@@ -19,7 +19,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 ### T: trust the feed
 
 - [ ] T1 Parser- or adapter-version baseline (2026-11-10: ingest tags `parser_upgrade` when stored parser ≠ current; `is_baseline` treats it like `tool`; `aps_toc` adapter v2; parser/render in run `config_json` — still need T2 reclassify + gate T6)
-- [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR)
+- [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR) (2026-11-11: `apiripple db reclassify` dry-run/apply + backup; `tests/test_v6_reclassify.py` **2 passed** — owner still runs on DB copy)
 - [ ] T3 Word-level evidence; no-evidence rows only in History (2026-11-10: Today feed + groups require version-linked or detail before/after evidence; History unchanged — local pytest 476 passed)
 - [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
 - [ ] T5 One definition of "healthy" (2026-11-11: Today Overview badge reads only `/api/system/health` `sync_health` — source-table health unchanged)
@@ -58,7 +58,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### Low-hanging bugs
 
-- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-10: BUG-1–8 as before; 2026-11-11: BUG-10 golden `humanize_change_line` for "New page discovered"; BUG-9 dead-code cleanup still open
+- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-10: BUG-1–8 as before; 2026-11-11: BUG-10 golden `humanize_change_line` for "New page discovered"; BUG-9: dropped `apiripple/reparse.py` shim (imports use `pipeline.reparse`); `core/document.py` kept for v4 neutral model
 
 ### Release
 
@@ -90,6 +90,11 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - Shipped T1 core behaviour (parser upgrade → baseline at record time) and eight ROADMAP §5 bugs; U6 workspace URL fallback; partial U2 (BriefBuilder behind `feature_experimental`).
 - Local verification: `pytest tests/` → **471 passed** (same count as 2026-11-09 audit).
 - Still blocked on you: G1/G3, R2 Q1, D4 pilots, R8 clean-machine, T2 reclassify rehearsal on owner DB copy.
+
+### 2026-11-11 (b): T2 reclassify CLI + BUG-9 shim
+
+- `apiripple db reclassify` (dry run default; `--apply` writes `is_baseline` with workspace backup).
+- `source/apiripple/intel/reclassify.py`; tests `tests/test_v6_reclassify.py` **2 passed**.
 
 ### 2026-11-11: Corporate Claude AI integration (plan)
 

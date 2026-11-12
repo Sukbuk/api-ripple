@@ -11,7 +11,7 @@ from apiripple.config import get_settings
 from apiripple.features import allowed_job_kinds
 from apiripple.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
 from apiripple.ontology.project import rebuild_graph
-from apiripple.reparse import reparse_all
+from apiripple.pipeline.reparse import reparse_all
 from apiripple.run import run_sync
 from apiripple.sources.scope import SourceScope
 from apiripple.store.db import Store, utc_now_iso

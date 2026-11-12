@@ -172,3 +172,5 @@ continue with alpha implementation. Additionally for the sync scheduling, create
 continue with the plans and pick up with the next implementation steps
 
 Analyze the project. For the AI/Claude implementation; instead of using an API key, open a Claude Code CLI provider for corporate SSO users, with custom task system prompts, token-efficient evidence bundling, MCP prompt parity, and Settings/UI wiring (implementation per Corporate Claude AI plan).
+
+analyze the plans, implement what is next
