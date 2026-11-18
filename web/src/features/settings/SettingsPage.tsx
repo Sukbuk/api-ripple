@@ -13,7 +13,7 @@ import {
   Stack,
   Typography,
 } from "@adsk/weave-shadcn";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import { ApiError, api, postEmpty, putJson } from "@/api/client";
@@ -44,6 +44,7 @@ const SETTINGS_SECTIONS: [string, string][] = [
 
 export default function SettingsPage() {
   const features = useFeatures();
+  const queryClient = useQueryClient();
   useDocumentTitle("Settings");
   const reparseJob = useJobAction("reparse");
   const graphJob = useJobAction("graph_rebuild");
@@ -76,6 +77,7 @@ export default function SettingsPage() {
     feature_neo4j: false,
     feature_ai: false,
     feature_experimental: false,
+    feature_coaching_decks: false,
     ai_provider: "off",
     ai_model: "",
     claude_cli_path: "",
@@ -118,6 +120,7 @@ export default function SettingsPage() {
       feature_neo4j: Boolean(data?.settings?.feature_neo4j ?? false),
       feature_ai: Boolean(data?.settings?.feature_ai ?? false),
       feature_experimental: Boolean(data?.settings?.feature_experimental ?? false),
+      feature_coaching_decks: Boolean(data?.settings?.feature_coaching_decks ?? false),
       ai_provider: String(data?.settings?.ai_provider ?? "off"),
       ai_model: String(data?.settings?.ai_model ?? ""),
       claude_cli_path: String(data?.settings?.claude_cli_path ?? ""),
@@ -150,6 +153,7 @@ export default function SettingsPage() {
       feature_neo4j: Boolean(s.feature_neo4j ?? false),
       feature_ai: Boolean(s.feature_ai ?? false),
       feature_experimental: Boolean(s.feature_experimental ?? false),
+      feature_coaching_decks: Boolean(s.feature_coaching_decks ?? false),
       ai_provider: String(s.ai_provider ?? "off"),
       ai_model: String(s.ai_model ?? ""),
       claude_cli_path: String(s.claude_cli_path ?? ""),
@@ -205,6 +209,7 @@ export default function SettingsPage() {
         appNotify({ title: "Saved", description: "Settings updated." });
       }
       await refetch();
+      await queryClient.invalidateQueries({ queryKey: ["features"] });
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Save failed";
       appNotify({ variant: "error", title: "Could not save settings", description: msg });
@@ -331,6 +336,15 @@ export default function SettingsPage() {
                 <Switch
                   checked={form.feature_experimental}
                   onCheckedChange={(v: boolean) => setForm({ ...form, feature_experimental: v })}
+                />
+              </FormSection>
+              <FormSection
+                label="Coaching decks"
+                description="Source-grounded PowerPoint export from synced HTTP docs. Off by default."
+              >
+                <Switch
+                  checked={form.feature_coaching_decks}
+                  onCheckedChange={(v: boolean) => setForm({ ...form, feature_coaching_decks: v })}
                 />
               </FormSection>
             </Stack>

@@ -39,6 +39,7 @@ class ConfigUpdatePayload(BaseModel):
     feature_neo4j: bool | None = None
     feature_ai: bool | None = None
     feature_experimental: bool | None = None
+    feature_coaching_decks: bool | None = None
     ai_provider: str | None = Field(default=None, max_length=32)
     ai_model: str | None = Field(default=None, max_length=120)
     claude_cli_path: str | None = Field(default=None, max_length=512)

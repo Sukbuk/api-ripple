@@ -9,7 +9,13 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from apiripple import workspace_migrate
 from apiripple.ai.providers.factory import ai_status_payload
 from apiripple.config import enabled_sources, get_settings
-from apiripple.features import ai_enabled, experimental_enabled, graph_enabled, neo4j_enabled
+from apiripple.features import (
+    ai_enabled,
+    coaching_enabled,
+    experimental_enabled,
+    graph_enabled,
+    neo4j_enabled,
+)
 from apiripple.ontology.schema import ONTOLOGY_VERSION
 from apiripple.store.db import Store
 from apiripple.web.scheduler import (
@@ -176,6 +182,7 @@ def system_features() -> dict[str, Any]:
         "neo4j": neo4j_enabled(settings),
         "ai": ai_enabled(settings),
         "experimental": experimental_enabled(settings),
+        "coaching_decks": coaching_enabled(settings),
     }
 
 

@@ -6,9 +6,16 @@ export type AppFeatures = {
   neo4j: boolean;
   ai: boolean;
   experimental: boolean;
+  coaching_decks: boolean;
 };
 
-const DEFAULTS: AppFeatures = { graph: true, neo4j: false, ai: false, experimental: false };
+const DEFAULTS: AppFeatures = {
+  graph: true,
+  neo4j: false,
+  ai: false,
+  experimental: false,
+  coaching_decks: false,
+};
 
 export function useFeatures(): AppFeatures {
   const { data } = useQuery({

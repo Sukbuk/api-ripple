@@ -144,6 +144,7 @@ class Settings(BaseSettings):
     feature_neo4j: bool = False
     feature_ai: bool = False
     feature_experimental: bool = False
+    feature_coaching_decks: bool = False
 
     # off | claude_cli | anthropic_api — see docs/guide/ai-providers.md
     ai_provider: str = "off"

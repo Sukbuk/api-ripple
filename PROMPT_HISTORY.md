@@ -180,3 +180,5 @@ continue
 analyze plans and continue implementation
 
 Ok next phase of implementation
+
+Prioritize ROADMAP §9 C1–C5 (API coaching slide decks) and implement: python-pptx renderer, template profiles, outline/export APIs, feature flag, Library UI.

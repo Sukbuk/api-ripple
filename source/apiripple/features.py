@@ -38,6 +38,15 @@ def experimental_enabled(settings: Settings | None = None) -> bool:
     return bool(getattr(s, "feature_experimental", False))
 
 
+def coaching_enabled(settings: Settings | None = None) -> bool:
+    """API coaching slide decks (ROADMAP §9). Off by default until release gate."""
+    s = settings or get_settings()
+    env = envvars.get("FEATURE_COACHING_DECKS").strip()
+    if env:
+        return _env_bool("FEATURE_COACHING_DECKS", False)
+    return bool(getattr(s, "feature_coaching_decks", False))
+
+
 def neo4j_enabled(settings: Settings | None = None) -> bool:
     s = settings or get_settings()
     if not graph_enabled(s):

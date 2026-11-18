@@ -142,6 +142,23 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [x] UI: Settings provider picker, Brief/Explain/Ask surfaces; MCP `prompts/list`; Tauri `detect_claude_cli`
 - [x] Docs: `docs/guide/ai-providers.md`, ROADMAP §1.4 update
 
+## Coaching decks C1–C5 (ROADMAP §9, release 1.5 candidate)
+
+Priority: C1 renderer → C2 templates → C3 outline → C4 export → C5 product shell.
+
+- [x] C1: `python-pptx` renderer spike, layout inventory, widescreen check, speaker notes (`tests/test_coaching_decks.py` — `test_c1_*`, 2026-11-18)
+- [x] C2: migration `013_coaching_decks.sql`, disk template store, upload/zip validation, profile CRUD API
+- [x] C3: deterministic outline + citations/gaps from `PageDocument` / optional Postman order
+- [x] C4: template-mapped PPTX export, optional deck+Postman ZIP bundle
+- [x] C5: `/api/coaching/*`, `feature_coaching_decks`, Library nav + builder UI, settings toggle, `docs/guide/coaching-decks.md`
+- [ ] C1 gate: round-trip against owner-supplied Arial + Artifakt `.potx` fixtures (not in repo)
+- [ ] C5 gate: clean-install manual record (ROADMAP §9 table)
+
+### 2026-11-18: coaching decks implementation
+
+- Backend package `source/apiripple/coaching/`; router mounted; dependency `python-pptx`.
+- Local: `pytest tests/test_coaching_decks.py` → **7 passed** (2026-11-18).
+
 ### 2026-11-09: analysis and cleanup
 
 - All 11 other branches, local and on origin, are ancestors of `feat/v5-plans`; `origin/main` and `origin/feat/plans` differ from it only by empty merge commits. Nothing is lost by deleting them.

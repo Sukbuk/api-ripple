@@ -28,6 +28,8 @@ import {
   GraphExplorerPage,
   LinksPage,
   OntologyPage,
+  CoachingBuilderPage,
+  CoachingListPage,
   PostmanBuilderPage,
   PostmanListPage,
   RunsPage,
@@ -82,6 +84,9 @@ export default function App() {
                     <Route path="postman" element={<PostmanListPage />} />
                     <Route path="postman/new" element={<PostmanBuilderPage />} />
                     <Route path="postman/:id" element={<PostmanBuilderPage />} />
+                    <Route path="coaching" element={<CoachingListPage />} />
+                    <Route path="coaching/new" element={<CoachingBuilderPage />} />
+                    <Route path="coaching/:id" element={<CoachingBuilderPage />} />
                     <Route path="jobs" element={<JobsRedirect />} />
                     <Route path="schedule" element={<ScheduleRedirect />} />
                     <Route path="settings/schedule" element={<Navigate to="/settings#schedule" replace />} />

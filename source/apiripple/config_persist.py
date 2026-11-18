@@ -34,6 +34,7 @@ PERSIST_FIELDS = frozenset(
         "feature_neo4j",
         "feature_ai",
         "feature_experimental",
+        "feature_coaching_decks",
         "ai_provider",
         "ai_model",
         "claude_cli_path",
