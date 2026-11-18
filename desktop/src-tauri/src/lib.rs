@@ -144,7 +144,7 @@ pub fn run() {
                 if !started_hidden {
                     let _ = window.show();
                 }
-                #[cfg(debug_assertions)]
+                #[cfg(feature = "devtools")]
                 if std::env::var("APIRIPPLE_DEVTOOLS").is_ok_and(|v| v == "1") {
                     window.open_devtools();
                 }

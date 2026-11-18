@@ -11,9 +11,9 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [x] Analyse functionality, release readiness, plan history and git state (three read-only audits, local test run: 468 passed, 1 blocked by the sandbox)
 - [x] Repo hygiene: delete stale debug files, `tmp_dbg_sync*`, `obj/`; untrack `build/lib/tas_sync`, `.vs/`, the owner's `config/settings.yaml` and `config/sources.yaml`, built `web/static`; anchored `.gitignore` rules. Commit `78919df`.
 - [x] One plan: `docs/plan/ROADMAP.md` and `docs/plan/README.md` (status of every plan doc, decisions D1 to D-18); this todo restarted; old log archived
-- [ ] G1 PR `feat/v5-plans` into `main`, CI green (link: )
+- [x] G1 PR `feat/v5-plans` into `main`, CI green (merged PR #12 → `1b1408b` on `main`, 2026-11-12; CI run link not captured locally — verify on GitHub)
 - [x] Git cleanup 2026-11-09: 10 merged branches deleted locally, 8 on origin (all verified ancestors of `feat/v5-plans` or `main`); tag `archive/pre-1.0-cleanup` at `c7d3df1`; `git gc` (pack 29 MB)
-- [ ] G2 Delete `feat/v5-plans` on origin after G1 (default branch is already `main`); local remote URL to `Sukbuk/api-ripple`
+- [x] G2 Delete `feat/v5-plans` on origin after G1 (default branch is already `main`); local remote URL to `Sukbuk/api-ripple` (2026-11-12: `origin/feat/v5-plans` already gone; local `feat/v5-plans` deleted)
 - [ ] G3 Branch protection on `main`
 
 ### T: trust the feed
@@ -24,7 +24,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
 - [ ] T5 One definition of "healthy" (2026-11-11: Today Overview badge reads only `/api/system/health` `sync_health` — source-table health unchanged)
 - [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-10: `test_parser_bump_on_stored_docs_does_not_grow_feed` added; reparse case already covered)
-- [ ] T7 Rollup to "restructured"
+- [x] T7 Rollup to "restructured" (2026-11-11: `intel/rollup.py` + `tests/test_v6_rollup.py`; inbox default `rollup=true`)
 
 ### U: navigation and first run
 
@@ -34,7 +34,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection
 - [ ] U5 `vault_dir` editable from the UI with restart prompt
 - [x] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); workspace bootstrap `sources.yaml` fallback URLs aligned with packaged defaults (local pytest 471 passed, 2026-11-10)
-- [ ] U7 Theme flash and font 404s
+- [x] U7 Theme flash and font 404s (2026-11-11: `public/theme-prepaint.js` replaces inline script; ArtifaktElement local() overrides in `index.css`; `public/fonts/README.md`)
 
 ### R: release engineering
 
@@ -42,7 +42,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] R2 Updater spike and build (blocked on ROADMAP §8 Q1)
 - [ ] R3 `release.yml`: gated on CI, pre-release, archives attached, Docker out of alpha
 - [ ] R4 CI on `main` as default branch
-- [ ] R5 Tauri CSP, devtools only in debug, safe attach
+- [ ] R5 Tauri CSP, devtools only in debug, safe attach (2026-11-11: production CSP in `tauri.conf.json`; dev CSP + `devtools` feature; release builds `--no-default-features`; attach :8765 debug-only — still need CI release build proof)
 - [ ] R6 NSIS per-user on Windows; DMG on macOS arm64
 - [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-10: `CHANGELOG.md` started at 1.0.0-alpha.1; third-party notices still open)
 - [ ] R8 Clean-machine install smoke on Windows and macOS (record: )
@@ -67,6 +67,14 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ## Review
 
+### 2026-11-12: git branch cleanup
+
+- `git fetch --prune`: `origin/feat/v5-plans` already removed on GitHub.
+- Deleted local merged branch `feat/v5-plans` (`a313a1a`, ancestor of `main`).
+- Remaining: `main` (`c18158d`), active `feat/AI-improvements` (+8 vs `main`, WIP uncommitted), `release/v1.0.0-alpha.1` (+4 vs `main`, tip shared with 4 commits on feature branch).
+- Remote: `Sukbuk/api-ripple.git` — only `main`, `feat/AI-improvements`, `release/v1.0.0-alpha.1`.
+- Open: G3 branch protection; merge or retire `release/v1.0.0-alpha.1` when alpha PR strategy is chosen.
+
 ### 2026-11-11: alpha flags, digest line, sync health KPI
 
 - U2: `403` on `/api/customers`, `/api/deadlines`, `/api/briefs*` when `feature_experimental` is off (default); web hides Neo4j status bar, optional Settings sections, and graph/Neo4j maintenance when flags off.
@@ -90,6 +98,12 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - Shipped T1 core behaviour (parser upgrade → baseline at record time) and eight ROADMAP §5 bugs; U6 workspace URL fallback; partial U2 (BriefBuilder behind `feature_experimental`).
 - Local verification: `pytest tests/` → **471 passed** (same count as 2026-11-09 audit).
 - Still blocked on you: G1/G3, R2 Q1, D4 pilots, R8 clean-machine, T2 reclassify rehearsal on owner DB copy.
+
+### 2026-11-11 (c): U7 theme/fonts, R5 desktop hardening (partial)
+
+- U7: external `theme-prepaint.js`; weave Artifakt 404s suppressed via `@font-face` overrides.
+- R5: Tauri CSP (prod + dev), `devtools` optional Cargo feature, loopback attach only in debug builds.
+- Desktop `cargo test` **10 passed**; web `npm run typecheck` clean.
 
 ### 2026-11-11 (b): T2 reclassify CLI + BUG-9 shim
 

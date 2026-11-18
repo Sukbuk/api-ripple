@@ -18,9 +18,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             (
                 "default-src 'self'; "
                 "connect-src 'self'; "
-                "img-src 'self' https://*.autodesk.com data:; "
+                "img-src 'self' https://*.autodesk.com data: blob:; "
                 "script-src 'self'; "
                 "style-src 'self' 'unsafe-inline'; "
+                "font-src 'self' data:; "
                 "frame-ancestors 'none'; "
                 "base-uri 'self'"
             ),

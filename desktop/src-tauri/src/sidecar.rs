@@ -137,6 +137,7 @@ pub fn resolve_backend_url(app: &AppHandle) -> Result<String, String> {
         return Ok(url);
     }
 
+    #[cfg(debug_assertions)]
     if loopback_healthz(DEFAULT_PORT) {
         eprintln!("Using the API already running on port {DEFAULT_PORT}");
         return Ok(format!("http://127.0.0.1:{DEFAULT_PORT}/"));
