@@ -91,6 +91,9 @@ export default function SetupChecklist({
           <Typography variant="body" className="text-[var(--foreground-muted)]">
             Synced Markdown is stored locally{vaultDir ? ` at ${vaultDir}` : ""}. Open the folder in Obsidian when ready.
           </Typography>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/settings#vault">Change vault path</Link>
+          </Button>
         </Stack>
       ),
     },
@@ -110,6 +113,20 @@ export default function SetupChecklist({
             aria-busy={syncJob.isStarting}
           >
             Run sync
+          </Button>
+        </Stack>
+      ),
+    },
+    {
+      id: "schedule",
+      title: "Weekly schedule",
+      content: (
+        <Stack gap="sm">
+          <Typography variant="body" className="text-[var(--foreground-muted)]">
+            New workspaces default to a weekly automatic sync. Adjust timing or turn it off in Settings.
+          </Typography>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/settings#schedule">Open schedule</Link>
           </Button>
         </Stack>
       ),

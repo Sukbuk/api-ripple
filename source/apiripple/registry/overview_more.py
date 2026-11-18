@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from apiripple.health.sync_health import compute_sync_health
 from apiripple.registry.overview import _run_row, source_summary
 from apiripple.registry.repo import NotFoundError, RegistryRepo
 from apiripple.store.db import Store
@@ -138,6 +139,7 @@ def global_overview(store: Store, schedules: list[dict[str, Any]]) -> dict[str, 
                     }
                 )
     activity = list_all_runs(store, limit=10)
+    sync_health = compute_sync_health(store, active_job=store.active_job())
     return {
         "totals": {
             **totals,
@@ -148,6 +150,7 @@ def global_overview(store: Store, schedules: list[dict[str, Any]]) -> dict[str, 
         "needs_attention": attention,
         "activity": activity,
         "first_run": totals["enabled"] == 0 and not activity,
+        "sync_health": sync_health,
     }
 
 

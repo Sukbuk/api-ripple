@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "APIRipple dashboard",
-    "version": "1.0.0"
+    "version": "1.0.0a1"
   },
   "paths": {
     "/api/config": {
@@ -49,9 +49,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
+                  "additionalProperties": true,
                   "type": "object",
                   "title": "Response Api Put Config Api Config Put"
                 }
@@ -5207,6 +5205,100 @@
         }
       }
     },
+    "/api/ai/prompts": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Api Ai Prompts",
+        "operationId": "api_ai_prompts_api_ai_prompts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Ai Prompts Api Ai Prompts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/ack-disclosure": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Api Ai Ack Disclosure",
+        "operationId": "api_ai_ack_disclosure_api_ai_ack_disclosure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisclosureBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Api Ai Ack Disclosure Api Ai Ack Disclosure Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/agents-setup": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Api Ai Agents Setup",
+        "description": "Copy-paste snippets for Claude Code + MCP.",
+        "operationId": "api_ai_agents_setup_api_ai_agents_setup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Api Ai Agents Setup Api Ai Agents Setup Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ai/draft-brief": {
       "post": {
         "tags": [
@@ -6292,9 +6384,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
+                  "additionalProperties": true,
                   "type": "object",
                   "title": "Response Api Put Config Api Config Put"
                 }
@@ -11450,6 +11540,100 @@
         }
       }
     },
+    "/api/v1/ai/prompts": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Api Ai Prompts",
+        "operationId": "api_ai_prompts_api_ai_prompts_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Api Ai Prompts Api Ai Prompts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/ack-disclosure": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Api Ai Ack Disclosure",
+        "operationId": "api_ai_ack_disclosure_api_ai_ack_disclosure_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisclosureBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Api Ai Ack Disclosure Api Ai Ack Disclosure Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/agents-setup": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Api Ai Agents Setup",
+        "description": "Copy-paste snippets for Claude Code + MCP.",
+        "operationId": "api_ai_agents_setup_api_ai_agents_setup_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Api Ai Agents Setup Api Ai Agents Setup Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/draft-brief": {
       "post": {
         "tags": [
@@ -13277,6 +13461,75 @@
             ],
             "title": "Feature Ai"
           },
+          "feature_experimental": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Experimental"
+          },
+          "ai_provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Provider"
+          },
+          "ai_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Model"
+          },
+          "claude_cli_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claude Cli Path"
+          },
+          "ai_disclosure_acknowledged": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Disclosure Acknowledged"
+          },
+          "ai_cli_visible_on_failure": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cli Visible On Failure"
+          },
           "job_log_retention_days": {
             "anyOf": [
               {
@@ -13454,6 +13707,17 @@
         },
         "type": "object",
         "title": "CustomerPatch"
+      },
+      "DisclosureBody": {
+        "properties": {
+          "acknowledged": {
+            "type": "boolean",
+            "title": "Acknowledged",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "DisclosureBody"
       },
       "DocumentRow": {
         "properties": {
@@ -14223,6 +14487,9 @@
           "first_run": {
             "type": "boolean",
             "title": "First Run"
+          },
+          "sync_health": {
+            "$ref": "#/components/schemas/SyncHealthSummary"
           }
         },
         "type": "object",
@@ -14231,7 +14498,8 @@
           "domains",
           "needs_attention",
           "activity",
-          "first_run"
+          "first_run",
+          "sync_health"
         ],
         "title": "GlobalOverview"
       },
@@ -14499,6 +14767,50 @@
               }
             ],
             "title": "Pct"
+          },
+          "overall_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Pct"
+          },
+          "sources_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sources Total"
+          },
+          "sources_done": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sources Done"
+          },
+          "current_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Source"
           },
           "eta_s": {
             "anyOf": [
@@ -16980,6 +17292,68 @@
           "changes_7d"
         ],
         "title": "SourceSummary"
+      },
+      "SyncHealthSummary": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "success_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Ratio"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "last_run_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Status"
+          },
+          "last_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "label"
+        ],
+        "title": "SyncHealthSummary"
       },
       "SyncQueued": {
         "properties": {

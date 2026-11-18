@@ -1542,6 +1542,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Ai Prompts */
+        get: operations["api_ai_prompts_api_ai_prompts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/ack-disclosure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Api Ai Ack Disclosure */
+        post: operations["api_ai_ack_disclosure_api_ai_ack_disclosure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/agents-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Ai Agents Setup
+         * @description Copy-paste snippets for Claude Code + MCP.
+         */
+        get: operations["api_ai_agents_setup_api_ai_agents_setup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/draft-brief": {
         parameters: {
             query?: never;
@@ -3433,6 +3487,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Ai Prompts */
+        get: operations["api_ai_prompts_api_ai_prompts_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/ack-disclosure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Api Ai Ack Disclosure */
+        post: operations["api_ai_ack_disclosure_api_ai_ack_disclosure_post_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/agents-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Ai Agents Setup
+         * @description Copy-paste snippets for Claude Code + MCP.
+         */
+        get: operations["api_ai_agents_setup_api_ai_agents_setup_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/draft-brief": {
         parameters: {
             query?: never;
@@ -4025,6 +4133,18 @@ export interface components {
             feature_neo4j?: boolean | null;
             /** Feature Ai */
             feature_ai?: boolean | null;
+            /** Feature Experimental */
+            feature_experimental?: boolean | null;
+            /** Ai Provider */
+            ai_provider?: string | null;
+            /** Ai Model */
+            ai_model?: string | null;
+            /** Claude Cli Path */
+            claude_cli_path?: string | null;
+            /** Ai Disclosure Acknowledged */
+            ai_disclosure_acknowledged?: boolean | null;
+            /** Ai Cli Visible On Failure */
+            ai_cli_visible_on_failure?: boolean | null;
             /** Job Log Retention Days */
             job_log_retention_days?: number | null;
             /** Config Dir */
@@ -4071,6 +4191,14 @@ export interface components {
             manifest?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** DisclosureBody */
+        DisclosureBody: {
+            /**
+             * Acknowledged
+             * @default true
+             */
+            acknowledged: boolean;
         };
         /** DocumentRow */
         DocumentRow: {
@@ -4360,6 +4488,7 @@ export interface components {
             activity: components["schemas"]["RunRow"][];
             /** First Run */
             first_run: boolean;
+            sync_health: components["schemas"]["SyncHealthSummary"];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4437,6 +4566,14 @@ export interface components {
             unit?: string | null;
             /** Pct */
             pct?: number | null;
+            /** Overall Pct */
+            overall_pct?: number | null;
+            /** Sources Total */
+            sources_total?: number | null;
+            /** Sources Done */
+            sources_done?: number | null;
+            /** Current Source */
+            current_source?: string | null;
             /** Eta S */
             eta_s?: number | null;
             /** Message */
@@ -5283,6 +5420,21 @@ export interface components {
             /** Changes 7D */
             changes_7d: number;
         };
+        /** SyncHealthSummary */
+        SyncHealthSummary: {
+            /** State */
+            state: string;
+            /** Label */
+            label: string;
+            /** Success Ratio */
+            success_ratio?: number | null;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /** Last Run Status */
+            last_run_status?: string | null;
+            /** Last Run Id */
+            last_run_id?: number | null;
+        };
         /**
          * SyncQueued
          * @description Result of "Sync all": one run per eligible source, never a mixed-source result.
@@ -5633,7 +5785,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -9095,6 +9247,85 @@ export interface operations {
             };
         };
     };
+    api_ai_prompts_api_ai_prompts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_ack_disclosure_api_ai_ack_disclosure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisclosureBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_ai_agents_setup_api_ai_agents_setup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
     api_draft_brief_api_ai_draft_brief_post: {
         parameters: {
             query?: never;
@@ -9925,7 +10156,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -13382,6 +13613,85 @@ export interface operations {
                 content: {
                     "application/json": {
                         [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_prompts_api_ai_prompts_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_ack_disclosure_api_ai_ack_disclosure_post_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisclosureBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_ai_agents_setup_api_ai_agents_setup_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
                     };
                 };
             };

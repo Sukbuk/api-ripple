@@ -485,12 +485,22 @@ class AttentionItem(BaseModel):
     last_run_at: str | None
 
 
+class SyncHealthSummary(BaseModel):
+    state: str
+    label: str
+    success_ratio: float | None = None
+    last_success_at: str | None = None
+    last_run_status: str | None = None
+    last_run_id: int | None = None
+
+
 class GlobalOverview(BaseModel):
     totals: OverviewTotals
     domains: list[DomainCard]
     needs_attention: list[AttentionItem]
     activity: list[RunRow]
     first_run: bool
+    sync_health: SyncHealthSummary
 
 
 class SearchSource(BaseModel):

@@ -4,6 +4,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      draft:
+        description: Create a draft GitHub release
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -56,9 +61,11 @@ jobs:
           configPath: src-tauri/tauri.release.conf.json
           tagName: v__VERSION__
           releaseName: APIRipple v__VERSION__
-          releaseBody: Unsigned desktop installers and browser archives.
-          releaseDraft: true
-          prerelease: false
+          releaseBody: |
+            Pilot builds are **unsigned**. See [install guide](https://github.com/Sukbuk/api-ripple/blob/main/docs/guide/install.md) for SmartScreen / Gatekeeper steps.
+            Browser archives are CI artifacts only (not attached to alpha releases).
+          releaseDraft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
 
   build-browser:
     strategy:
@@ -88,6 +95,10 @@ jobs:
           path: dist/apiripple-*-browser.*
 
   docker-image:
+    if: >-
+      startsWith(github.ref, 'refs/tags/') &&
+      !contains(github.ref_name, 'alpha') &&
+      !contains(github.ref_name, 'beta')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -104,6 +115,4 @@ jobs:
           file: docker/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:latest
-            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+          tags: ghcr.io/${{ github.repository }}:${{ github.ref_name }}

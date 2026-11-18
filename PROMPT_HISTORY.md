@@ -178,3 +178,5 @@ analyze the plans, implement what is next
 continue
 
 analyze plans and continue implementation
+
+Ok next phase of implementation

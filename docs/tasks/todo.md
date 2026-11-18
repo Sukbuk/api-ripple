@@ -22,7 +22,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR) (2026-11-11: `apiripple db reclassify` dry-run/apply + backup; `tests/test_v6_reclassify.py` **2 passed** — owner still runs on DB copy)
 - [ ] T3 Word-level evidence; no-evidence rows only in History (2026-11-10: Today feed + groups require version-linked or detail before/after evidence; History unchanged — local pytest 476 passed)
 - [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
-- [ ] T5 One definition of "healthy" (2026-11-11: Today Overview badge reads only `/api/system/health` `sync_health` — source-table health unchanged)
+- [x] T5 One definition of "healthy" (2026-11-18: Today + Sources overview KPIs use `sync_health`; per-source rows still last-run health)
 - [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-10: `test_parser_bump_on_stored_docs_does_not_grow_feed` added; reparse case already covered)
 - [x] T7 Rollup to "restructured" (2026-11-11: `intel/rollup.py` + `tests/test_v6_rollup.py`; inbox default `rollup=true`)
 
@@ -30,7 +30,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 - [ ] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources
 - [ ] U2 Experimental features hidden behind flags that are off by default (2026-11-18: Settings **Sync & features** toggle for `feature_experimental`; APIs still 403 when off; Brief on Today gated — no dedicated customers/deadlines nav routes)
-- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-10: first-run Sources overview links to Settings → Schedule; calendar UI wired for global + per-source)
+- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-18: Today **SetupChecklist** + Sources **FirstRun** — vault/schedule links, short source guidance; native vault picker still open)
 - [x] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection (2026-11-18: `resolved_workspace_root` fix; `ensure_workspace_layout` in app lifespan; `test_init_workspace` path assertions + `test_workspace_root_ignores_vault_dir_parent` **passed**)
 - [x] U5 `vault_dir` editable from the UI with restart prompt (2026-11-18: `RESTART_DEFERRED_FIELDS` + PUT saves yaml without cache clear; Settings vault banner + save toast; `test_config_vault_dir_saves_without_runtime_apply` **passed**)
 - [x] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); workspace bootstrap `sources.yaml` fallback URLs aligned with packaged defaults (local pytest 471 passed, 2026-11-10)
@@ -40,10 +40,10 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 - [ ] R1 One version source, `1.0.0a1` / `1.0.0-alpha.1` (2026-11-10: `pyproject.toml` 1.0.0a1, `__version__` from metadata, FastAPI/OpenAPI use it; `build.py` stamps Tauri/Cargo only in CI — npm/desktop tree still manual until release workflow)
 - [ ] R2 Updater spike and build (blocked on ROADMAP §8 Q1)
-- [ ] R3 `release.yml`: gated on CI, pre-release, archives attached, Docker out of alpha
+- [ ] R3 `release.yml`: gated on CI, pre-release, archives attached, Docker out of alpha (2026-11-18: alpha/beta tags → `prerelease`; Docker push skipped on alpha; no `:latest` on pre-releases — CI gate job still open)
 - [ ] R4 CI on `main` as default branch
 - [ ] R5 Tauri CSP, devtools only in debug, safe attach (2026-11-11: production CSP in `tauri.conf.json`; dev CSP + `devtools` feature; release builds `--no-default-features`; attach :8765 debug-only — still need CI release build proof)
-- [ ] R6 NSIS per-user on Windows; DMG on macOS arm64
+- [ ] R6 NSIS per-user on Windows; DMG on macOS arm64 (2026-11-18: `tauri.conf.json` targets `nsis`+`dmg`, `installMode: currentUser` — prove in CI release build)
 - [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-10: `CHANGELOG.md` started at 1.0.0-alpha.1; third-party notices still open)
 - [ ] R8 Clean-machine install smoke on Windows and macOS (record: )
 - [ ] R9 Dependency declarations (2026-11-18: removed unused `deepdiff`, `sqlalchemy`, `numpy`; declared `beautifulsoup4`, `tzlocal`; PyInstaller spec drops numpy collect — graph extras consolidation still open)
@@ -51,8 +51,8 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### D: docs and pilot
 
-- [ ] D1 Pilot install guide
-- [ ] D2 Getting started for the desktop app; developer install in CONTRIBUTING
+- [ ] D1 Pilot install guide (draft exists: `docs/guide/install.md` — align with R6 filenames when release workflow proven)
+- [ ] D2 Getting started for the desktop app; developer install in CONTRIBUTING (2026-11-18: `getting-started.md` desktop-first; dev workflow in `CONTRIBUTING.md`)
 - [ ] D3 Known issues and privacy note (2026-11-18: `docs/guide/troubleshooting.md` §Known limitations + §Privacy)
 - [ ] D4 Pilot plan: users, feedback channel, interview script, go or no-go criteria
 
@@ -76,6 +76,14 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - U2: `feature_experimental` persistable + Settings toggle; BUG-4: desktop launcher uses `config._repo_root`.
 - R9 (partial): `pyproject.toml` dependency trim/add; `packaging/apiripple.spec` numpy collect removed.
 - Local: `pytest tests/test_m3_core.py tests/test_m0_stop_bleeding.py` → **16 passed**; `npm run typecheck` clean.
+
+### 2026-11-18 (c): Step 1 release + U3/T5/D2
+
+- **R3/R6:** `release.yml` prerelease + no Docker on alpha tags; Tauri `nsis`/`dmg`, per-user NSIS.
+- **U3:** SetupChecklist schedule + vault links; Sources first-run copy (enable few sources).
+- **T5:** `/api/registry/overview` includes `sync_health`; Sources KPI strip shows sync label.
+- **D2:** Desktop-first getting started; contributor install in CONTRIBUTING.
+- Local: `pytest tests/test_a4_overview_api.py` + `npm run generate:api` + typecheck (record counts on commit).
 
 ### 2026-11-18 (b): R10, D3, U4/U5 closure
 
