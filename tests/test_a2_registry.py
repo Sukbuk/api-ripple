@@ -174,6 +174,14 @@ def test_migrations_are_discovered_with_checksums(store: Store, tmp_path: Path) 
     conn.close()
 
 
+def test_fresh_db_migration_skips_pre_backup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+    monkeypatch.setattr(migrate_runner, "_backup_db", lambda _c: calls.append(1) or None)
+    store = Store(tmp_path / "state.db")
+    store.init_schema()
+    assert calls == []
+
+
 def test_legacy_migration_rows_are_backfilled(store: Store) -> None:
     conn = sqlite3.connect(store.db_path)
     conn.execute("UPDATE schema_migrations SET checksum = NULL")

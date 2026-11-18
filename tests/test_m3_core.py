@@ -9,7 +9,8 @@ from apiripple.fetch.policy import FetchPolicyError, validate_fetch_url
 from apiripple.init_workspace import run_init
 from apiripple.store.db import Store
 from apiripple.web.scheduler import APP_STATE_KEY, DEFAULT_WEEKLY_SCHEDULE_CRON
-from apiripple.workspace import ensure_workspace_layout, user_workspace_root
+from apiripple.config import Settings
+from apiripple.workspace import default_paths, ensure_workspace_layout, resolved_workspace_root, user_workspace_root
 
 
 def test_fetch_policy_blocks_localhost(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -62,12 +63,30 @@ def test_init_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     from apiripple.config import clear_settings_cache, get_settings
 
     clear_settings_cache()
-    store = Store(get_settings().db_path())
+    settings = get_settings()
+    paths = default_paths(settings)
+    assert paths["config"] == ws / "config"
+    assert paths["data"] == ws / "data"
+    assert paths["vault"] == ws / "vault"
+    store = Store(settings.db_path())
     raw = store.get_app_state(APP_STATE_KEY)
     assert isinstance(raw, dict)
     assert raw.get("enabled") is True
     assert raw.get("cron") == DEFAULT_WEEKLY_SCHEDULE_CRON
     assert raw.get("mode") == "cron"
+
+
+def test_workspace_root_ignores_vault_dir_parent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """U4: vault_dir alone must not redefine config/data workspace root."""
+    vault = tmp_path / "custom-vault"
+    vault.mkdir()
+    settings = Settings(vault_dir=vault)
+    root = resolved_workspace_root(settings)
+    assert root != vault.parent
+    paths = default_paths(settings)
+    assert paths["vault"] == vault
+    assert paths["config"] == root / "config"
+    assert paths["data"] == root / "data"
 
 
 def test_workspace_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

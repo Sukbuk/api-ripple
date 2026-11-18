@@ -61,6 +61,7 @@ def apply_sql_migrations(conn: sqlite3.Connection) -> list[int]:
     }
     files = discover_migrations()
     newly: list[int] = []
+    pending: list[int] = []
     for version in sorted(files):
         sql = files[version].read_text(encoding="utf-8")
         digest = _checksum(sql)
@@ -75,7 +76,15 @@ def apply_sql_migrations(conn: sqlite3.Connection) -> list[int]:
                     f"{files[version].name} changed after it was applied; add a new migration instead"  # noqa: E501
                 )
             continue
+        pending.append(version)
+
+    # R10: one backup per upgrade batch; skip on a brand-new empty database.
+    if pending and recorded:
         _backup_db(conn)
+
+    for version in pending:
+        sql = files[version].read_text(encoding="utf-8")
+        digest = _checksum(sql)
         conn.executescript(sql)
         conn.execute(
             "INSERT INTO schema_migrations (version, applied_at, checksum) VALUES (?, ?, ?)",

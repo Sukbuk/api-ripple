@@ -73,6 +73,53 @@ def test_config_rejects_restart_only_fields(
         assert r.status_code == 403
 
 
+def test_config_vault_dir_saves_without_runtime_apply(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+  # Vault path is env-bound in the default test client fixture; yaml-only for this case.
+    cfg = tmp_path / "config"
+    data = tmp_path / "data"
+    vault = data / "vault"
+    for p in (data, vault, cfg):
+        p.mkdir(parents=True)
+    (vault / PATH_MARKER).write_text("test", encoding="utf-8")
+    (cfg / "settings.yaml").write_text(
+        f"vault_dir: {vault.as_posix()}\n",
+        encoding="utf-8",
+    )
+    (cfg / "sources.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "toc_base_url": "https://example.com",
+                "page_base_url": "https://example.com",
+                "portal_base_url": "https://example.com",
+                "sources": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("TAS_VAULT_DIR", raising=False)
+    monkeypatch.delenv("APIRIPPLE_VAULT_DIR", raising=False)
+    monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
+    monkeypatch.setenv("TAS_DATA_DIR", str(data))
+    monkeypatch.setenv("TAS_DISABLE_API_AUTH", "1")
+    monkeypatch.setenv("TAS_TEST_ALLOW_HOSTS", "testserver")
+    clear_settings_cache()
+    new_vault = tmp_path / "vault-b"
+    new_vault.mkdir()
+    (new_vault / PATH_MARKER).write_text("test", encoding="utf-8")
+    before = get_settings().resolved_vault_dir()
+    with TestClient(app) as client:
+        r = client.put("/api/config", json={"vault_dir": str(new_vault)})
+        assert r.status_code == 200
+        body = r.json()
+        assert body.get("restart_required") is True
+        assert "vault_dir" in body.get("restart_fields", [])
+        assert get_settings().resolved_vault_dir() == before
+    text = (cfg / "settings.yaml").read_text(encoding="utf-8")
+    assert str(new_vault) in text
+
+
 def test_vault_put_rejects_non_markdown(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     with _client(tmp_path, monkeypatch) as client:
         settings = get_settings()

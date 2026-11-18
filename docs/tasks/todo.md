@@ -29,10 +29,10 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 ### U: navigation and first run
 
 - [ ] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources
-- [ ] U2 Experimental features hidden behind flags that are off by default (2026-11-11: customers, deadlines, briefs APIs return 403 unless `feature_experimental`; Settings hides AI/Neo4j sections and maintenance graph actions when flags off; status bar Neo4j hidden; command palette gated — no customer/deadlines routes in web nav yet)
+- [ ] U2 Experimental features hidden behind flags that are off by default (2026-11-18: Settings **Sync & features** toggle for `feature_experimental`; APIs still 403 when off; Brief on Today gated — no dedicated customers/deadlines nav routes)
 - [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-10: first-run Sources overview links to Settings → Schedule; calendar UI wired for global + per-source)
-- [ ] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection
-- [ ] U5 `vault_dir` editable from the UI with restart prompt
+- [x] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection (2026-11-18: `resolved_workspace_root` fix; `ensure_workspace_layout` in app lifespan; `test_init_workspace` path assertions + `test_workspace_root_ignores_vault_dir_parent` **passed**)
+- [x] U5 `vault_dir` editable from the UI with restart prompt (2026-11-18: `RESTART_DEFERRED_FIELDS` + PUT saves yaml without cache clear; Settings vault banner + save toast; `test_config_vault_dir_saves_without_runtime_apply` **passed**)
 - [x] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); workspace bootstrap `sources.yaml` fallback URLs aligned with packaged defaults (local pytest 471 passed, 2026-11-10)
 - [x] U7 Theme flash and font 404s (2026-11-11: `public/theme-prepaint.js` replaces inline script; ArtifaktElement local() overrides in `index.css`; `public/fonts/README.md`)
 
@@ -46,19 +46,19 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] R6 NSIS per-user on Windows; DMG on macOS arm64
 - [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-10: `CHANGELOG.md` started at 1.0.0-alpha.1; third-party notices still open)
 - [ ] R8 Clean-machine install smoke on Windows and macOS (record: )
-- [ ] R9 Dependency declarations
-- [ ] R10 One migration backup per upgrade
+- [ ] R9 Dependency declarations (2026-11-18: removed unused `deepdiff`, `sqlalchemy`, `numpy`; declared `beautifulsoup4`, `tzlocal`; PyInstaller spec drops numpy collect — graph extras consolidation still open)
+- [ ] R10 One migration backup per upgrade (2026-11-18: `migrate_runner` one backup per pending batch; skip when `recorded` empty; `test_fresh_db_migration_skips_pre_backup` **passed**)
 
 ### D: docs and pilot
 
 - [ ] D1 Pilot install guide
 - [ ] D2 Getting started for the desktop app; developer install in CONTRIBUTING
-- [ ] D3 Known issues and privacy note
+- [ ] D3 Known issues and privacy note (2026-11-18: `docs/guide/troubleshooting.md` §Known limitations + §Privacy)
 - [ ] D4 Pilot plan: users, feedback channel, interview script, go or no-go criteria
 
 ### Low-hanging bugs
 
-- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-10: BUG-1–8 as before; 2026-11-11: BUG-10 golden `humanize_change_line` for "New page discovered"; BUG-9: dropped `apiripple/reparse.py` shim (imports use `pipeline.reparse`); `core/document.py` kept for v4 neutral model
+- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-10: BUG-1–8 as before; 2026-11-11: BUG-10; BUG-9 shim removed; 2026-11-18: BUG-4 launcher uses `config._repo_root`; BUG-7 covered by `test_rewrite_portal_avoids_doubled_en_docs_prefix`
 
 ### Release
 
@@ -66,6 +66,23 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
 ## Review
+
+### 2026-11-18: U4 workspace root + U5 vault path via API
+
+- `source/apiripple/workspace.py`: workspace root from `data_dir` / `config_dir` / platformdirs only (not `vault_dir.parent`).
+- `restart_only.py`: `vault_dir` moved to `RESTART_DEFERRED_FIELDS`; dashboard PUT returns `restart_required` + `restart_fields`.
+- Settings **Vault** section: persistent restart banner; save shows toast when a restart is needed.
+- `web/app.py` lifespan calls `ensure_workspace_layout` (serve matches `init` directory layout).
+- U2: `feature_experimental` persistable + Settings toggle; BUG-4: desktop launcher uses `config._repo_root`.
+- R9 (partial): `pyproject.toml` dependency trim/add; `packaging/apiripple.spec` numpy collect removed.
+- Local: `pytest tests/test_m3_core.py tests/test_m0_stop_bleeding.py` → **16 passed**; `npm run typecheck` clean.
+
+### 2026-11-18 (b): R10, D3, U4/U5 closure
+
+- R10: migration runner backs up once per pending batch when the DB already has migrations applied.
+- D3: troubleshooting guide sections for alpha limitations and privacy.
+- U4/U5 marked done with tests above; `feature_experimental` Settings toggle (U2 partial).
+- Local: full `pytest tests/` → **488 passed**, 7 warnings (~8 min).
 
 ### 2026-11-12: git branch cleanup
 

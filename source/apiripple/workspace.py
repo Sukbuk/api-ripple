@@ -25,8 +25,6 @@ def resolved_workspace_root(settings: Settings) -> Path:
         return settings.data_dir.parent
     if settings.config_dir is not None:
         return settings.config_dir.parent
-    if settings.vault_dir is not None:
-        return settings.vault_dir.parent
     return user_workspace_root()
 
 

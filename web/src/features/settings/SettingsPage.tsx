@@ -75,6 +75,7 @@ export default function SettingsPage() {
     feature_graph: true,
     feature_neo4j: false,
     feature_ai: false,
+    feature_experimental: false,
     ai_provider: "off",
     ai_model: "",
     claude_cli_path: "",
@@ -116,6 +117,7 @@ export default function SettingsPage() {
       feature_graph: Boolean(data?.settings?.feature_graph ?? true),
       feature_neo4j: Boolean(data?.settings?.feature_neo4j ?? false),
       feature_ai: Boolean(data?.settings?.feature_ai ?? false),
+      feature_experimental: Boolean(data?.settings?.feature_experimental ?? false),
       ai_provider: String(data?.settings?.ai_provider ?? "off"),
       ai_model: String(data?.settings?.ai_model ?? ""),
       claude_cli_path: String(data?.settings?.claude_cli_path ?? ""),
@@ -147,6 +149,7 @@ export default function SettingsPage() {
       feature_graph: Boolean(s.feature_graph ?? true),
       feature_neo4j: Boolean(s.feature_neo4j ?? false),
       feature_ai: Boolean(s.feature_ai ?? false),
+      feature_experimental: Boolean(s.feature_experimental ?? false),
       ai_provider: String(s.ai_provider ?? "off"),
       ai_model: String(s.ai_model ?? ""),
       claude_cli_path: String(s.claude_cli_path ?? ""),
@@ -186,9 +189,21 @@ export default function SettingsPage() {
       if (neo4j_password) {
         body.neo4j_password = neo4j_password;
       }
-      await putJson("/api/config", body);
+      const res = await putJson<{ restart_required?: boolean; restart_fields?: string[] }>(
+        "/api/config",
+        body,
+      );
       setForm((prev) => ({ ...prev, neo4j_password: "" }));
-      appNotify({ title: "Saved", description: "Settings updated." });
+      if (res.restart_required) {
+        const fields = (res.restart_fields ?? []).join(", ") || "path settings";
+        appNotify({
+          title: "Saved — restart required",
+          description: `Restart APIRipple for ${fields} to take effect.`,
+          duration: 12000,
+        });
+      } else {
+        appNotify({ title: "Saved", description: "Settings updated." });
+      }
       await refetch();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Save failed";
@@ -264,6 +279,18 @@ export default function SettingsPage() {
           {section === "vault" ? (
             <Stack gap="md" className="pt-2">
               <SectionHeader title="Vault" description="Obsidian vault directory on disk." />
+              <DismissibleBanner
+                variant="informational"
+                bannerKey="settings-vault-restart"
+                notifyTitle="Vault path"
+                notifyDescription="Changing the vault directory requires an app restart before sync and Library use the new folder."
+              >
+                <BannerTitle>Restart after changing the vault path</BannerTitle>
+                <BannerDescription>
+                  The running server keeps the previous vault until you quit and reopen APIRipple (or
+                  restart <code className="text-xs">apiripple serve</code>).
+                </BannerDescription>
+              </DismissibleBanner>
               <FormSection label="Vault directory">
                 <Input
                   value={form.vault_dir}
@@ -295,6 +322,15 @@ export default function SettingsPage() {
                   checked={form.feature_neo4j}
                   onCheckedChange={(v: boolean) => setForm({ ...form, feature_neo4j: v })}
                   disabled={!form.feature_graph}
+                />
+              </FormSection>
+              <FormSection
+                label="Experimental (alpha+)"
+                description="Brief builder, customer manifests, and deadlines APIs. Off by default."
+              >
+                <Switch
+                  checked={form.feature_experimental}
+                  onCheckedChange={(v: boolean) => setForm({ ...form, feature_experimental: v })}
                 />
               </FormSection>
             </Stack>

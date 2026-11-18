@@ -10,17 +10,10 @@ from pathlib import Path
 
 from rich.console import Console
 
+from apiripple.config import _repo_root
 from apiripple.desktop.shell import resolve_shell
 
 console = Console()
-
-
-def _repo_root() -> Path:
-    here = Path(__file__).resolve()
-    for parent in [here, *here.parents]:
-        if (parent / "pyproject.toml").exists():
-            return parent
-    return here.parents[2]
 
 
 def run_desktop(*, shell: str | None = None) -> None:
