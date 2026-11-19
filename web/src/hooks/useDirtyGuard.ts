@@ -21,5 +21,11 @@ export function useDirtyGuard<T>(baseline: T, current: T, isEqual?: (a: T, b: T)
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
-  return { dirty, markSaved, resetToBaseline: () => setSavedBaseline(baseline) };
+  return {
+    dirty,
+    markSaved,
+    /** Align dirty baseline with server state after a successful save (avoids stale closure on refetch). */
+    markBaseline: setSavedBaseline,
+    resetToBaseline: () => setSavedBaseline(baseline),
+  };
 }

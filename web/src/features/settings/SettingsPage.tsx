@@ -29,6 +29,61 @@ import AppearanceSettings from "@/theme/AppearanceSettings";
 import GlobalScheduleEditor from "@/features/schedule/GlobalScheduleEditor";
 import { useFeatures } from "@/hooks/useFeatures";
 
+type SettingsComparable = {
+  max_concurrency: number;
+  requests_per_second: number;
+  sdk_member_limit: number;
+  vault_dir: string;
+  neo4j_uri: string;
+  neo4j_user: string;
+  neo4j_password_set: boolean;
+  neo4j_password_locked: boolean;
+  neo4j_database: string;
+  feature_graph: boolean;
+  feature_neo4j: boolean;
+  feature_ai: boolean;
+  feature_experimental: boolean;
+  feature_coaching_decks: boolean;
+  ai_provider: string;
+  ai_model: string;
+  claude_cli_path: string;
+  ai_disclosure_acknowledged: boolean;
+  ai_cli_visible_on_failure: boolean;
+};
+
+function settingsComparableFromApi(s: Record<string, unknown> | undefined): SettingsComparable {
+  return {
+    max_concurrency: Number(s?.max_concurrency ?? 8),
+    requests_per_second: Number(s?.requests_per_second ?? 4),
+    sdk_member_limit: Number(s?.sdk_member_limit ?? 500),
+    vault_dir: String(s?.vault_dir ?? ""),
+    neo4j_uri: String(s?.neo4j_uri ?? ""),
+    neo4j_user: String(s?.neo4j_user ?? ""),
+    neo4j_password_set: Boolean(s?.neo4j_password_set ?? false),
+    neo4j_password_locked: Boolean(s?.neo4j_password_locked ?? false),
+    neo4j_database: String(s?.neo4j_database ?? ""),
+    feature_graph: Boolean(s?.feature_graph ?? true),
+    feature_neo4j: Boolean(s?.feature_neo4j ?? false),
+    feature_ai: Boolean(s?.feature_ai ?? false),
+    feature_experimental: Boolean(s?.feature_experimental ?? false),
+    feature_coaching_decks: Boolean(s?.feature_coaching_decks ?? false),
+    ai_provider: String(s?.ai_provider ?? "off"),
+    ai_model: String(s?.ai_model ?? ""),
+    claude_cli_path: String(s?.claude_cli_path ?? ""),
+    ai_disclosure_acknowledged: Boolean(s?.ai_disclosure_acknowledged ?? false),
+    ai_cli_visible_on_failure: Boolean(s?.ai_cli_visible_on_failure ?? false),
+  };
+}
+
+function settingsFormFromApi(s: Record<string, unknown> | undefined) {
+  const base = settingsComparableFromApi(s);
+  return { ...base, neo4j_password: "" };
+}
+
+function formComparable(form: SettingsComparable & { neo4j_password?: string }): SettingsComparable {
+  return settingsComparableFromApi(form as unknown as Record<string, unknown>);
+}
+
 const SETTINGS_SECTIONS: [string, string][] = [
   ["general", "General"],
   ["vault", "Vault"],
@@ -106,60 +161,19 @@ export default function SettingsPage() {
   }, [section, visibleSections]);
 
   const serverBaseline = useMemo(
-    () => ({
-      max_concurrency: Number(data?.settings?.max_concurrency ?? 8),
-      requests_per_second: Number(data?.settings?.requests_per_second ?? 4),
-      sdk_member_limit: Number(data?.settings?.sdk_member_limit ?? 500),
-      vault_dir: String(data?.settings?.vault_dir ?? ""),
-      neo4j_uri: String(data?.settings?.neo4j_uri ?? ""),
-      neo4j_user: String(data?.settings?.neo4j_user ?? ""),
-      neo4j_password_set: Boolean(data?.settings?.neo4j_password_set ?? false),
-      neo4j_password_locked: Boolean(data?.settings?.neo4j_password_locked ?? false),
-      neo4j_database: String(data?.settings?.neo4j_database ?? ""),
-      feature_graph: Boolean(data?.settings?.feature_graph ?? true),
-      feature_neo4j: Boolean(data?.settings?.feature_neo4j ?? false),
-      feature_ai: Boolean(data?.settings?.feature_ai ?? false),
-      feature_experimental: Boolean(data?.settings?.feature_experimental ?? false),
-      feature_coaching_decks: Boolean(data?.settings?.feature_coaching_decks ?? false),
-      ai_provider: String(data?.settings?.ai_provider ?? "off"),
-      ai_model: String(data?.settings?.ai_model ?? ""),
-      claude_cli_path: String(data?.settings?.claude_cli_path ?? ""),
-      ai_disclosure_acknowledged: Boolean(data?.settings?.ai_disclosure_acknowledged ?? false),
-      ai_cli_visible_on_failure: Boolean(data?.settings?.ai_cli_visible_on_failure ?? false),
-    }),
+    () => settingsComparableFromApi(data?.settings),
     [data?.settings],
   );
-  const dirtyComparable = useMemo(() => {
-    const { neo4j_password, ...rest } = form;
-    return neo4j_password ? { ...rest, neo4j_password } : rest;
-  }, [form]);
-  const { dirty, resetToBaseline } = useDirtyGuard(serverBaseline, dirtyComparable);
+  const dirtyComparable = useMemo(() => formComparable(form), [form]);
+  const { dirty: formDirty, resetToBaseline, markBaseline } = useDirtyGuard(
+    serverBaseline,
+    dirtyComparable,
+  );
+  const dirty = formDirty || form.neo4j_password.trim().length > 0;
 
   useEffect(() => {
-    const s = data?.settings;
-    if (!s) return;
-    setForm({
-      max_concurrency: Number(s.max_concurrency ?? 8),
-      requests_per_second: Number(s.requests_per_second ?? 4),
-      sdk_member_limit: Number(s.sdk_member_limit ?? 500),
-      vault_dir: String(s.vault_dir ?? ""),
-      neo4j_uri: String(s.neo4j_uri ?? ""),
-      neo4j_user: String(s.neo4j_user ?? ""),
-      neo4j_password: "",
-      neo4j_password_set: Boolean(s.neo4j_password_set ?? false),
-      neo4j_password_locked: Boolean(s.neo4j_password_locked ?? false),
-      neo4j_database: String(s.neo4j_database ?? ""),
-      feature_graph: Boolean(s.feature_graph ?? true),
-      feature_neo4j: Boolean(s.feature_neo4j ?? false),
-      feature_ai: Boolean(s.feature_ai ?? false),
-      feature_experimental: Boolean(s.feature_experimental ?? false),
-      feature_coaching_decks: Boolean(s.feature_coaching_decks ?? false),
-      ai_provider: String(s.ai_provider ?? "off"),
-      ai_model: String(s.ai_model ?? ""),
-      claude_cli_path: String(s.claude_cli_path ?? ""),
-      ai_disclosure_acknowledged: Boolean(s.ai_disclosure_acknowledged ?? false),
-      ai_cli_visible_on_failure: Boolean(s.ai_cli_visible_on_failure ?? false),
-    });
+    if (!data?.settings) return;
+    setForm(settingsFormFromApi(data.settings));
   }, [data]);
 
   const { data: aiStatus } = useQuery({
@@ -189,9 +203,34 @@ export default function SettingsPage() {
         neo4j_password_locked: _locked,
         ...payload
       } = form;
-      const body: Record<string, unknown> = { ...payload };
+      const body: Record<string, unknown> = {};
+      (Object.keys(serverBaseline) as (keyof typeof serverBaseline)[]).forEach((key) => {
+        const next = payload[key as keyof typeof payload];
+        const prev = serverBaseline[key];
+        if (next === undefined) return;
+        if (typeof prev === "number") {
+          if (Number(next) !== prev) body[key] = next;
+          return;
+        }
+        if (typeof prev === "boolean") {
+          if (Boolean(next) !== prev) body[key] = next;
+          return;
+        }
+        if (String(next) !== String(prev)) body[key] = next;
+      });
       if (neo4j_password) {
         body.neo4j_password = neo4j_password;
+      }
+      // Restart-only fields are persisted via settings.yaml, not dashboard PUT (SEC-2).
+      for (const key of [
+        "ui_bind_host",
+        "config_dir",
+        "data_dir",
+        "staging_dir",
+        "neo4j_uri",
+        "user_agent",
+      ]) {
+        delete body[key];
       }
       const res = await putJson<{ restart_required?: boolean; restart_fields?: string[] }>(
         "/api/config",
@@ -208,7 +247,12 @@ export default function SettingsPage() {
       } else {
         appNotify({ title: "Saved", description: "Settings updated." });
       }
-      await refetch();
+      const refreshed = await refetch();
+      if (refreshed.data?.settings) {
+        const snap = settingsComparableFromApi(refreshed.data.settings);
+        setForm(settingsFormFromApi(refreshed.data.settings));
+        markBaseline(snap);
+      }
       await queryClient.invalidateQueries({ queryKey: ["features"] });
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Save failed";
@@ -229,9 +273,10 @@ export default function SettingsPage() {
 
   return (
     <PageFrame title="Settings" description="Paths, performance, Neo4j, and maintenance tasks.">
-      <PageBlock grow>
+      <PageBlock grow scroll={false} className="min-h-0">
       <StateBoundary isLoading={isLoading} error={error} onRetry={() => void refetch()}>
-        <div className="flex min-h-0 flex-1 gap-6">
+        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 gap-6 overflow-y-auto pb-4">
           <nav className="hidden w-44 shrink-0 flex-col gap-1 md:flex" aria-label="Settings sections">
             {visibleSections.map(([id, label]) => (
               <Button
@@ -570,14 +615,18 @@ export default function SettingsPage() {
           </div>
         </div>
         {dirty ? (
-          <div className="sticky bottom-0 mt-4 flex items-center justify-between gap-3 rounded-md border border-border bg-[var(--surface-100)] p-3">
+          <div
+            role="region"
+            aria-label="Unsaved settings"
+            className="shrink-0 flex items-center justify-between gap-3 border-t border-border bg-[var(--surface-100)] px-4 py-3"
+          >
             <Typography variant="body">You have unsaved changes</Typography>
             <Stack direction="row" gap="sm">
               <Button
                 variant="outline"
                 onClick={() => {
                   resetToBaseline();
-                  setForm({ ...serverBaseline, neo4j_password: "" });
+                  setForm(settingsFormFromApi(data?.settings));
                 }}
               >
                 Discard
@@ -586,6 +635,7 @@ export default function SettingsPage() {
             </Stack>
           </div>
         ) : null}
+        </div>
       </StateBoundary>
       </PageBlock>
     </PageFrame>

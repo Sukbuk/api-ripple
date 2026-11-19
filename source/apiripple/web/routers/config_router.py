@@ -83,14 +83,21 @@ def api_put_config(payload: ConfigUpdatePayload) -> dict[str, Any]:
     settings = get_settings()
     secret_updates = {k: updates.pop(k) for k in list(updates) if k in SECRET_FIELDS}
     restart_raw = {k: updates.pop(k) for k in list(updates) if k in RESTART_DEFERRED_FIELDS}
+    for key in list(updates):
+        if key not in RESTART_ONLY_FIELDS:
+            continue
+        current = getattr(settings, key, None)
+        proposed = updates[key]
+        if proposed is None or str(proposed) == str(current):
+            updates.pop(key)
+            continue
+        raise HTTPException(
+            status_code=403,
+            detail=f"{key} can only be changed in settings.yaml (restart required)",
+        )
     for key in updates:
         if key not in PERSIST_FIELDS:
             raise HTTPException(status_code=400, detail=f"Field not persistable: {key}")
-        if key in RESTART_ONLY_FIELDS:
-            raise HTTPException(
-                status_code=403,
-                detail=f"{key} can only be changed in settings.yaml (restart required)",
-            )
     restart_deferred: dict[str, Any] = {}
     for key, value in restart_raw.items():
         if value is None:
