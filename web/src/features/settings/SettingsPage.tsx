@@ -28,6 +28,7 @@ import { useJobAction } from "@/jobs/useJobAction";
 import AppearanceSettings from "@/theme/AppearanceSettings";
 import GlobalScheduleEditor from "@/features/schedule/GlobalScheduleEditor";
 import { useFeatures } from "@/hooks/useFeatures";
+import { isTauriShell, pickVaultDirectory } from "@/desktop/tauri";
 
 type SettingsComparable = {
   max_concurrency: number;
@@ -342,10 +343,26 @@ export default function SettingsPage() {
                 </BannerDescription>
               </DismissibleBanner>
               <FormSection label="Vault directory">
-                <Input
-                  value={form.vault_dir}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, vault_dir: e.target.value })}
-                />
+                <Stack gap="sm" className="flex-row flex-wrap items-end">
+                  <Input
+                    className="min-w-[16rem] flex-1"
+                    value={form.vault_dir}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, vault_dir: e.target.value })}
+                  />
+                  {isTauriShell() ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        void pickVaultDirectory().then((picked) => {
+                          if (picked) setForm({ ...form, vault_dir: picked });
+                        });
+                      }}
+                    >
+                      Browse…
+                    </Button>
+                  ) : null}
+                </Stack>
               </FormSection>
             </Stack>
           ) : null}

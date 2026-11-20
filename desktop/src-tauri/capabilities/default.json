@@ -9,6 +9,7 @@
     "autostart:default",
     "core:tray:default",
     "deep-link:default",
-    "notification:default"
+    "notification:default",
+    "dialog:default"
   ]
 }

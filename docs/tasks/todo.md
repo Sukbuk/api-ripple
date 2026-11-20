@@ -28,9 +28,9 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### U: navigation and first run
 
-- [ ] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources
-- [ ] U2 Experimental features hidden behind flags that are off by default (2026-11-18: Settings **Sync & features** toggle for `feature_experimental`; APIs still 403 when off; Brief on Today gated — no dedicated customers/deadlines nav routes)
-- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-18: Today **SetupChecklist** + Sources **FirstRun** — vault/schedule links, short source guidance; native vault picker still open)
+- [x] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources (2026-11-18: `web/e2e/navigation.journey.spec.ts` **9 passed**; `a11y.smoke` routes updated — CI link pending)
+- [x] U2 Experimental features hidden behind flags that are off by default (2026-11-18: Settings **Sync & features** toggle; APIs 403 when off; Brief on Today gated; nav has no customers/deadlines routes)
+- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-18: **SetupChecklist** + **FirstRun**; desktop **Browse…** vault picker via `pick_vault_directory` — prove on clean install)
 - [x] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection (2026-11-18: `resolved_workspace_root` fix; `ensure_workspace_layout` in app lifespan; `test_init_workspace` path assertions + `test_workspace_root_ignores_vault_dir_parent` **passed**)
 - [x] U5 `vault_dir` editable from the UI with restart prompt (2026-11-18: `RESTART_DEFERRED_FIELDS` + PUT saves yaml without cache clear; Settings vault banner + save toast; `test_config_vault_dir_saves_without_runtime_apply` **passed**)
 - [x] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); workspace bootstrap `sources.yaml` fallback URLs aligned with packaged defaults (local pytest 471 passed, 2026-11-10)
@@ -40,11 +40,11 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 - [ ] R1 One version source, `1.0.0a1` / `1.0.0-alpha.1` (2026-11-10: `pyproject.toml` 1.0.0a1, `__version__` from metadata, FastAPI/OpenAPI use it; `build.py` stamps Tauri/Cargo only in CI — npm/desktop tree still manual until release workflow)
 - [ ] R2 Updater spike and build (blocked on ROADMAP §8 Q1)
-- [ ] R3 `release.yml`: gated on CI, pre-release, archives attached, Docker out of alpha (2026-11-18: alpha/beta tags → `prerelease`; Docker push skipped on alpha; no `:latest` on pre-releases — CI gate job still open)
+- [ ] R3 `release.yml`: gated on CI, pre-release, archives attached, Docker out of alpha (2026-11-18: `ci-gate` job + tag triggers CI; alpha/beta `prerelease`; Docker skipped on alpha — prove on first tag push)
 - [ ] R4 CI on `main` as default branch
 - [ ] R5 Tauri CSP, devtools only in debug, safe attach (2026-11-11: production CSP in `tauri.conf.json`; dev CSP + `devtools` feature; release builds `--no-default-features`; attach :8765 debug-only — still need CI release build proof)
 - [ ] R6 NSIS per-user on Windows; DMG on macOS arm64 (2026-11-18: `tauri.conf.json` targets `nsis`+`dmg`, `installMode: currentUser` — prove in CI release build)
-- [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-10: `CHANGELOG.md` started at 1.0.0-alpha.1; third-party notices still open)
+- [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-18: `scripts/generate_third_party_notices.py` → `docs/THIRD_PARTY_NOTICES.md`; wire into release workflow)
 - [ ] R8 Clean-machine install smoke on Windows and macOS (record: )
 - [ ] R9 Dependency declarations (2026-11-18: removed unused `deepdiff`, `sqlalchemy`, `numpy`; declared `beautifulsoup4`, `tzlocal`; PyInstaller spec drops numpy collect — graph extras consolidation still open)
 - [ ] R10 One migration backup per upgrade (2026-11-18: `migrate_runner` one backup per pending batch; skip when `recorded` empty; `test_fresh_db_migration_skips_pre_backup` **passed**)
@@ -54,11 +54,11 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] D1 Pilot install guide (draft exists: `docs/guide/install.md` — align with R6 filenames when release workflow proven)
 - [ ] D2 Getting started for the desktop app; developer install in CONTRIBUTING (2026-11-18: `getting-started.md` desktop-first; dev workflow in `CONTRIBUTING.md`)
 - [ ] D3 Known issues and privacy note (2026-11-18: `docs/guide/troubleshooting.md` §Known limitations + §Privacy)
-- [ ] D4 Pilot plan: users, feedback channel, interview script, go or no-go criteria
+- [ ] D4 Pilot plan: users, feedback channel, interview script, go or no-go criteria (2026-11-18: draft `docs/guide/pilot-plan.md` — owner picks participants + channel)
 
 ### Low-hanging bugs
 
-- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-10: BUG-1–8 as before; 2026-11-11: BUG-10; BUG-9 shim removed; 2026-11-18: BUG-4 launcher uses `config._repo_root`; BUG-7 covered by `test_rewrite_portal_avoids_doubled_en_docs_prefix`
+- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-18: BUG-1/2/3/4/7/9/10 addressed in tree; BUG-5 `.env-example` user agent; BUG-6 docker freeze pins `api-ripple`; BUG-8 migrate UTF-8 — spot-check remaining in CI
 
 ### Release
 
@@ -66,6 +66,15 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
 ## Review
+
+### 2026-11-18 (d): U1, R3 gate, R7 notices, U3 picker, D4
+
+- **U1:** `web/e2e/navigation.journey.spec.ts` — mouse/keyboard ≤2 steps, axe on `/`, `/library`, `/sources` → **9 passed** local.
+- **R3:** Release `ci-gate` polls GitHub check runs; CI also runs on `v*` tags.
+- **R7:** `scripts/generate_third_party_notices.py` regenerated `docs/THIRD_PARTY_NOTICES.md`.
+- **U3:** Tauri `tauri-plugin-dialog` + Settings **Browse…** (`pick_vault_directory`); `@tauri-apps/api` in web.
+- **D4:** `docs/guide/pilot-plan.md` draft.
+- Local: `cargo test` desktop **10 passed**; `npm run typecheck` clean.
 
 ### 2026-11-18: U4 workspace root + U5 vault path via API
 

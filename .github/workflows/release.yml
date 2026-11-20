@@ -15,7 +15,51 @@ permissions:
   packages: write
 
 jobs:
+  ci-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip gate on manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "Manual release; verify CI on the commit before publishing."
+      - uses: actions/github-script@v7
+        if: github.event_name == 'push'
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+            const deadline = Date.now() + 45 * 60 * 1000;
+            const required = /^(python|web|e2e|docker|packaging|desktop)(\s|\(|$)/;
+            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+            while (Date.now() < deadline) {
+              const { data } = await github.rest.checks.listForRef({
+                owner,
+                repo,
+                ref: sha,
+                per_page: 100,
+              });
+              const runs = data.check_runs.filter((c) => required.test(c.name));
+              if (runs.length === 0) {
+                core.info("Waiting for CI check runs to appear…");
+                await sleep(30_000);
+                continue;
+              }
+              const failed = runs.filter((c) => c.conclusion === "failure" || c.conclusion === "cancelled");
+              if (failed.length) {
+                core.setFailed(`CI failed: ${failed.map((c) => c.name).join(", ")}`);
+                return;
+              }
+              const pending = runs.filter((c) => c.status !== "completed");
+              if (pending.length === 0) {
+                core.info(`CI green on ${runs.length} check runs for ${sha.slice(0, 7)}`);
+                return;
+              }
+              core.info(`Waiting on ${pending.length} check run(s)…`);
+              await sleep(30_000);
+            }
+            core.setFailed("Timed out waiting for CI on the tagged commit.");
+
   build-desktop:
+    needs: ci-gate
     strategy:
       fail-fast: false
       matrix:
@@ -68,6 +112,7 @@ jobs:
           prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
 
   build-browser:
+    needs: ci-gate
     strategy:
       fail-fast: false
       matrix:
@@ -95,6 +140,7 @@ jobs:
           path: dist/apiripple-*-browser.*
 
   docker-image:
+    needs: ci-gate
     if: >-
       startsWith(github.ref, 'refs/tags/') &&
       !contains(github.ref_name, 'alpha') &&

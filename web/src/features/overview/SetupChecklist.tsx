@@ -92,7 +92,7 @@ export default function SetupChecklist({
             Synced Markdown is stored locally{vaultDir ? ` at ${vaultDir}` : ""}. Open the folder in Obsidian when ready.
           </Typography>
           <Button variant="outline" size="sm" asChild>
-            <Link to="/settings#vault">Change vault path</Link>
+            <Link to="/settings#vault">Set vault path</Link>
           </Button>
         </Stack>
       ),

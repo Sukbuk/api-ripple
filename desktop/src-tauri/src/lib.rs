@@ -14,6 +14,7 @@ use nav::log_path_hint;
 use shell_log::ShellLogBuffer;
 use sidecar::{resolve_backend_url, BackendHandle};
 use tauri::{AppHandle, Manager, Url};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 use tray::install_tray;
@@ -89,6 +90,16 @@ async fn open_in_obsidian(app: AppHandle, note_path: Option<String>) -> Result<(
     Ok(())
 }
 
+#[tauri::command]
+fn pick_vault_directory(app: AppHandle) -> Result<Option<String>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Choose Obsidian vault folder")
+        .blocking_pick_folder();
+    Ok(picked.map(|p| p.to_string()))
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -96,6 +107,7 @@ pub fn run() {
             tray::show_main_window(app);
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_autostart::init(
@@ -124,7 +136,11 @@ pub fn run() {
             app_url: Mutex::new(None),
             shell_log: ShellLogBuffer::default(),
         })
-        .invoke_handler(tauri::generate_handler![open_in_obsidian, claude_cli::detect_claude_cli])
+        .invoke_handler(tauri::generate_handler![
+            open_in_obsidian,
+            pick_vault_directory,
+            claude_cli::detect_claude_cli
+        ])
         .setup(|app| {
             install_tray(app.handle())?;
 
