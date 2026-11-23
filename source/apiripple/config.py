@@ -143,6 +143,15 @@ class Settings(BaseSettings):
     feature_graph: bool = True
     feature_neo4j: bool = False
     feature_ai: bool = False
+    feature_experimental: bool = False
+    feature_coaching_decks: bool = False
+
+    # off | claude_cli | anthropic_api — see docs/guide/ai-providers.md
+    ai_provider: str = "off"
+    ai_model: str = ""
+    claude_cli_path: str = ""
+    ai_disclosure_acknowledged: bool = False
+    ai_cli_visible_on_failure: bool = False
 
     job_log_retention_days: int = 14
 

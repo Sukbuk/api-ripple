@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to APIRipple are documented here. Versioning follows PEP 440 in Python (`1.0.0a1`) and SemVer on desktop bundles (`1.0.0-alpha.1`).
+
+## [1.0.0-alpha.1] — unreleased
+
+### Added
+
+- Parser-upgrade baselines: diffs after a parser version change are recorded but hidden from the Today feed (`origin: parser_upgrade`).
+- Today feed shows only changes with displayable before/after evidence; full rows remain in History.
+- `feature_experimental` flag (default off) for briefs and related v6 P2 surfaces.
+
+### Fixed
+
+- Portal link rewriter no longer doubles `/en/docs` when the base URL already includes it.
+- Job worker and reparse failures are logged; broken `sources.yaml` is warned when building fetch allowlists.
+- User agent and docs point at `Sukbuk/api-ripple`; Anthropic model id overridable via `APIRIPPLE_ANTHROPIC_MODEL`.
+
+### Changed
+
+- Package version source is `pyproject.toml` `1.0.0a1`; FastAPI and OpenAPI export the same value.
+- `aps_toc` adapter version 2 (pairs with parser 2.1.0 semantics).

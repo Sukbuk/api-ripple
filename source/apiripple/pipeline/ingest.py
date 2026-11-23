@@ -12,7 +12,12 @@ from typing import TYPE_CHECKING, Any
 from apiripple.diff.engine import ChangeItem, PageChangeSet, diff_documents
 from apiripple.discovery.toc import DiscoveredPage
 from apiripple.parse.models import PageDocument
-from apiripple.pipeline.document_base import current_document_model, previous_document_snapshot
+from apiripple.pipeline.constants import PARSER_VERSION
+from apiripple.pipeline.document_base import (
+    current_document_model,
+    previous_document_snapshot,
+    stored_parser_version,
+)
 from apiripple.pipeline.notes import NoteBatch
 from apiripple.pipeline.stats import RunStats
 from apiripple.pipeline.version import persist_page_version
@@ -138,6 +143,12 @@ def ingest_document(
     previous = previous_document_snapshot(store, page_id=pid, page_key=key)
     diff = ctx.diff or default_diff
     change_set = diff(key, previous, doc)
+    if previous is not None:
+        prev_parser = stored_parser_version(store, page_key=key)
+        if prev_parser and prev_parser != PARSER_VERSION:
+            for item in change_set.items:
+                if item.origin == "upstream":
+                    item.origin = "parser_upgrade"
     if override_items is not None and previous is not None:
         # A stronger detector has classified this operation; its items replace the native
         # structured ones, and prose and description items are kept.

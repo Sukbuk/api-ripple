@@ -1,6 +1,6 @@
+import DismissibleBanner from "@/components/DismissibleBanner";
 import {
   Badge,
-  Banner,
   BannerDescription,
   Button,
   Checkbox,
@@ -151,9 +151,15 @@ export default function SettingsStep({ draft, patch, preview, previewError }: Pr
           saved or downloaded with a value: enter them in Postman.
         </Typography>
         {previewError ? (
-          <Banner variant="error" role="alert">
+          <DismissibleBanner
+            variant="error"
+            role="alert"
+            resetKey={previewError}
+            notifyTitle="Collection preview failed"
+            notifyDescription={previewError}
+          >
             <BannerDescription>{previewError}</BannerDescription>
-          </Banner>
+          </DismissibleBanner>
         ) : null}
         {!preview && !previewError ? (
           <Typography variant="body" className="text-[var(--foreground-muted)]">

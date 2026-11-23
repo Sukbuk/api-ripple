@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from apiripple import __version__
-from apiripple.agent import services
+from apiripple.agent import ai_prompts, services
 from apiripple.store.db import Store
 
 PROTOCOL_VERSION = "2025-03-26"
@@ -272,7 +272,10 @@ def handle_message(message: Any, store_factory: StoreFactory) -> dict[str, Any] 
     if method == "initialize":
         result: dict[str, Any] = {
             "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {"tools": {"listChanged": False}},
+            "capabilities": {
+                "tools": {"listChanged": False},
+                "prompts": {"listChanged": False},
+            },
             "serverInfo": {"name": SERVER_NAME, "version": __version__},
             "instructions": "Read-only access to API documentation and its change history.",
         }
@@ -285,6 +288,25 @@ def handle_message(message: Any, store_factory: StoreFactory) -> dict[str, Any] 
         if name not in _BY_NAME or not isinstance(args, dict):
             return _error(msg_id, INVALID_PARAMS, f"Unknown tool or bad arguments: {name}")
         result = call_tool(name, args, store_factory())
+    elif method == "prompts/list":
+        result = {"prompts": ai_prompts.prompt_catalog()}
+    elif method == "prompts/get":
+        prompt_name = params.get("name")
+        arguments = params.get("arguments") or {}
+        if not isinstance(prompt_name, str) or not isinstance(arguments, dict):
+            return _error(msg_id, INVALID_PARAMS, "prompt name and arguments are required")
+        try:
+            rendered = ai_prompts.render_prompt(prompt_name, arguments)
+        except ValueError as exc:
+            return _error(msg_id, INVALID_PARAMS, str(exc))
+        messages = [
+            {"role": "user", "content": {"type": "text", "text": rendered["user"]}},
+        ]
+        result = {
+            "description": f"APIRipple task {rendered['task_id']}",
+            "messages": messages,
+            "_meta": {"system": rendered["system"], "task_id": rendered["task_id"]},
+        }
     else:
         return _error(msg_id, METHOD_NOT_FOUND, f"Method not found: {method}")
     return {"jsonrpc": "2.0", "id": msg_id, "result": result}

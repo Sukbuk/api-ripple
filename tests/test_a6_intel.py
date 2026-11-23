@@ -29,7 +29,17 @@ FIXTURES = Path(__file__).parent / "fixtures" / "intel"
 
 
 def detail(sev: str, msg: str = "m", path: str = "p", **kw: Any) -> dict[str, Any]:
-    return {"message": msg, "severity": sev, "path": path, "event": "modified", **kw}
+    base: dict[str, Any] = {
+        "message": msg,
+        "severity": sev,
+        "path": path,
+        "event": "modified",
+        **kw,
+    }
+    if "before" not in base and "after" not in base:
+        base["before"] = "fixture-before"
+        base["after"] = "fixture-after"
+    return base
 
 
 @pytest.fixture
@@ -425,6 +435,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     monkeypatch.setenv("TAS_DATA_DIR", str(data))
     monkeypatch.setenv("TAS_VAULT_DIR", str(v))
     monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
+    monkeypatch.setenv("APIRIPPLE_FEATURE_EXPERIMENTAL", "1")
     clear_settings_cache()
     sched.shutdown_scheduler()
     with TestClient(app) as c:
@@ -527,15 +538,17 @@ async def test_a_confirmed_removal_is_a_breaking_change_row_but_a_first_miss_is_
     await sync(settings, net)  # first healthy miss: flagged only
     assert inbox.list_inbox(store, risk="breaking")["total"] == 0
     await sync(settings, net)  # second read of the same bytes (a 304): confirmed all the same
-    rows = inbox.list_inbox(store, risk="breaking")["items"]
+    rows = store.list_changes(risk="breaking")["items"]
     assert len(rows) == 1
     assert (
         rows[0]["operation"] == "removed" and rows[0]["risk_basis"] == "openapi:operation-removed"
     )
     assert "GET /items/{id}" in rows[0]["detail"]["message"]
-    assert rows[0]["before_version_id"] and not rows[0]["evidence_available"]
+    assert rows[0]["before_version_id"] and not rows[0].get("after_version_id")
+    # Feed hides rows without linked before/after versions (v6 P0.3); History keeps them.
+    assert inbox.list_inbox(store, risk="breaking")["total"] == 0
     await sync(settings, net)  # nothing new on later runs
-    assert inbox.list_inbox(store, risk="breaking")["total"] == 1
+    assert store.list_changes(risk="breaking")["total"] == 1
 
 
 def test_a_stale_source_is_reported_once_and_a_fresh_or_never_run_one_is_not(store: Store) -> None:

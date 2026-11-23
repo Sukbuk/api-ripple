@@ -12,7 +12,7 @@ tags:
 - aps/guide
 ---
 
-<!-- apiripple:begin v=2 sha=eb20781a5e13 -->
+<!-- apiripple:begin v=2 sha=f482b5c777d3 -->
 # Getting Started
 
 [View on APS Portal](https://aps.autodesk.com/en/docs/acc/v1/developers-guide/getting-started/)
@@ -21,5 +21,5 @@ tags:
 
 Use Bearer<token> in the Authorization header.
 
-See [overview](https://aps.autodesk.com/en/docs/en/docs/acc/v1/overview/) for more.
+See [overview](https://aps.autodesk.com/en/docs/acc/v1/overview/) for more.
 <!-- apiripple:end -->

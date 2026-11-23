@@ -37,7 +37,10 @@ def rewrite_obsidian_prose(
 
     def portal_href(href: str) -> str:
         if _ROOT_DOC_RE.match(href):
-            return f"{portal_root}{href}"
+            root = portal_root.rstrip("/")
+            if root.endswith("/en/docs") and href.startswith("/en/docs"):
+                return root + href[len("/en/docs") :]
+            return f"{root}{href}"
         if href.startswith("/"):
             return urljoin(portal_root + "/", href.lstrip("/"))
         return href

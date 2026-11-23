@@ -100,6 +100,19 @@ class SyncService:
         results: list[SourceRunResult] = []
         skipped: list[tuple[str, str]] = []
 
+        multi_progress = None
+        if job_id is not None:
+            from apiripple.web.sync_progress import MultiSourceSyncProgress
+
+            multi_progress = MultiSourceSyncProgress(store, job_id, reporter)
+            multi_progress.begin(ids)
+
+        def _page_progress(done: int, total: int, message: str) -> None:
+            if multi_progress is not None:
+                multi_progress.on_source_pages(message, done, total)
+            if progress_callback is not None:
+                progress_callback(done, total, message)
+
         async def one(index: int, source_id: str) -> None:
             async with gate:
                 if reporter:
@@ -111,7 +124,7 @@ class SyncService:
                     plan_only=plan_only,
                     job_id=job_id,
                     reporter=reporter,
-                    progress_callback=progress_callback,
+                    progress_callback=_page_progress,
                     fetch_client=fetch_client,
                     sdk_summary=sdk,
                     position=(index, len(ids)),
@@ -131,6 +144,9 @@ class SyncService:
                         SourceRunResult(source_id, None, "failed", 1, reason=str(exc)[:200])
                     )
                     console.print(f"[red]{source_id}: run failed: {exc}[/red]")
+                finally:
+                    if multi_progress is not None:
+                        multi_progress.on_source_finished(source_id)
 
         await asyncio.gather(*[one(i, sid) for i, sid in enumerate(ids)])
 

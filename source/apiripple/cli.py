@@ -13,7 +13,7 @@ from apiripple.fetch.client import FetchClient
 from apiripple.fetch.policy import FetchPolicy
 from apiripple.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
 from apiripple.ontology.project import rebuild_graph
-from apiripple.reparse import reparse_all
+from apiripple.pipeline.reparse import reparse_all
 from apiripple.run import discover_sources, run_sync
 from apiripple.run import doctor as doctor_run
 
@@ -117,6 +117,47 @@ def db_restore_cmd(
 
     restore_workspace(get_settings(), archive, merge=merge)
     console.print("Restore complete.")
+    raise typer.Exit(0)
+
+
+@db_app.command("reclassify")
+def db_reclassify_cmd(
+    apply: bool = typer.Option(
+        False, "--apply", help="Write is_baseline updates (default: dry run)"
+    ),
+    no_backup: bool = typer.Option(
+        False, "--no-backup", help="Skip workspace backup when applying"
+    ),
+    json_out: bool = typer.Option(False, "--json", help="Machine-readable report"),
+) -> None:
+    """Dry-run or apply T2 backlog baseline flags (reversible)."""
+    from apiripple.intel.reclassify import format_report, reclassify
+    from apiripple.store.db import Store
+
+    store = Store(get_settings().db_path())
+    report = reclassify(
+        store,
+        dry_run=not apply,
+        backup=apply and not no_backup,
+    )
+    if json_out:
+        import json
+
+        console.print(
+            json.dumps(
+                {
+                    "dry_run": report.dry_run,
+                    "before_baseline": report.before_baseline,
+                    "before_visible": report.before_visible,
+                    "after_baseline": report.after_baseline,
+                    "after_visible": report.after_visible,
+                    "flagged": report.flagged,
+                    "backup_path": str(report.backup_path) if report.backup_path else None,
+                }
+            )
+        )
+    else:
+        console.print(format_report(report))
     raise typer.Exit(0)
 
 

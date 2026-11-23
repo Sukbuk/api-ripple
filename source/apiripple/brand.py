@@ -9,7 +9,7 @@ from __future__ import annotations
 APP_NAME = "APIRipple"
 APP_SLUG = "apiripple"
 TAGLINE = "Know what changed. Follow the connections."
-REPO_URL = "https://github.com/Sukbuk/tas-sync"  # legacy-brand: until the repo is renamed
+REPO_URL = "https://github.com/Sukbuk/api-ripple"
 
 ENV_PREFIX = "APIRIPPLE_"
 LEGACY_ENV_PREFIX = "TAS_"  # legacy-brand

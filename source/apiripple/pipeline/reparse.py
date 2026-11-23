@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ from apiripple.sync_lock import (
     try_acquire_sync_lock,
 )
 
+logger = logging.getLogger(__name__)
 console = Console()
 
 
@@ -197,6 +199,7 @@ def reparse_all(
                     try:
                         _one_row(row)
                     except Exception:
+                        logger.exception("Reparse failed for page_key=%s", row.get("page_key"))
                         failed += 1
                     progress.advance(task)
         else:
@@ -204,6 +207,7 @@ def reparse_all(
                 try:
                     _one_row(row)
                 except Exception:
+                    logger.exception("Reparse failed for page_key=%s", row.get("page_key"))
                     failed += 1
 
         if failed and updated:

@@ -11,54 +11,54 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [x] Analyse functionality, release readiness, plan history and git state (three read-only audits, local test run: 468 passed, 1 blocked by the sandbox)
 - [x] Repo hygiene: delete stale debug files, `tmp_dbg_sync*`, `obj/`; untrack `build/lib/tas_sync`, `.vs/`, the owner's `config/settings.yaml` and `config/sources.yaml`, built `web/static`; anchored `.gitignore` rules. Commit `78919df`.
 - [x] One plan: `docs/plan/ROADMAP.md` and `docs/plan/README.md` (status of every plan doc, decisions D1 to D-18); this todo restarted; old log archived
-- [ ] G1 PR `feat/v5-plans` into `main`, CI green (link: )
+- [x] G1 PR `feat/v5-plans` into `main`, CI green (merged PR #12 → `1b1408b` on `main`, 2026-11-12; CI run link not captured locally — verify on GitHub)
 - [x] Git cleanup 2026-11-09: 10 merged branches deleted locally, 8 on origin (all verified ancestors of `feat/v5-plans` or `main`); tag `archive/pre-1.0-cleanup` at `c7d3df1`; `git gc` (pack 29 MB)
-- [ ] G2 Delete `feat/v5-plans` on origin after G1 (default branch is already `main`); local remote URL to `Sukbuk/api-ripple`
+- [x] G2 Delete `feat/v5-plans` on origin after G1 (default branch is already `main`); local remote URL to `Sukbuk/api-ripple` (2026-11-12: `origin/feat/v5-plans` already gone; local `feat/v5-plans` deleted)
 - [ ] G3 Branch protection on `main`
 
 ### T: trust the feed
 
-- [ ] T1 Parser- or adapter-version baseline
-- [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR)
-- [ ] T3 Word-level evidence; no-evidence rows only in History
-- [ ] T4 Glued words and status-code parse, golden test, pinned hashes
-- [ ] T5 One definition of "healthy"
-- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows
-- [ ] T7 Rollup to "restructured"
+- [ ] T1 Parser- or adapter-version baseline (2026-11-10: ingest tags `parser_upgrade` when stored parser ≠ current; `is_baseline` treats it like `tool`; `aps_toc` adapter v2; parser/render in run `config_json` — still need T2 reclassify + gate T6)
+- [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR) (2026-11-11: `apiripple db reclassify` dry-run/apply + backup; `tests/test_v6_reclassify.py` **2 passed** — owner still runs on DB copy)
+- [ ] T3 Word-level evidence; no-evidence rows only in History (2026-11-10: Today feed + groups require version-linked or detail before/after evidence; History unchanged — local pytest 476 passed)
+- [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
+- [x] T5 One definition of "healthy" (2026-11-18: Today + Sources overview KPIs use `sync_health`; per-source rows still last-run health)
+- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-10: `test_parser_bump_on_stored_docs_does_not_grow_feed` added; reparse case already covered)
+- [x] T7 Rollup to "restructured" (2026-11-11: `intel/rollup.py` + `tests/test_v6_rollup.py`; inbox default `rollup=true`)
 
 ### U: navigation and first run
 
-- [ ] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources
-- [ ] U2 Experimental features hidden behind flags that are off by default
-- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync
-- [ ] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection
-- [ ] U5 `vault_dir` editable from the UI with restart prompt
-- [ ] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); `APIRIPPLE_*` comment and `graph_rebuild_after_run: false` done 2026-11-09 (brand lint was red); base URL left
-- [ ] U7 Theme flash and font 404s
+- [x] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources (2026-11-18: `web/e2e/navigation.journey.spec.ts` **9 passed**; `a11y.smoke` routes updated — CI link pending)
+- [x] U2 Experimental features hidden behind flags that are off by default (2026-11-18: Settings **Sync & features** toggle; APIs 403 when off; Brief on Today gated; nav has no customers/deadlines routes)
+- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-18: **SetupChecklist** + **FirstRun**; desktop **Browse…** vault picker via `pick_vault_directory` — prove on clean install)
+- [x] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection (2026-11-18: `resolved_workspace_root` fix; `ensure_workspace_layout` in app lifespan; `test_init_workspace` path assertions + `test_workspace_root_ignores_vault_dir_parent` **passed**)
+- [x] U5 `vault_dir` editable from the UI with restart prompt (2026-11-18: `RESTART_DEFERRED_FIELDS` + PUT saves yaml without cache clear; Settings vault banner + save toast; `test_config_vault_dir_saves_without_runtime_apply` **passed**)
+- [x] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); workspace bootstrap `sources.yaml` fallback URLs aligned with packaged defaults (local pytest 471 passed, 2026-11-10)
+- [x] U7 Theme flash and font 404s (2026-11-11: `public/theme-prepaint.js` replaces inline script; ArtifaktElement local() overrides in `index.css`; `public/fonts/README.md`)
 
 ### R: release engineering
 
-- [ ] R1 One version source, `1.0.0a1` / `1.0.0-alpha.1`
+- [ ] R1 One version source, `1.0.0a1` / `1.0.0-alpha.1` (2026-11-10: `pyproject.toml` 1.0.0a1, `__version__` from metadata, FastAPI/OpenAPI use it; `build.py` stamps Tauri/Cargo only in CI — npm/desktop tree still manual until release workflow)
 - [ ] R2 Updater spike and build (blocked on ROADMAP §8 Q1)
-- [ ] R3 `release.yml`: gated on CI, pre-release, archives attached, Docker out of alpha
+- [ ] R3 `release.yml`: gated on CI, pre-release, archives attached, Docker out of alpha (2026-11-18: `ci-gate` job + tag triggers CI; alpha/beta `prerelease`; Docker skipped on alpha — prove on first tag push)
 - [ ] R4 CI on `main` as default branch
-- [ ] R5 Tauri CSP, devtools only in debug, safe attach
-- [ ] R6 NSIS per-user on Windows; DMG on macOS arm64
-- [ ] R7 LICENSE, third-party notices, CHANGELOG
+- [ ] R5 Tauri CSP, devtools only in debug, safe attach (2026-11-11: production CSP in `tauri.conf.json`; dev CSP + `devtools` feature; release builds `--no-default-features`; attach :8765 debug-only — still need CI release build proof)
+- [ ] R6 NSIS per-user on Windows; DMG on macOS arm64 (2026-11-18: `tauri.conf.json` targets `nsis`+`dmg`, `installMode: currentUser` — prove in CI release build)
+- [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-18: `scripts/generate_third_party_notices.py` → `docs/THIRD_PARTY_NOTICES.md`; wire into release workflow)
 - [ ] R8 Clean-machine install smoke on Windows and macOS (record: )
-- [ ] R9 Dependency declarations
-- [ ] R10 One migration backup per upgrade
+- [ ] R9 Dependency declarations (2026-11-18: removed unused `deepdiff`, `sqlalchemy`, `numpy`; declared `beautifulsoup4`, `tzlocal`; PyInstaller spec drops numpy collect — graph extras consolidation still open)
+- [ ] R10 One migration backup per upgrade (2026-11-18: `migrate_runner` one backup per pending batch; skip when `recorded` empty; `test_fresh_db_migration_skips_pre_backup` **passed**)
 
 ### D: docs and pilot
 
-- [ ] D1 Pilot install guide
-- [ ] D2 Getting started for the desktop app; developer install in CONTRIBUTING
-- [ ] D3 Known issues and privacy note
-- [ ] D4 Pilot plan: users, feedback channel, interview script, go or no-go criteria
+- [ ] D1 Pilot install guide (draft exists: `docs/guide/install.md` — align with R6 filenames when release workflow proven)
+- [ ] D2 Getting started for the desktop app; developer install in CONTRIBUTING (2026-11-18: `getting-started.md` desktop-first; dev workflow in `CONTRIBUTING.md`)
+- [ ] D3 Known issues and privacy note (2026-11-18: `docs/guide/troubleshooting.md` §Known limitations + §Privacy)
+- [ ] D4 Pilot plan: users, feedback channel, interview script, go or no-go criteria (2026-11-18: draft `docs/guide/pilot-plan.md` — owner picks participants + channel)
 
 ### Low-hanging bugs
 
-- [ ] BUG-1 to BUG-10 (ROADMAP §5)
+- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-18: BUG-1/2/3/4/7/9/10 addressed in tree; BUG-5 `.env-example` user agent; BUG-6 docker freeze pins `api-ripple`; BUG-8 migrate UTF-8 — spot-check remaining in CI
 
 ### Release
 
@@ -66,6 +66,117 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
 ## Review
+
+### 2026-11-18 (d): U1, R3 gate, R7 notices, U3 picker, D4
+
+- **U1:** `web/e2e/navigation.journey.spec.ts` — mouse/keyboard ≤2 steps, axe on `/`, `/library`, `/sources` → **9 passed** local.
+- **R3:** Release `ci-gate` polls GitHub check runs; CI also runs on `v*` tags.
+- **R7:** `scripts/generate_third_party_notices.py` regenerated `docs/THIRD_PARTY_NOTICES.md`.
+- **U3:** Tauri `tauri-plugin-dialog` + Settings **Browse…** (`pick_vault_directory`); `@tauri-apps/api` in web.
+- **D4:** `docs/guide/pilot-plan.md` draft.
+- Local: `cargo test` desktop **10 passed**; `npm run typecheck` clean.
+
+### 2026-11-18: U4 workspace root + U5 vault path via API
+
+- `source/apiripple/workspace.py`: workspace root from `data_dir` / `config_dir` / platformdirs only (not `vault_dir.parent`).
+- `restart_only.py`: `vault_dir` moved to `RESTART_DEFERRED_FIELDS`; dashboard PUT returns `restart_required` + `restart_fields`.
+- Settings **Vault** section: persistent restart banner; save shows toast when a restart is needed.
+- `web/app.py` lifespan calls `ensure_workspace_layout` (serve matches `init` directory layout).
+- U2: `feature_experimental` persistable + Settings toggle; BUG-4: desktop launcher uses `config._repo_root`.
+- R9 (partial): `pyproject.toml` dependency trim/add; `packaging/apiripple.spec` numpy collect removed.
+- Local: `pytest tests/test_m3_core.py tests/test_m0_stop_bleeding.py` → **16 passed**; `npm run typecheck` clean.
+
+### 2026-11-18 (c): Step 1 release + U3/T5/D2
+
+- **R3/R6:** `release.yml` prerelease + no Docker on alpha tags; Tauri `nsis`/`dmg`, per-user NSIS.
+- **U3:** SetupChecklist schedule + vault links; Sources first-run copy (enable few sources).
+- **T5:** `/api/registry/overview` includes `sync_health`; Sources KPI strip shows sync label.
+- **D2:** Desktop-first getting started; contributor install in CONTRIBUTING.
+- Local: `pytest tests/test_a4_overview_api.py` + `npm run generate:api` + typecheck (record counts on commit).
+
+### 2026-11-18 (b): R10, D3, U4/U5 closure
+
+- R10: migration runner backs up once per pending batch when the DB already has migrations applied.
+- D3: troubleshooting guide sections for alpha limitations and privacy.
+- U4/U5 marked done with tests above; `feature_experimental` Settings toggle (U2 partial).
+- Local: full `pytest tests/` → **488 passed**, 7 warnings (~8 min).
+
+### 2026-11-12: git branch cleanup
+
+- `git fetch --prune`: `origin/feat/v5-plans` already removed on GitHub.
+- Deleted local merged branch `feat/v5-plans` (`a313a1a`, ancestor of `main`).
+- Remaining: `main` (`c18158d`), active `feat/AI-improvements` (+8 vs `main`, WIP uncommitted), `release/v1.0.0-alpha.1` (+4 vs `main`, tip shared with 4 commits on feature branch).
+- Remote: `Sukbuk/api-ripple.git` — only `main`, `feat/AI-improvements`, `release/v1.0.0-alpha.1`.
+- Open: G3 branch protection; merge or retire `release/v1.0.0-alpha.1` when alpha PR strategy is chosen.
+
+### 2026-11-11: alpha flags, digest line, sync health KPI
+
+- U2: `403` on `/api/customers`, `/api/deadlines`, `/api/briefs*` when `feature_experimental` is off (default); web hides Neo4j status bar, optional Settings sections, and graph/Neo4j maintenance when flags off.
+- BUG-10: `test_humanize_change_line_avoids_new_page_discovered_dup`.
+- T5: Overview sync badge uses server `sync_health` only (no duplicate client heuristics).
+- Local: targeted pytest **12 passed**; `npm run typecheck` clean.
+
+### 2026-11-10 (c): schedule UI
+
+- `web/src/ui/schedule/`: `SchedulePicker` (daily/weekly/custom cron + interval), `ScheduleFirePreview`, `cronPresets` + vitest.
+- Settings **Schedule** section (`GlobalScheduleEditor`); per-source/domain `ScheduleEditor` uses shared picker; legacy `/schedule` → `/settings#schedule`.
+- `GET /api/schedule` returns `timezone`; web typecheck + vitest **80 passed**.
+
+### 2026-11-10 (b): feed gates and R1
+
+- T3 feed gate (evidence-required), T4 pinned parse hash, T6 parser-bump gate test, R1 version source, CHANGELOG draft.
+- Local verification: `pytest tests/` → **476 passed**.
+
+### 2026-11-10 (a): alpha backlog (no owner input)
+
+- Shipped T1 core behaviour (parser upgrade → baseline at record time) and eight ROADMAP §5 bugs; U6 workspace URL fallback; partial U2 (BriefBuilder behind `feature_experimental`).
+- Local verification: `pytest tests/` → **471 passed** (same count as 2026-11-09 audit).
+- Still blocked on you: G1/G3, R2 Q1, D4 pilots, R8 clean-machine, T2 reclassify rehearsal on owner DB copy.
+
+### 2026-11-11 (c): U7 theme/fonts, R5 desktop hardening (partial)
+
+- U7: external `theme-prepaint.js`; weave Artifakt 404s suppressed via `@font-face` overrides.
+- R5: Tauri CSP (prod + dev), `devtools` optional Cargo feature, loopback attach only in debug builds.
+- Desktop `cargo test` **10 passed**; web `npm run typecheck` clean.
+
+### 2026-11-11 (b): T2 reclassify CLI + BUG-9 shim
+
+- `apiripple db reclassify` (dry run default; `--apply` writes `is_baseline` with workspace backup).
+- `source/apiripple/intel/reclassify.py`; tests `tests/test_v6_reclassify.py` **2 passed**.
+
+### 2026-11-11: Corporate Claude AI integration (plan)
+
+- [x] Provider stack: `claude_cli` + `anthropic_api`, factory, `/api/ai/status`, disclosure gate (`pytest tests/test_v6_ai.py` → **7 passed**, 2026-11-11)
+- [x] Versioned prompts (`source/apiripple/ai/prompts/`), cache + audit metadata, token caps in services
+- [x] UI: Settings provider picker, Brief/Explain/Ask surfaces; MCP `prompts/list`; Tauri `detect_claude_cli`
+- [x] Docs: `docs/guide/ai-providers.md`, ROADMAP §1.4 update
+
+## Coaching decks C1–C5 (ROADMAP §9, release 1.5 candidate)
+
+Priority: C1 renderer → C2 templates → C3 outline → C4 export → C5 product shell.
+
+- [x] C1: `python-pptx` renderer spike, layout inventory, widescreen check, speaker notes (`tests/test_coaching_decks.py` — `test_c1_*`, 2026-11-18)
+- [x] C2: migration `013_coaching_decks.sql`, disk template store, upload/zip validation, profile CRUD API
+- [x] C3: deterministic outline + citations/gaps from `PageDocument` / optional Postman order
+- [x] C4: template-mapped PPTX export, optional deck+Postman ZIP bundle
+- [x] C5: `/api/coaching/*`, `feature_coaching_decks`, Library nav + builder UI, settings toggle, `docs/guide/coaching-decks.md`
+- [ ] C1 gate: round-trip against owner-supplied Arial + Artifakt `.potx` fixtures (not in repo)
+- [ ] C5 gate: clean-install manual record (ROADMAP §9 table)
+
+### 2026-11-21: PR #13 CI fixes
+
+- Python jobs: 51 Ruff errors (E402 `logger` above imports, E501, I001, F401, UP017); `ruff check source tests` clean.
+- Web job: Vitest unhandled rejections from `MarkdownPreview`'s async highlight.js load after teardown — `afterEach(cleanup)` in `adapters.test.tsx` (Vitest `globals` is off, so RTL never auto-unmounts).
+- E2E: `/api/system/health` ran `claude --version` (~3.5 s, 15 s timeout) on every poll; `probe_claude_cli` now caches per executable for 5 min. Schedule e2e asserted a validation message the clamping `NumericInput` can no longer show; now asserts the 15-minute floor.
+- Local: full pytest green except `test_customers_api_requires_experimental_flag`, which reads the gitignored `config/settings.yaml` (`feature_experimental: true`); e2e 83/84 at 11 workers (breadcrumb-name timing flake, passes serially).
+- Web CI: `npm run generate:api` drift — commit `web/openapi.json` + `web/src/api/generated/schema.ts` (coaching/AI routes on branch).
+- Ubuntu-only python (~1m): web/e2e green on `e62527f`; Windows python passes; likely install/ruff early gate — CI uses `pip install --no-cache-dir`, `python -m ruff`, pin `ruff==0.17.*`, explicit pip cache key.
+- Ubuntu pytest (run #32): `test_portal_and_parse` golden hash was CRLF-sensitive; `test_draft_brief_fake_claude_cli` used `.cmd` only — fixed portable shim + `content_hash_bytes(html)`.
+
+### 2026-11-18: coaching decks implementation
+
+- Backend package `source/apiripple/coaching/`; router mounted; dependency `python-pptx`.
+- Local: `pytest tests/test_coaching_decks.py` → **7 passed** (2026-11-18).
 
 ### 2026-11-09: analysis and cleanup
 

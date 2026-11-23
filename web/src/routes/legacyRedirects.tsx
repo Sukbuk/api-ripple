@@ -38,8 +38,8 @@ export function RunsRedirect() {
 }
 
 export function ScheduleRedirect() {
-  const { search, hash } = useLocation();
-  return <Navigate to={`/sources${search}${hash}`} replace />;
+  const { search } = useLocation();
+  return <Navigate to={`/settings${search}#schedule`} replace />;
 }
 
 export function JobsRedirect() {
@@ -59,6 +59,6 @@ export function ActivityRedirect() {
 }
 
 export function ActivityScheduleRedirect() {
-  const { search, hash } = useLocation();
-  return <Navigate to={`/sources${search}${hash}`} replace />;
+  const { search } = useLocation();
+  return <Navigate to={`/settings${search}#schedule`} replace />;
 }

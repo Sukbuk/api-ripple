@@ -25,8 +25,6 @@ def resolved_workspace_root(settings: Settings) -> Path:
         return settings.data_dir.parent
     if settings.config_dir is not None:
         return settings.config_dir.parent
-    if settings.vault_dir is not None:
-        return settings.vault_dir.parent
     return user_workspace_root()
 
 
@@ -96,9 +94,9 @@ def seed_config_templates(config_dir: Path, repo_root: Path | None = None) -> No
                 packaged_defaults.copy_default_config_file("sources.yaml", sources_dst)
             except OSError:
                 sources_dst.write_text(
-                    "toc_base_url: https://developer.api.autodesk.com\n"
-                    "page_base_url: https://aps.autodesk.com\n"
-                    "portal_base_url: https://aps.autodesk.com\n"
+                    "toc_base_url: https://developer.doc.config.autodesk.com/bPlouYTd\n"
+                    "page_base_url: https://developer.doc.autodesk.com/bPlouYTd\n"
+                    "portal_base_url: https://aps.autodesk.com/en/docs\n"
                     "sources: []\n",
                     encoding="utf-8",
                 )

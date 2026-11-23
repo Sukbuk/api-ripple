@@ -4,6 +4,8 @@ export const OverviewPage = lazy(() => import("@/features/overview/OverviewPage"
 export const TodayPage = lazy(() => import("@/features/today/TodayPage"));
 export const PostmanListPage = lazy(() => import("@/features/postman/PostmanListPage"));
 export const PostmanBuilderPage = lazy(() => import("@/features/postman/PostmanBuilderPage"));
+export const CoachingListPage = lazy(() => import("@/features/coaching/CoachingListPage"));
+export const CoachingBuilderPage = lazy(() => import("@/features/coaching/CoachingBuilderPage"));
 export const InboxPage = lazy(() => import("@/features/inbox/InboxPage"));
 export const ChangesPage = lazy(() => import("@/features/changes/ChangesPage"));
 export const JobsPage = lazy(() => import("@/features/jobs/JobsPage"));

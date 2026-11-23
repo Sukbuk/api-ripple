@@ -10,6 +10,7 @@ import yaml
 from apiripple import envvars
 from apiripple.brand import ENV_PREFIX, LEGACY_ENV_PREFIX
 from apiripple.config import Settings, _dotenv_path, get_settings
+from apiripple.web.restart_only import RESTART_DEFERRED_FIELDS, RESTART_ONLY_FIELDS
 
 SECRET_FIELDS = frozenset({"github_token", "neo4j_password"})
 SECRET_ENV_KEYS: dict[str, str] = {
@@ -32,6 +33,13 @@ PERSIST_FIELDS = frozenset(
         "feature_graph",
         "feature_neo4j",
         "feature_ai",
+        "feature_experimental",
+        "feature_coaching_decks",
+        "ai_provider",
+        "ai_model",
+        "claude_cli_path",
+        "ai_disclosure_acknowledged",
+        "ai_cli_visible_on_failure",
         "job_log_retention_days",
         "config_dir",
         "data_dir",
@@ -53,6 +61,11 @@ FIELD_GROUPS: dict[str, str] = {
     "neo4j_user": "Neo4j",
     "neo4j_database": "Neo4j",
     "neo4j_auto_sync": "Neo4j",
+    "ai_provider": "AI",
+    "ai_model": "AI",
+    "claude_cli_path": "AI",
+    "ai_disclosure_acknowledged": "AI",
+    "ai_cli_visible_on_failure": "AI",
     "config_dir": "Paths",
     "data_dir": "Paths",
     "vault_dir": "Paths",
@@ -183,6 +196,9 @@ def settings_json_schema() -> dict[str, Any]:
         locked = _env_locked(name)
         if locked:
             prop["x-apiripple-locked-by-env"] = True
+        if name in RESTART_ONLY_FIELDS | RESTART_DEFERRED_FIELDS:
+            prop["x-apiripple-restart-required"] = True
+            prop["x-apiripple-writable-via-api"] = name in RESTART_DEFERRED_FIELDS
     return schema
 
 

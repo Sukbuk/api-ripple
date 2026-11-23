@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   FileCode2,
+  Presentation,
   Layers,
   LayoutDashboard,
   Library,
@@ -41,6 +42,12 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/library", label: "Notes", icon: Library },
       { to: "/postman", label: "Postman", icon: FileCode2 },
+      {
+        to: "/coaching",
+        label: "Coaching decks",
+        icon: Presentation,
+        description: "PowerPoint decks from synced API docs",
+      },
     ],
   },
   {
@@ -82,6 +89,13 @@ const EXPLORE_GRAPH_PATHS = new Set(["/explore/graph", "/explore/cypher", "/expl
 
 export function navGroupsForFeatures(features: AppFeatures): NavGroup[] {
   return NAV_GROUPS.map((group) => {
+    if (group.id === "library") {
+      const items = group.items.filter((item) => {
+        if (item.to === "/coaching" && !features.coaching_decks) return false;
+        return true;
+      });
+      return { ...group, items };
+    }
     if (group.id !== "explore") return group;
     const items = group.items.filter((item) => {
       if (item.to === "/explore/cypher" && !features.neo4j) return false;
@@ -98,6 +112,9 @@ export function navItemForPath(pathname: string): NavItem | undefined {
   }
   if (pathname.startsWith("/postman")) {
     return ALL_NAV_ITEMS.find((n) => n.to === "/postman");
+  }
+  if (pathname.startsWith("/coaching")) {
+    return ALL_NAV_ITEMS.find((n) => n.to === "/coaching");
   }
   if (pathname.startsWith("/library") || pathname.startsWith("/vault")) {
     return ALL_NAV_ITEMS.find((n) => n.to === "/library");

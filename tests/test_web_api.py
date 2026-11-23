@@ -41,6 +41,79 @@ def test_config_schema_and_yaml_roundtrip(tmp_path: Path, monkeypatch) -> None:
     assert saved.get("max_concurrency") == 6
 
 
+def test_config_put_ignores_unchanged_restart_only_fields(tmp_path: Path, monkeypatch) -> None:
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "sources.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "toc_base_url": "https://example.com",
+                "page_base_url": "https://example.com/pages",
+                "portal_base_url": "https://example.com/portal",
+                "sources": [{"id": "test_api", "title": "Test", "enabled": True}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cfg / "settings.yaml").write_text(
+        "neo4j_uri: bolt://localhost:7687\nfeature_coaching_decks: false\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
+    monkeypatch.setenv("TAS_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("TAS_DISABLE_API_AUTH", "1")
+    clear_settings_cache()
+
+    with TestClient(app) as client:
+        put = client.put(
+            "/api/config",
+            json={
+                "neo4j_uri": "bolt://localhost:7687",
+                "feature_coaching_decks": True,
+            },
+        )
+        assert put.status_code == 200
+        features = client.get("/api/system/features")
+        assert features.json().get("coaching_decks") is True
+
+    saved = yaml.safe_load((cfg / "settings.yaml").read_text(encoding="utf-8"))
+    assert saved.get("feature_coaching_decks") is True
+
+
+def test_config_put_feature_toggle_without_revalidating_vault_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Dashboard must not re-submit an invalid vault_dir when only flags change (U5)."""
+    repo = tmp_path / "repo"
+    cfg = repo / "config"
+    cfg.mkdir(parents=True)
+    (cfg / "sources.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "toc_base_url": "https://example.com",
+                "page_base_url": "https://example.com/pages",
+                "portal_base_url": "https://example.com/portal",
+                "sources": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cfg / "settings.yaml").write_text(
+        f"vault_dir: {repo.as_posix()}\nfeature_coaching_decks: false\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("TAS_CONFIG_DIR", str(cfg))
+    monkeypatch.setenv("TAS_DATA_DIR", str(repo / "data"))
+    monkeypatch.setenv("TAS_DISABLE_API_AUTH", "1")
+    clear_settings_cache()
+
+    with TestClient(app) as client:
+        put = client.put("/api/config", json={"feature_coaching_decks": True})
+        assert put.status_code == 200
+    saved = yaml.safe_load((cfg / "settings.yaml").read_text(encoding="utf-8"))
+    assert saved.get("feature_coaching_decks") is True
+
+
 def test_neo4j_password_persisted_to_env_file(tmp_path: Path, monkeypatch) -> None:
     cfg = tmp_path / "config"
     cfg.mkdir()

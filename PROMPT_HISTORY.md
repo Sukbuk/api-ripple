@@ -162,3 +162,27 @@ Analyze the project. I want to wrap up and finilize version 1.0.0 of this app fo
 PR created, checks failed, use MIT liscence, user installation instructions needed (keep desktop installation as simple as possible), remote updated. create a .md plan file
 
 Analyze APIRipple and plan a provider-agnostic API coaching slide-deck feature, optionally paired with saved Postman collections and reusable uploaded PowerPoint template profiles, using the supplied corporate templates as reference.
+
+analyze the project and plans. Continue implementation of open tasks that do not need my input
+
+continue
+
+continue with alpha implementation. Additionally for the sync scheduling, create a UI/UX component for date & time/cron scheduling. Update weave-shadcn components if needed
+
+continue with the plans and pick up with the next implementation steps
+
+Analyze the project. For the AI/Claude implementation; instead of using an API key, open a Claude Code CLI provider for corporate SSO users, with custom task system prompts, token-efficient evidence bundling, MCP prompt parity, and Settings/UI wiring (implementation per Corporate Claude AI plan).
+
+analyze the plans, implement what is next
+
+continue
+
+analyze plans and continue implementation
+
+Ok next phase of implementation
+
+Prioritize ROADMAP §9 C1–C5 (API coaching slide decks) and implement: python-pptx renderer, template profiles, outline/export APIs, feature flag, Library UI.
+
+Complete as much as the next phases as you can without my help (alpha backlog: U1/R3/R7/U3 vault picker/D4 pilot plan, navigation e2e, release CI gate).
+
+(Screenshot of failing CI checks on PR #13 "Feat/ai improvements" — fix them.)

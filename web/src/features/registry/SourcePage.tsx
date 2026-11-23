@@ -1,6 +1,5 @@
 import {
   Badge,
-  Banner,
   BannerDescription,
   BannerTitle,
   Button,
@@ -25,6 +24,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, api, patchJson } from "@/api/client";
 import type { RunRow, SourceOverview } from "@/api/generated/models";
+import DismissibleBanner from "@/components/DismissibleBanner";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
 import { useBreadcrumbs } from "@/layout/breadcrumbs";
@@ -207,7 +207,14 @@ export default function SourcePage() {
         {data && s ? (
           <>
           {(data.runs[0]?.notices ?? []).length > 0 ? (
-            <Banner variant="warning" className="mb-3">
+            <DismissibleBanner
+              variant="warning"
+              className="mb-3"
+              bannerKey={`source-notices:${sourceId}:${data.runs[0]?.id ?? 0}`}
+              resetKey={data.runs[0]?.id}
+              notifyTitle="Worth knowing about the last run"
+              notifyDescription={(data.runs[0].notices ?? []).join(" · ")}
+            >
               <BannerTitle>Worth knowing about the last run</BannerTitle>
               <BannerDescription>
                 <ul className="list-disc pl-5">
@@ -216,7 +223,7 @@ export default function SourcePage() {
                   ))}
                 </ul>
               </BannerDescription>
-            </Banner>
+            </DismissibleBanner>
           ) : null}
           <Tabs
             value={active}

@@ -7,9 +7,15 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from apiripple import workspace_migrate
-from apiripple.ai.client import anthropic_api_key
+from apiripple.ai.providers.factory import ai_status_payload
 from apiripple.config import enabled_sources, get_settings
-from apiripple.features import ai_enabled, graph_enabled, neo4j_enabled
+from apiripple.features import (
+    ai_enabled,
+    coaching_enabled,
+    experimental_enabled,
+    graph_enabled,
+    neo4j_enabled,
+)
 from apiripple.ontology.schema import ONTOLOGY_VERSION
 from apiripple.store.db import Store
 from apiripple.web.scheduler import (
@@ -150,11 +156,7 @@ def system_health() -> dict[str, Any]:
             "neo4j": neo4j_enabled(settings),
             "ai": ai_enabled(settings),
         },
-        "ai": {
-            "feature_ai": ai_enabled(settings),
-            "key_set": bool(anthropic_api_key()),
-            "available": ai_enabled(settings) and bool(anthropic_api_key()),
-        },
+        "ai": ai_status_payload(settings),
         "active_job": active,
         "sync_health": sync_health,
         "overview_health": overview_health,
@@ -178,6 +180,9 @@ def system_features() -> dict[str, Any]:
     return {
         "graph": graph_enabled(settings),
         "neo4j": neo4j_enabled(settings),
+        "ai": ai_enabled(settings),
+        "experimental": experimental_enabled(settings),
+        "coaching_decks": coaching_enabled(settings),
     }
 
 

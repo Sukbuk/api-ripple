@@ -112,6 +112,39 @@ async def test_second_sync_leaves_small_upstream_inbox_and_version_links(
         await client.aclose()
 
 
+@pytest.mark.asyncio
+async def test_parser_bump_on_stored_docs_does_not_grow_feed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _setup_env(tmp_path, monkeypatch)
+    html = FIXTURE_HTML.read_bytes()
+    toc = json.loads(FIXTURE_TOC.read_text(encoding="utf-8"))
+    transport = aps_mock_transport(
+        toc_by_source={SOURCE_ID: toc},
+        page_html=html,
+        page_cdn_suffix="assets-batch-create-POST-v2.html",
+    )
+    client = FetchClient(
+        user_agent=settings.user_agent,
+        policy=FetchPolicy.unrestricted_for_tests(),
+        max_concurrency=2,
+        requests_per_second=100.0,
+        max_retries=0,
+        transport=transport,
+    )
+    try:
+        sync = dict(settings=settings, source_filter=[SOURCE_ID], fetch_client=client)
+        assert await run_sync(**sync) == 0
+        db = Store(settings.db_path())
+        open_before = inbox.list_inbox(db, limit=500)["total"]
+        with db.connect() as conn:
+            conn.execute("UPDATE documents SET parser_version = '1.0.0'")
+        assert await run_sync(**sync) == 0
+        assert inbox.list_inbox(db, limit=500)["total"] == open_before
+    finally:
+        await client.aclose()
+
+
 def test_reparse_does_not_grow_open_inbox(store: Store) -> None:
     run, key = seed(store)
     open_before = inbox.list_inbox(store)["total"]

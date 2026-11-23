@@ -27,9 +27,11 @@ def attach_openapi_v1_aliases(app) -> None:
             return app.openapi_schema
         from fastapi.openapi.utils import get_openapi
 
+        from apiripple import __version__
+
         schema = get_openapi(
             title=app.title,
-            version="1.0.0",
+            version=__version__,
             openapi_version=app.openapi_version,
             description=app.description,
             routes=app.routes,

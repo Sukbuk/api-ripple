@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DiffView } from "@adsk/weave-shadcn";
 import FileTree from "@/ui/adapters/FileTree";
 import MarkdownEditor from "@/ui/adapters/MarkdownEditor";
@@ -21,6 +21,9 @@ vi.mock("@adsk/weave-shadcn", async () => {
     ),
   };
 });
+
+// Unmount so MarkdownPreview's async highlight.js load is cancelled before jsdom is torn down.
+afterEach(cleanup);
 
 describe("ui adapters", () => {
   it("MarkdownPreview renders body", () => {

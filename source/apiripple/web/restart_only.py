@@ -6,9 +6,11 @@ RESTART_ONLY_FIELDS = frozenset(
         "ui_bind_host",
         "config_dir",
         "data_dir",
-        "vault_dir",
         "staging_dir",
         "neo4j_uri",
         "user_agent",
     }
 )
+
+# Writable via dashboard PUT but take effect only after restart (U5).
+RESTART_DEFERRED_FIELDS = frozenset({"vault_dir"})

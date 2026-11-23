@@ -156,6 +156,7 @@ def test_documents_tab_filters_by_kind_and_text_and_hides_removed(client: TestCl
 def test_global_overview_first_run_then_needs_attention(client: TestClient) -> None:
     first = client.get("/api/registry/overview").json()
     assert first["first_run"] is False  # two sources are enabled, so the app is not empty
+    assert first["sync_health"]["state"] in ("never_synced", "healthy", "degraded", "running")
     store = Store(get_settings().db_path())
     _run(store, "a_v1", "failed")
     _run(store, "b_v1", "success")
@@ -165,6 +166,7 @@ def test_global_overview_first_run_then_needs_attention(client: TestClient) -> N
     assert body["domains"][0]["healthy"] == 1
     assert [r["source_id"] for r in body["activity"]] == ["b_v1", "a_v1"]
     assert body["activity"][0]["source_name"] == "Beta"
+    assert body["sync_health"]["label"]
 
 
 def test_run_detail_has_the_config_snapshot_and_a_404(client: TestClient) -> None:

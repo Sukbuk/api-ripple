@@ -366,3 +366,64 @@ export function previewPostman(spec: PostmanSpec, collectionId: number | null): 
 export function postmanExportUrl(id: number, part: "zip" | "collection" | "environment" = "zip"): string {
   return `/api/postman/collections/${id}/export?part=${part}`;
 }
+
+export type CoachingSlide = {
+  role: string;
+  title: string;
+  bullets?: string[];
+  code_block?: string;
+  gap?: boolean;
+};
+
+export type CoachingBriefPayload = {
+  audience?: string;
+  learner_level?: string;
+  goal: string;
+  session_minutes?: number;
+  language?: string;
+  detail?: string;
+  page_ids: string[];
+  postman_collection_id?: number | null;
+  source_id?: string;
+};
+
+export function fetchCoachingTemplates(): Promise<{ items: Array<{ id: number; name: string }> }> {
+  return api("/api/coaching/templates");
+}
+
+export function fetchCoachingDecks(): Promise<{ items: Array<{ id: number; name: string; updated_at: string }> }> {
+  return api("/api/coaching/decks");
+}
+
+export function fetchCoachingDeck(id: number): Promise<{ deck: { id: number; name: string; brief: CoachingBriefPayload; outline: CoachingSlide[]; template_profile_id: number | null } }> {
+  return api(`/api/coaching/decks/${id}`);
+}
+
+export function previewCoachingOutline(body: { brief: CoachingBriefPayload }): Promise<{ outline: CoachingSlide[] }> {
+  return postJson("/api/coaching/outline", body);
+}
+
+export function saveCoachingDeck(body: {
+  name: string;
+  brief: CoachingBriefPayload;
+  outline: CoachingSlide[];
+  template_profile_id: number | null;
+  deck_id: number | null;
+}): Promise<{ deck: { id: number } }> {
+  return postJson("/api/coaching/decks", body);
+}
+
+export async function uploadCoachingTemplate(file: File, name: string): Promise<void> {
+  const data = new FormData();
+  data.append("file", file);
+  data.append("name", name);
+  const res = await fetch("/api/coaching/templates", { method: "POST", body: data });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || "Upload failed");
+  }
+}
+
+export function coachingDeckExportUrl(id: number, part: "pptx" | "zip" = "pptx"): string {
+  return `/api/coaching/decks/${id}/export?part=${part}`;
+}

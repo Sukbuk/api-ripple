@@ -1,11 +1,32 @@
 # Contributing
 
-## Setup
+## Developer install
+
+Python 3.11+ and Node 22+.
 
 ```bash
+git clone https://github.com/Sukbuk/api-ripple.git
+cd api-ripple
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-cd web && npm ci && npm run build
+npm --prefix web ci && npm --prefix web run build
+apiripple init --workspace ./apiripple-workspace
+apiripple serve --open
+```
+
+Optional desktop shell (Rust toolchain):
+
+```bash
+cd desktop && npm ci && npm run tauri dev
+```
+
+Verify:
+
+```bash
 pytest tests/ -q --ignore=tests/golden
+npm --prefix web run typecheck && npm --prefix web test
 ```
 
 ## Conventions

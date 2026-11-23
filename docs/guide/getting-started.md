@@ -1,51 +1,20 @@
 # Getting started
 
-Goal: from a clean machine to a first synced source in 10 minutes.
+Goal: from a clean machine to a first synced source in about 10 minutes.
 
-## Install
+## Desktop (recommended)
 
-You need Python 3.11 or later and Git.
+Download and install the app — no Python or Git required. Follow **[Install](install.md)** for Windows and macOS steps, SmartScreen / Gatekeeper notes, and where data is stored.
 
-```text
-git clone <repo-url> apiripple
-cd apiripple
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # macOS and Linux
-pip install -e .
-```
+After install:
 
-## Create a workspace
+1. On **Today**, use **Get started** to pick a few APS sources (not every family at once).
+2. Optional: **Settings → Vault** to point Obsidian at the vault folder.
+3. **Settings → Schedule** — weekly sync is on by default on new workspaces.
+4. Run **Sync** from the job tray or **Sources**. The first sync records baselines; **Today** shows real changes from the second sync onward.
 
-```text
-apiripple init --workspace ./apiripple-workspace
-```
+See **[Concepts](concepts.md)** for domains, sources, and connectors.
 
-This creates `config/`, `data/` and `vault/`. Point `vault/` at an Obsidian vault if you use one.
+## Browser / developer mode
 
-## Start the app
-
-```text
-apiripple serve --open
-```
-
-The dashboard opens at `http://127.0.0.1:8765/`. It binds to loopback only; binding elsewhere needs
-`APIRIPPLE_API_TOKEN`.
-
-## Add a first source
-
-1. Open **Domains**, then **Add domain**. Give it a name and a vault folder.
-2. Open the domain, then **Add source**. Pick a connector (see [Connectors](adapters.md)).
-3. Run **Check**. Tick each host you allow the app to contact. Nothing is fetched from a host you
-   did not tick.
-4. Enable the source and choose **Sync now**.
-
-The first sync writes one Markdown note per document into the domain folder of your vault.
-
-## Check it worked
-
-- **Runs** shows the run with status `success`.
-- **Library** shows the notes.
-- After a second sync, **Inbox** lists what changed since the first.
-
-From the command line: `apiripple status`, and `apiripple run -s <source-id>` for one source.
+For contributors and advanced users running from a checkout, see **[CONTRIBUTING.md](../../CONTRIBUTING.md)** (`pip install -e .`, `apiripple serve --open`, web build).

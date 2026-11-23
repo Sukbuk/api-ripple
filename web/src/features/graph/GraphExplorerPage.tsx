@@ -1,5 +1,4 @@
 import {
-  Banner,
   BannerDescription,
   BannerTitle,
   Box,
@@ -51,6 +50,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError, api, postJson } from "@/api/client";
+import DismissibleBanner from "@/components/DismissibleBanner";
 import PageFrame from "@/components/PageFrame";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@adsk/weave-shadcn";
 import GraphViewSettings from "@/features/graph/GraphViewSettings";
@@ -520,10 +520,15 @@ export default function GraphExplorerPage() {
               </Table>
             </div>
           ) : (displayGraph?.nodes.length ?? 0) === 0 ? (
-            <Banner variant="informational">
+            <DismissibleBanner
+              variant="informational"
+              bannerKey="graph-empty-hint"
+              notifyTitle="No nodes to display"
+              notifyDescription="Run sync and rebuild the knowledge graph, or publish to Neo4j."
+            >
               <BannerTitle>No nodes to display</BannerTitle>
               <BannerDescription>Run sync and rebuild the knowledge graph, or publish to Neo4j.</BannerDescription>
-            </Banner>
+            </DismissibleBanner>
           ) : (
             <GraphCanvas
               ref={canvasRef}
@@ -661,20 +666,27 @@ export default function GraphExplorerPage() {
       title="Graph explorer"
       description="Knowledge graph from stored pages. Neo4j mirror powers layout at scale."
       before={neo4jDown ? (
-        <Banner variant="warning">
+        <DismissibleBanner
+          variant="warning"
+          bannerKey="graph-neo4j-offline"
+          notifyTitle="Neo4j offline — showing SQLite subset"
+          notifyDescription="Set APIRIPPLE_NEO4J_PASSWORD, start Neo4j, then publish for the full canvas."
+          actions={(
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" asChild>
+                <Link to="/settings">Settings</Link>
+              </Button>
+              <Button size="sm" variant="solid" onClick={() => void neoJob.start()} disabled={neoJob.isStarting}>
+                Publish to Neo4j
+              </Button>
+            </div>
+          )}
+        >
           <BannerTitle>Neo4j offline — showing SQLite subset</BannerTitle>
           <BannerDescription>
             Set `APIRIPPLE_NEO4J_PASSWORD`, run `docker compose up neo4j`, then publish to Neo4j for the full canvas.
           </BannerDescription>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" asChild>
-              <Link to="/settings">Settings</Link>
-            </Button>
-            <Button size="sm" variant="solid" onClick={() => void neoJob.start()} disabled={neoJob.isStarting}>
-              Publish to Neo4j
-            </Button>
-          </div>
-        </Banner>
+        </DismissibleBanner>
       ) : null}
     >
       {body}

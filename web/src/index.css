@@ -48,11 +48,34 @@ body,
   overflow-x: hidden;
 }
 
-/* Weave references /fonts/*.woff2 — place Artifakt files in public/fonts (see public/fonts/README.md). */
+/* Override weave-shadcn /fonts/ArtifaktElement-* requests (see public/fonts/README.md). */
 @font-face {
-  font-family: "Artifakt Element";
-  src: local("Segoe UI"), local("Helvetica Neue"), local("Arial");
+  font-family: ArtifaktElement;
+  font-style: normal;
+  font-weight: 400;
   font-display: swap;
+  src: local("Segoe UI"), local("Helvetica Neue"), local("Arial");
+}
+@font-face {
+  font-family: ArtifaktElement;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local("Segoe UI"), local("Helvetica Neue"), local("Arial");
+}
+@font-face {
+  font-family: ArtifaktElement;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local("Segoe UI Semibold"), local("Segoe UI"), local("Helvetica Neue"), local("Arial");
+}
+@font-face {
+  font-family: ArtifaktElement;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local("Segoe UI Semibold"), local("Segoe UI"), local("Helvetica Neue"), local("Arial");
 }
 
 /* Density-aware spacing (sync with weave density via data-density on html). */

@@ -391,7 +391,9 @@ export default function AppShell() {
         <DiagnosticsDrawer logPath={logPath} />
         <StatusBar>
           <StatusBarItem label={<Status variant={health ? "success" : "warning"}>API</Status>} />
-          <StatusBarItem label={<Status variant={neo?.ok ? "success" : "inactive"}>Neo4j</Status>} />
+          {features.neo4j ? (
+            <StatusBarItem label={<Status variant={neo?.ok ? "success" : "inactive"}>Neo4j</Status>} />
+          ) : null}
           <StatusBarItem
             label={`Schedule: ${sched?.enabled ? sched.next_run ?? "on" : "off"}`}
           />
@@ -477,8 +479,14 @@ export default function AppShell() {
           </CommandGroup>
           <CommandGroup heading="Actions">
             <CommandItem onSelect={() => { runSync(); setCmdOpen(false); }}>Run sync</CommandItem>
-            <CommandItem onSelect={() => { runGraph(); setCmdOpen(false); }}>Rebuild knowledge graph</CommandItem>
-            <CommandItem onSelect={() => { runNeo(); setCmdOpen(false); }}>Publish to Neo4j</CommandItem>
+            {features.graph ? (
+              <CommandItem onSelect={() => { runGraph(); setCmdOpen(false); }}>
+                Rebuild knowledge graph
+              </CommandItem>
+            ) : null}
+            {features.neo4j ? (
+              <CommandItem onSelect={() => { runNeo(); setCmdOpen(false); }}>Publish to Neo4j</CommandItem>
+            ) : null}
           </CommandGroup>
           {(registryHits?.sources ?? []).length > 0 ? (
             <CommandGroup heading="Sources">

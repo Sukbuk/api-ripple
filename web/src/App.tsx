@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { createQueryClient } from "@/api/queryClient";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import RouteFallback from "@/components/RouteFallback";
@@ -28,6 +28,8 @@ import {
   GraphExplorerPage,
   LinksPage,
   OntologyPage,
+  CoachingBuilderPage,
+  CoachingListPage,
   PostmanBuilderPage,
   PostmanListPage,
   RunsPage,
@@ -82,8 +84,12 @@ export default function App() {
                     <Route path="postman" element={<PostmanListPage />} />
                     <Route path="postman/new" element={<PostmanBuilderPage />} />
                     <Route path="postman/:id" element={<PostmanBuilderPage />} />
+                    <Route path="coaching" element={<CoachingListPage />} />
+                    <Route path="coaching/new" element={<CoachingBuilderPage />} />
+                    <Route path="coaching/:id" element={<CoachingBuilderPage />} />
                     <Route path="jobs" element={<JobsRedirect />} />
                     <Route path="schedule" element={<ScheduleRedirect />} />
+                    <Route path="settings/schedule" element={<Navigate to="/settings#schedule" replace />} />
                     <Route path="sources" element={<SourcesPage />} />
                     <Route path="settings" element={<SettingsPage />} />
                     <Route path="*" element={<NotFoundPage />} />

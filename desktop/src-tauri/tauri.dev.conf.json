@@ -1,6 +1,12 @@
 {
   "build": {
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": ""
+    "beforeDevCommand": "",
+    "features": ["devtools"]
+  },
+  "app": {
+    "security": {
+      "csp": "default-src 'self' http://localhost:5173 http://127.0.0.1:* http://localhost:*; connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:* ipc: http://ipc.localhost https://ipc.localhost; img-src 'self' https://*.autodesk.com data: blob:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'"
+    }
   }
 }

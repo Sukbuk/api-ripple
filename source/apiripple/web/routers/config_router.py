@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from apiripple.ai.providers.factory import VALID_PROVIDERS
 from apiripple.config import clear_settings_cache, get_settings
 from apiripple.config_persist import (
     PERSIST_FIELDS,
@@ -16,7 +17,7 @@ from apiripple.config_persist import (
 )
 from apiripple.graph.neo4j_store import neo4j_health
 from apiripple.path_safety import env_disables_path_checks, validate_path_updates
-from apiripple.web.restart_only import RESTART_ONLY_FIELDS
+from apiripple.web.restart_only import RESTART_DEFERRED_FIELDS, RESTART_ONLY_FIELDS
 
 router = APIRouter(prefix="/api/config", tags=["config"])
 
@@ -37,6 +38,13 @@ class ConfigUpdatePayload(BaseModel):
     feature_graph: bool | None = None
     feature_neo4j: bool | None = None
     feature_ai: bool | None = None
+    feature_experimental: bool | None = None
+    feature_coaching_decks: bool | None = None
+    ai_provider: str | None = Field(default=None, max_length=32)
+    ai_model: str | None = Field(default=None, max_length=120)
+    claude_cli_path: str | None = Field(default=None, max_length=512)
+    ai_disclosure_acknowledged: bool | None = None
+    ai_cli_visible_on_failure: bool | None = None
     job_log_retention_days: int | None = Field(default=None, ge=1, le=365)
     config_dir: str | None = None
     data_dir: str | None = None
@@ -68,20 +76,41 @@ def api_neo4j_test() -> dict[str, Any]:
 
 
 @router.put("")
-def api_put_config(payload: ConfigUpdatePayload) -> dict[str, str]:
+def api_put_config(payload: ConfigUpdatePayload) -> dict[str, Any]:
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
-        return {"status": "ok"}
+        return {"status": "ok", "restart_required": False, "restart_fields": []}
+    settings = get_settings()
     secret_updates = {k: updates.pop(k) for k in list(updates) if k in SECRET_FIELDS}
+    restart_raw = {k: updates.pop(k) for k in list(updates) if k in RESTART_DEFERRED_FIELDS}
+    for key in list(updates):
+        if key not in RESTART_ONLY_FIELDS:
+            continue
+        current = getattr(settings, key, None)
+        proposed = updates[key]
+        if proposed is None or str(proposed) == str(current):
+            updates.pop(key)
+            continue
+        raise HTTPException(
+            status_code=403,
+            detail=f"{key} can only be changed in settings.yaml (restart required)",
+        )
     for key in updates:
         if key not in PERSIST_FIELDS:
             raise HTTPException(status_code=400, detail=f"Field not persistable: {key}")
-        if key in RESTART_ONLY_FIELDS:
-            raise HTTPException(
-                status_code=403,
-                detail=f"{key} can only be changed in settings.yaml (restart required)",
-            )
+    restart_deferred: dict[str, Any] = {}
+    for key, value in restart_raw.items():
+        if value is None:
+            continue
+        current = getattr(settings, key, None)
+        if current is not None and str(current) == str(value):
+            continue
+        restart_deferred[key] = value
     typed: dict[str, Any] = {}
+    if "ai_provider" in updates:
+        provider = updates.get("ai_provider")
+        if provider is not None and str(provider).strip().lower() not in VALID_PROVIDERS:
+            raise HTTPException(status_code=400, detail=f"Invalid ai_provider: {provider}")
     for key, value in updates.items():
         if value is None:
             continue
@@ -89,7 +118,11 @@ def api_put_config(payload: ConfigUpdatePayload) -> dict[str, str]:
             typed[key] = value
         else:
             typed[key] = value
-    path_updates = {k: str(v) for k, v in typed.items() if k.endswith("_dir")}
+    path_updates = {
+        k: str(v)
+        for k, v in {**typed, **restart_deferred}.items()
+        if k.endswith("_dir")
+    }
     if path_updates and not env_disables_path_checks():
         try:
             validate_path_updates(path_updates)
@@ -100,7 +133,14 @@ def api_put_config(payload: ConfigUpdatePayload) -> dict[str, str]:
             apply_secret_updates(secret_updates)
         except ValueError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
-    if typed:
-        save_settings_yaml(typed)
-    clear_settings_cache()
-    return {"status": "ok"}
+    yaml_updates = {**typed, **restart_deferred}
+    if yaml_updates:
+        save_settings_yaml(yaml_updates)
+    if typed or secret_updates:
+        clear_settings_cache()
+    restart_fields = list(restart_deferred.keys())
+    return {
+        "status": "ok",
+        "restart_required": bool(restart_fields),
+        "restart_fields": restart_fields,
+    }

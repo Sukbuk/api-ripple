@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, master]
+    tags: ["v*"]
   pull_request:
 
 concurrency:
@@ -26,13 +27,15 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install package
         # The runner image ships an old setuptools (65.5 on Windows 3.11) with known advisories.
+        # --no-cache-dir avoids stale ubuntu pip wheels; use the venv ruff, not a stray PATH binary.
         run: |
           python -m pip install --upgrade pip "setuptools>=84.1"
-          pip install -e ".[dev]"
+          pip install --no-cache-dir -e ".[dev]"
       - name: Ruff
-        run: ruff check source tests
+        run: python -m ruff check source tests
       - name: Brand lint
         run: python scripts/brand_lint.py
       - name: Pytest

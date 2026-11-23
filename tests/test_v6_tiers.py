@@ -116,10 +116,24 @@ def test_customer_crud_and_postman_import(store: Store) -> None:
     assert "api" in updated["source_ids"]
 
 
+def test_customers_api_requires_experimental_flag(
+    store: Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from apiripple.config import Settings, clear_settings_cache
+
+    monkeypatch.setenv("TAS_DATA_DIR", str(store.db_path.parent))
+    monkeypatch.delenv("APIRIPPLE_FEATURE_EXPERIMENTAL", raising=False)
+    clear_settings_cache()
+    Settings(_env_file=None)
+    client = TestClient(app)
+    assert client.get("/api/customers").status_code == 403
+
+
 def test_customers_api(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
     from apiripple.config import Settings, clear_settings_cache
 
     monkeypatch.setenv("TAS_DATA_DIR", str(store.db_path.parent))
+    monkeypatch.setenv("APIRIPPLE_FEATURE_EXPERIMENTAL", "1")
     clear_settings_cache()
     Settings(_env_file=None)
     client = TestClient(app)

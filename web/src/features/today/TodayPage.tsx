@@ -8,8 +8,10 @@ import OverviewDashboard from "@/features/overview/OverviewDashboard";
 import InboxWorkspace from "@/features/inbox/InboxWorkspace";
 import BriefBuilderPanel from "@/features/brief/BriefBuilderPanel";
 import TodayHistoryPanel from "@/features/today/TodayHistoryPanel";
+import { useFeatures } from "@/hooks/useFeatures";
 
 export default function TodayPage() {
+  const features = useFeatures();
   useDocumentTitle("Today");
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "history" ? "history" : "feed";
@@ -44,7 +46,9 @@ export default function TodayPage() {
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <OverviewDashboard embedded />
-        <BriefBuilderPanel defaultChangeIds={briefSeed} />
+        {features.experimental ? (
+          <BriefBuilderPanel defaultChangeIds={briefSeed} />
+        ) : null}
         {/* The feed keeps a usable height; the page scrolls instead of clipping the feed
             toolbar under the overview (its buttons could not be clicked on a short window). */}
         <div className="flex min-h-[36rem] flex-1 flex-col">

@@ -1,6 +1,7 @@
-import { Banner, Button, SkeletonItem, Stack, Typography } from "@adsk/weave-shadcn";
-import type { ReactNode } from "react";
+import { BannerDescription, BannerTitle, Button, SkeletonItem, Stack } from "@adsk/weave-shadcn";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { ApiError } from "@/api/client";
+import DismissibleBanner from "@/components/DismissibleBanner";
 
 type StateBoundaryProps = {
   isLoading: boolean;
@@ -41,20 +42,44 @@ export default function StateBoundary({
     );
   }
   if (error) {
-    const { title, description } = errorMessage(error);
     return (
-      <Stack gap="sm">
-        <Banner variant="error">
-          <Stack gap="xs">
-            <Typography variant="title" as="p">{title}</Typography>
-            <Typography variant="body">{description}</Typography>
-          </Stack>
-        </Banner>
-        {onRetry ? (
-          <Button variant="outline" size="sm" onClick={onRetry}>Retry</Button>
-        ) : null}
-      </Stack>
+      <StateBoundaryError error={error} onRetry={onRetry} />
     );
   }
   return children;
+}
+
+function StateBoundaryError({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry?: () => void;
+}) {
+  const { title, description } = useMemo(() => errorMessage(error), [error]);
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    setHidden(false);
+  }, [title, description]);
+
+  return (
+    <Stack gap="sm">
+      {!hidden ? (
+        <DismissibleBanner
+          variant="error"
+          resetKey={`${title}:${description}`}
+          notifyTitle={title}
+          notifyDescription={description}
+          onDismiss={() => setHidden(true)}
+        >
+          <BannerTitle>{title}</BannerTitle>
+          <BannerDescription>{description}</BannerDescription>
+        </DismissibleBanner>
+      ) : null}
+      {onRetry ? (
+        <Button variant="outline" size="sm" onClick={onRetry}>Retry</Button>
+      ) : null}
+    </Stack>
+  );
 }

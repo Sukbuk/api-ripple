@@ -44,6 +44,7 @@ def test_deadlines_api_and_ics(store: Store, monkeypatch: pytest.MonkeyPatch) ->
         source_id="api",
     )
     monkeypatch.setenv("TAS_DATA_DIR", str(store.db_path.parent))
+    monkeypatch.setenv("APIRIPPLE_FEATURE_EXPERIMENTAL", "1")
     clear_settings_cache()
     Settings(_env_file=None)
     client = TestClient(app)

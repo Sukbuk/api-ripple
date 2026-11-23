@@ -1542,6 +1542,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Ai Prompts */
+        get: operations["api_ai_prompts_api_ai_prompts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/ack-disclosure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Api Ai Ack Disclosure */
+        post: operations["api_ai_ack_disclosure_api_ai_ack_disclosure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/agents-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Ai Agents Setup
+         * @description Copy-paste snippets for Claude Code + MCP.
+         */
+        get: operations["api_ai_agents_setup_api_ai_agents_setup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/draft-brief": {
         parameters: {
             query?: never;
@@ -1673,6 +1727,145 @@ export interface paths {
         };
         /** Api Export */
         get: operations["api_export_api_postman_collections__collection_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaching/endpoints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Coaching Endpoints */
+        get: operations["api_coaching_endpoints_api_coaching_endpoints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaching/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api List Templates */
+        get: operations["api_list_templates_api_coaching_templates_get"];
+        put?: never;
+        /** Api Upload Template */
+        post: operations["api_upload_template_api_coaching_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaching/templates/{profile_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Api Update Template Roles */
+        put: operations["api_update_template_roles_api_coaching_templates__profile_id__roles_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaching/templates/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Api Delete Template */
+        delete: operations["api_delete_template_api_coaching_templates__profile_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaching/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Api Build Outline */
+        post: operations["api_build_outline_api_coaching_outline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaching/decks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api List Decks */
+        get: operations["api_list_decks_api_coaching_decks_get"];
+        put?: never;
+        /** Api Save Deck */
+        post: operations["api_save_deck_api_coaching_decks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaching/decks/{deck_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Get Deck */
+        get: operations["api_get_deck_api_coaching_decks__deck_id__get"];
+        put?: never;
+        post?: never;
+        /** Api Delete Deck */
+        delete: operations["api_delete_deck_api_coaching_decks__deck_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coaching/decks/{deck_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Export Deck */
+        get: operations["api_export_deck_api_coaching_decks__deck_id__export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3433,6 +3626,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Ai Prompts */
+        get: operations["api_ai_prompts_api_ai_prompts_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/ack-disclosure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Api Ai Ack Disclosure */
+        post: operations["api_ai_ack_disclosure_api_ai_ack_disclosure_post_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/agents-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Ai Agents Setup
+         * @description Copy-paste snippets for Claude Code + MCP.
+         */
+        get: operations["api_ai_agents_setup_api_ai_agents_setup_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/draft-brief": {
         parameters: {
             query?: never;
@@ -3564,6 +3811,145 @@ export interface paths {
         };
         /** Api Export */
         get: operations["api_export_api_postman_collections__collection_id__export_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/endpoints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Coaching Endpoints */
+        get: operations["api_coaching_endpoints_api_coaching_endpoints_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api List Templates */
+        get: operations["api_list_templates_api_coaching_templates_get_v1"];
+        put?: never;
+        /** Api Upload Template */
+        post: operations["api_upload_template_api_coaching_templates_post_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/templates/{profile_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Api Update Template Roles */
+        put: operations["api_update_template_roles_api_coaching_templates__profile_id__roles_put_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/templates/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Api Delete Template */
+        delete: operations["api_delete_template_api_coaching_templates__profile_id__delete_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Api Build Outline */
+        post: operations["api_build_outline_api_coaching_outline_post_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/decks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api List Decks */
+        get: operations["api_list_decks_api_coaching_decks_get_v1"];
+        put?: never;
+        /** Api Save Deck */
+        post: operations["api_save_deck_api_coaching_decks_post_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/decks/{deck_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Get Deck */
+        get: operations["api_get_deck_api_coaching_decks__deck_id__get_v1"];
+        put?: never;
+        post?: never;
+        /** Api Delete Deck */
+        delete: operations["api_delete_deck_api_coaching_decks__deck_id__delete_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/decks/{deck_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Export Deck */
+        get: operations["api_export_deck_api_coaching_decks__deck_id__export_get_v1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3844,6 +4230,21 @@ export interface components {
             /** Last Run At */
             last_run_at: string | null;
         };
+        /** Body_api_upload_template_api_coaching_templates_post */
+        Body_api_upload_template_api_coaching_templates_post: {
+            /** File */
+            file: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+        };
         /** BriefBody */
         BriefBody: {
             /** Change Ids */
@@ -3957,6 +4358,87 @@ export interface components {
             /** To Run Id */
             to_run_id?: number | null;
         };
+        /** Citation */
+        Citation: {
+            /**
+             * Page Id
+             * @default
+             */
+            page_id: string;
+            /**
+             * Portal Url
+             * @default
+             */
+            portal_url: string;
+            /**
+             * Content Hash
+             * @default
+             */
+            content_hash: string;
+            /**
+             * Source Id
+             * @default
+             */
+            source_id: string;
+            /**
+             * Doc Version
+             * @default
+             */
+            doc_version: string;
+        };
+        /** CoachingBrief */
+        CoachingBrief: {
+            /**
+             * Audience
+             * @default API developers
+             */
+            audience: string;
+            /** @default intermediate */
+            learner_level: components["schemas"]["LearnerLevel"];
+            /**
+             * Goal
+             * @default Learn selected API operations from synced documentation
+             */
+            goal: string;
+            /**
+             * Session Minutes
+             * @default 60
+             */
+            session_minutes: number;
+            /**
+             * Language
+             * @default en
+             */
+            language: string;
+            /**
+             * Detail
+             * @default standard
+             */
+            detail: string;
+            /** Page Ids */
+            page_ids?: string[];
+            /** Postman Collection Id */
+            postman_collection_id?: number | null;
+            /**
+             * Source Id
+             * @default
+             */
+            source_id: string;
+        };
+        /** CoachingDeckProject */
+        CoachingDeckProject: {
+            /** Id */
+            id?: number | null;
+            /** Name */
+            name: string;
+            brief: components["schemas"]["CoachingBrief"];
+            /** Outline */
+            outline?: components["schemas"]["SlideContent"][];
+            /** Template Profile Id */
+            template_profile_id?: number | null;
+            /** Warnings */
+            warnings?: string[];
+        };
         /** CollectionSpec */
         CollectionSpec: {
             /** Name */
@@ -4025,6 +4507,20 @@ export interface components {
             feature_neo4j?: boolean | null;
             /** Feature Ai */
             feature_ai?: boolean | null;
+            /** Feature Experimental */
+            feature_experimental?: boolean | null;
+            /** Feature Coaching Decks */
+            feature_coaching_decks?: boolean | null;
+            /** Ai Provider */
+            ai_provider?: string | null;
+            /** Ai Model */
+            ai_model?: string | null;
+            /** Claude Cli Path */
+            claude_cli_path?: string | null;
+            /** Ai Disclosure Acknowledged */
+            ai_disclosure_acknowledged?: boolean | null;
+            /** Ai Cli Visible On Failure */
+            ai_cli_visible_on_failure?: boolean | null;
             /** Job Log Retention Days */
             job_log_retention_days?: number | null;
             /** Config Dir */
@@ -4071,6 +4567,37 @@ export interface components {
             manifest?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** DeckDetailResponse */
+        DeckDetailResponse: {
+            deck: components["schemas"]["CoachingDeckProject"];
+        };
+        /** DeckListResponse */
+        DeckListResponse: {
+            /** Items */
+            items: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** DeckSaveRequest */
+        DeckSaveRequest: {
+            /** Name */
+            name: string;
+            brief: components["schemas"]["CoachingBrief"];
+            /** Outline */
+            outline?: components["schemas"]["SlideContent"][];
+            /** Template Profile Id */
+            template_profile_id?: number | null;
+            /** Deck Id */
+            deck_id?: number | null;
+        };
+        /** DisclosureBody */
+        DisclosureBody: {
+            /**
+             * Acknowledged
+             * @default true
+             */
+            acknowledged: boolean;
         };
         /** DocumentRow */
         DocumentRow: {
@@ -4360,6 +4887,7 @@ export interface components {
             activity: components["schemas"]["RunRow"][];
             /** First Run */
             first_run: boolean;
+            sync_health: components["schemas"]["SyncHealthSummary"];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4437,6 +4965,14 @@ export interface components {
             unit?: string | null;
             /** Pct */
             pct?: number | null;
+            /** Overall Pct */
+            overall_pct?: number | null;
+            /** Sources Total */
+            sources_total?: number | null;
+            /** Sources Done */
+            sources_done?: number | null;
+            /** Current Source */
+            current_source?: string | null;
             /** Eta S */
             eta_s?: number | null;
             /** Message */
@@ -4484,6 +5020,11 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * LearnerLevel
+         * @enum {string}
+         */
+        LearnerLevel: "beginner" | "intermediate" | "advanced";
         /** MuteBody */
         MuteBody: {
             /** Scope Kind */
@@ -4497,6 +5038,17 @@ export interface components {
              * @default
              */
             reason: string;
+        };
+        /** OutlineRequest */
+        OutlineRequest: {
+            brief: components["schemas"]["CoachingBrief"];
+        };
+        /** OutlineResponse */
+        OutlineResponse: {
+            /** Outline */
+            outline: components["schemas"]["SlideContent"][];
+            /** Missing Page Ids */
+            missing_page_ids?: string[];
         };
         /** OverviewTotals */
         OverviewTotals: {
@@ -4893,6 +5445,20 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /**
+         * RoleMapping
+         * @description Maps semantic slide roles to slide layout indices in the template.
+         */
+        RoleMapping: {
+            /** Roles */
+            roles?: {
+                [key: string]: number;
+            };
+        };
+        /** RoleMappingUpdate */
+        RoleMappingUpdate: {
+            role_mapping: components["schemas"]["RoleMapping"];
+        };
         /** RuleCreate */
         RuleCreate: {
             /** Event Type */
@@ -5157,6 +5723,41 @@ export interface components {
             /** Display Name */
             display_name: string;
         };
+        /** SlideContent */
+        SlideContent: {
+            role: components["schemas"]["SlideRole"];
+            /** Title */
+            title: string;
+            /** Bullets */
+            bullets?: string[];
+            /**
+             * Code Block
+             * @default
+             */
+            code_block: string;
+            /**
+             * Speaker Notes
+             * @default
+             */
+            speaker_notes: string;
+            /** Citations */
+            citations?: components["schemas"]["Citation"][];
+            /**
+             * Gap
+             * @default false
+             */
+            gap: boolean;
+            /**
+             * Gap Reason
+             * @default
+             */
+            gap_reason: string;
+        };
+        /**
+         * SlideRole
+         * @enum {string}
+         */
+        SlideRole: "cover" | "section" | "concept" | "request" | "workflow" | "exercise" | "summary" | "disclaimer";
         /** SourceCreate */
         SourceCreate: {
             /** Id */
@@ -5283,6 +5884,21 @@ export interface components {
             /** Changes 7D */
             changes_7d: number;
         };
+        /** SyncHealthSummary */
+        SyncHealthSummary: {
+            /** State */
+            state: string;
+            /** Label */
+            label: string;
+            /** Success Ratio */
+            success_ratio?: number | null;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /** Last Run Status */
+            last_run_status?: string | null;
+            /** Last Run Id */
+            last_run_id?: number | null;
+        };
         /**
          * SyncQueued
          * @description Result of "Sync all": one run per eligible source, never a mixed-source result.
@@ -5338,6 +5954,37 @@ export interface components {
             last_check?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** TemplateListResponse */
+        TemplateListResponse: {
+            /** Items */
+            items: components["schemas"]["TemplateProfileSummary"][];
+        };
+        /** TemplateProfileSummary */
+        TemplateProfileSummary: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Original Name */
+            original_name: string;
+            /** Format */
+            format: string;
+            /** Layout Count */
+            layout_count: number;
+            role_mapping: components["schemas"]["RoleMapping"];
+            /** Warnings */
+            warnings?: string[];
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** TemplateUploadResponse */
+        TemplateUploadResponse: {
+            profile: components["schemas"]["TemplateProfileSummary"];
         };
         /** TestWebhookBody */
         TestWebhookBody: {
@@ -5633,7 +6280,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -9095,6 +9742,85 @@ export interface operations {
             };
         };
     };
+    api_ai_prompts_api_ai_prompts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_ack_disclosure_api_ai_ack_disclosure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisclosureBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_ai_agents_setup_api_ai_agents_setup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
     api_draft_brief_api_ai_draft_brief_post: {
         parameters: {
             query?: never;
@@ -9425,6 +10151,338 @@ export interface operations {
             header?: never;
             path: {
                 collection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_coaching_endpoints_api_coaching_endpoints_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                source_id?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_list_templates_api_coaching_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateListResponse"];
+                };
+            };
+        };
+    };
+    api_upload_template_api_coaching_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_api_upload_template_api_coaching_templates_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_update_template_roles_api_coaching_templates__profile_id__roles_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleMappingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_delete_template_api_coaching_templates__profile_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_build_outline_api_coaching_outline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutlineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_list_decks_api_coaching_decks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckListResponse"];
+                };
+            };
+        };
+    };
+    api_save_deck_api_coaching_decks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeckSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_get_deck_api_coaching_decks__deck_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_delete_deck_api_coaching_decks__deck_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_export_deck_api_coaching_decks__deck_id__export_get: {
+        parameters: {
+            query?: {
+                part?: string;
+            };
+            header?: never;
+            path: {
+                deck_id: number;
             };
             cookie?: never;
         };
@@ -9925,7 +10983,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -13387,6 +14445,85 @@ export interface operations {
             };
         };
     };
+    api_ai_prompts_api_ai_prompts_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    api_ai_ack_disclosure_api_ai_ack_disclosure_post_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisclosureBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_ai_agents_setup_api_ai_agents_setup_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
     api_draft_brief_api_ai_draft_brief_post_v1: {
         parameters: {
             query?: never;
@@ -13717,6 +14854,338 @@ export interface operations {
             header?: never;
             path: {
                 collection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_coaching_endpoints_api_coaching_endpoints_get_v1: {
+        parameters: {
+            query?: {
+                q?: string;
+                source_id?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_list_templates_api_coaching_templates_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateListResponse"];
+                };
+            };
+        };
+    };
+    api_upload_template_api_coaching_templates_post_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_api_upload_template_api_coaching_templates_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_update_template_roles_api_coaching_templates__profile_id__roles_put_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleMappingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_delete_template_api_coaching_templates__profile_id__delete_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_build_outline_api_coaching_outline_post_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutlineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_list_decks_api_coaching_decks_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckListResponse"];
+                };
+            };
+        };
+    };
+    api_save_deck_api_coaching_decks_post_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeckSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_get_deck_api_coaching_decks__deck_id__get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_delete_deck_api_coaching_decks__deck_id__delete_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_export_deck_api_coaching_decks__deck_id__export_get_v1: {
+        parameters: {
+            query?: {
+                part?: string;
+            };
+            header?: never;
+            path: {
+                deck_id: number;
             };
             cookie?: never;
         };

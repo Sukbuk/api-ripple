@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 from typing import Any
 
@@ -8,12 +9,14 @@ from apiripple.config import get_settings
 from apiripple.features import allowed_job_kinds
 from apiripple.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
 from apiripple.ontology.project import rebuild_graph
-from apiripple.reparse import reparse_all
+from apiripple.pipeline.reparse import reparse_all
 from apiripple.run import run_sync
 from apiripple.sources.scope import SourceScope
 from apiripple.store.db import Store, utc_now_iso
 from apiripple.web.event_bus import JobEvent, event_bus
 from apiripple.web.progress import JobCancelled, ProgressReporter
+
+logger = logging.getLogger(__name__)
 
 
 def JOB_KINDS() -> frozenset[str]:
@@ -105,24 +108,10 @@ def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
             scope_raw = params.get("scope")
             scope_obj = SourceScope.from_json(scope_raw) if isinstance(scope_raw, dict) else None
 
-            def _progress(done: int, total: int, message: str) -> None:
-                reporter.advance(0, message=message)
-                store.update_job(
-                    job_id,
-                    progress={
-                        "done": done,
-                        "total": total,
-                        "unit": "pages",
-                        "pct": round(100.0 * done / total, 1) if total else None,
-                        "message": message,
-                    },
-                )
-
             exit_code = asyncio.run(
                 run_sync(
                     source_filter=sources,
                     sync_scope=scope_obj,
-                    progress_callback=_progress,
                     job_id=job_id,
                     reporter=reporter,
                     trigger=str(params.get("trigger") or "manual"),
@@ -227,8 +216,8 @@ async def _worker_loop() -> None:
                 async with _job_lock:
                     if store.running_job() is None:
                         await _run_job(int(nxt["id"]))
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:
+            logger.exception("Job worker loop error")
         await asyncio.sleep(0.5)
 
 

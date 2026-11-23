@@ -17,7 +17,9 @@ import { Link } from "react-router-dom";
 import { api } from "@/api/client";
 import PageFrame, { PageBlock } from "@/components/PageFrame";
 import StateBoundary from "@/components/StateBoundary";
+import AskVaultPanel from "@/features/ai/AskVaultPanel";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { useFeatures } from "@/hooks/useFeatures";
 
 type SearchHit = {
   kind: "entity" | "page";
@@ -29,6 +31,7 @@ type SearchHit = {
 
 export default function SearchPage() {
   useDocumentTitle("Search");
+  const features = useFeatures();
   const [q, setQ] = useState("");
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
@@ -43,6 +46,11 @@ export default function SearchPage() {
 
   return (
     <PageFrame title="Search" description="Full-text search across entities and documentation pages.">
+      {features.ai ? (
+        <PageBlock className="shrink-0">
+          <AskVaultPanel />
+        </PageBlock>
+      ) : null}
       <PageBlock className="shrink-0">
         <SearchInput
           placeholder="Search entities and pages (min 2 characters)…"

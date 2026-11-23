@@ -89,7 +89,7 @@ export default function VaultWorkspaceLayout({
           <>
             <ResizableHandle />
             <ResizablePanel defaultSize={vaultLayout.inspectorSize} minSize={14} maxSize={40}>
-              <div className="flex h-full min-h-0 flex-col border-l border-border">{inspector}</div>
+              <div className="flex h-full min-h-0 min-w-0 flex-col border-l border-border">{inspector}</div>
             </ResizablePanel>
           </>
         ) : null}

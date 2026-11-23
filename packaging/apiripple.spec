@@ -27,10 +27,14 @@ datas += copy_metadata("apiripple")
 
 binaries = []
 binaries += collect_dynamic_libs("selectolax")
-binaries += collect_dynamic_libs("numpy")
 
 # Our own package in full: uvicorn imports "apiripple.web.app" by string, which analysis cannot see.
-hiddenimports = collect_submodules("apiripple") + collect_submodules("rdflib.plugins") + collect_submodules("selectolax") + [
+hiddenimports = (
+    collect_submodules("apiripple")
+    + collect_submodules("rdflib.plugins")
+    + collect_submodules("selectolax")
+    + collect_submodules("pptx")
+    + [
     "uvicorn.logging",
     "uvicorn.loops",
     "uvicorn.loops.auto",
@@ -40,7 +44,8 @@ hiddenimports = collect_submodules("apiripple") + collect_submodules("rdflib.plu
     "uvicorn.protocols.websockets",
     "uvicorn.protocols.websockets.auto",
     "uvicorn.lifespan.on",
-]
+    ]
+)
 
 a = Analysis(
     [str(ROOT / "packaging" / "entry.py")],

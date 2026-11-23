@@ -41,6 +41,7 @@ import VaultWorkspaceLayout from "./VaultWorkspaceLayout";
 import "./vaultWorkspace.css";
 import VaultExplorerHeader from "./explorer/VaultExplorerHeader";
 import ConflictDialog from "./components/ConflictDialog";
+import VaultInspectorProperty from "./components/VaultInspectorProperty";
 import { PanelBody } from "@/components/layout";
 import type { VaultTreeNode } from "@/api/generated/models";
 import { ApiError } from "@/api/client";
@@ -760,111 +761,106 @@ export default function VaultWorkspacePage() {
           </div>
         }
         inspector={
-          <PanelBody scroll className="!p-[var(--space-panel)]">
-            <Typography variant="label">Inspector</Typography>
-            {activeTab && filePath ? (
-              fileError && !fileNotEditable ? (
-                <Stack gap="xs" className="text-sm">
-                  <Typography variant="body" className="text-[var(--foreground-muted)]">
-                    Could not load this note.
+          <PanelBody scroll className="vault-inspector !p-[var(--space-panel)]">
+            <Stack gap="sm" className="min-w-0 w-full">
+              <Typography variant="label">Inspector</Typography>
+              {activeTab && filePath ? (
+                fileError && !fileNotEditable ? (
+                  <Stack gap="sm" className="text-sm">
+                    <Typography variant="body" className="text-[var(--foreground-muted)]">
+                      Could not load this note.
+                    </Typography>
+                    <VaultInspectorProperty label="Path" value={filePath} mono />
+                    {fileError instanceof ApiError ? (
+                      <Typography variant="body" className="text-[var(--foreground-muted)]">
+                        {fileError.message}
+                      </Typography>
+                    ) : null}
+                  </Stack>
+                ) : fileData ? (
+                  <Tabs
+                    defaultValue="properties"
+                    className="flex min-w-0 w-full flex-col gap-2"
+                  >
+                    <TabsList className="vault-inspector__tablist" aria-label="Inspector sections">
+                      <TabsTrigger value="properties">Properties</TabsTrigger>
+                      <TabsTrigger value="outline">Outline</TabsTrigger>
+                      <TabsTrigger value="backlinks">
+                        Backlinks
+                        {(fileData.backlinks_count ?? fileData.backlinks?.length ?? 0) > 0
+                          ? ` (${fileData.backlinks_count ?? fileData.backlinks?.length})`
+                          : ""}
+                      </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="properties" className="mt-0 min-w-0">
+                      <Stack gap="none" className="pt-1">
+                        <VaultInspectorProperty label="Owner" value={fileData.owner || "—"} />
+                        <VaultInspectorProperty label="Path" value={filePath} mono />
+                        {fileData.page_id ? (
+                          <VaultInspectorProperty label="Page id" value={fileData.page_id} mono />
+                        ) : null}
+                      </Stack>
+                    </TabsContent>
+                    <TabsContent value="outline" className="mt-0 min-w-0">
+                      <Stack gap="xs" className="pt-1">
+                        {outlineHeadings.length === 0 ? (
+                          <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
+                            No headings in this note.
+                          </Typography>
+                        ) : (
+                          outlineHeadings.slice(0, 48).map((heading) => (
+                            <button
+                              key={heading.id}
+                              type="button"
+                              className={`vault-inspector-outline-btn hover:text-[var(--foreground)] ${
+                                activeOutlineId === heading.id
+                                  ? "font-medium text-[var(--foreground)]"
+                                  : "text-[var(--foreground-muted)]"
+                              }`}
+                              style={{ paddingLeft: `${(heading.level - 1) * 0.75}rem` }}
+                              onClick={() => {
+                                setOutlineJumpId(heading.id);
+                                window.setTimeout(() => setOutlineJumpId(null), 800);
+                              }}
+                            >
+                              {heading.text}
+                            </button>
+                          ))
+                        )}
+                      </Stack>
+                    </TabsContent>
+                    <TabsContent value="backlinks" className="mt-0 min-w-0">
+                      <Stack gap="xs" className="pt-1">
+                        {(fileData.backlinks ?? []).length === 0 ? (
+                          <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
+                            No backlinks indexed for this note.
+                          </Typography>
+                        ) : (
+                          (fileData.backlinks ?? []).map((src) => (
+                            <button
+                              key={src}
+                              type="button"
+                              className="vault-inspector-backlink text-[var(--link,var(--color-primary))] hover:underline"
+                              onClick={() => openNotePath(src)}
+                            >
+                              {src}
+                            </button>
+                          ))
+                        )}
+                      </Stack>
+                    </TabsContent>
+                  </Tabs>
+                ) : (
+                  <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
+                    Loading…
                   </Typography>
-                  <p className="break-all">
-                    <span className="text-[var(--foreground-muted)]">Path </span>
-                    {filePath}
-                  </p>
-                  {fileError instanceof ApiError ? (
-                    <p className="text-[var(--foreground-muted)]">{fileError.message}</p>
-                  ) : null}
-                </Stack>
-              ) : fileData ? (
-                <Tabs defaultValue="properties" className="min-w-0 w-full">
-                  <TabsList className="w-full max-w-full flex-wrap">
-                    <TabsTrigger value="properties">Properties</TabsTrigger>
-                    <TabsTrigger value="outline">Outline</TabsTrigger>
-                    <TabsTrigger value="backlinks">
-                      Backlinks
-                      {(fileData.backlinks_count ?? fileData.backlinks?.length ?? 0) > 0
-                        ? ` (${fileData.backlinks_count ?? fileData.backlinks?.length})`
-                        : ""}
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="properties" className="min-w-0">
-                    <Stack gap="xs" className="pt-2 text-sm">
-                      <p className="break-all">
-                        <span className="text-[var(--foreground-muted)]">Owner </span>
-                        {fileData.owner}
-                      </p>
-                      <p className="break-all">
-                        <span className="text-[var(--foreground-muted)]">Path </span>
-                        {filePath}
-                      </p>
-                      {fileData.page_id ? (
-                        <p className="break-all">
-                          <span className="text-[var(--foreground-muted)]">Page id </span>
-                          {fileData.page_id}
-                        </p>
-                      ) : null}
-                    </Stack>
-                  </TabsContent>
-                  <TabsContent value="outline" className="min-w-0">
-                    <Stack gap="xs" className="pt-2 text-sm">
-                      {outlineHeadings.length === 0 ? (
-                        <Typography variant="body" className="text-[var(--foreground-muted)]">
-                          No headings in this note.
-                        </Typography>
-                      ) : (
-                        outlineHeadings.slice(0, 48).map((heading) => (
-                          <button
-                            key={heading.id}
-                            type="button"
-                            className={`w-full truncate text-left hover:text-[var(--foreground)] ${
-                              activeOutlineId === heading.id
-                                ? "font-medium text-[var(--foreground)]"
-                                : "text-[var(--foreground-muted)]"
-                            }`}
-                            style={{ paddingLeft: `${(heading.level - 1) * 0.75}rem` }}
-                            onClick={() => {
-                              setOutlineJumpId(heading.id);
-                              window.setTimeout(() => setOutlineJumpId(null), 800);
-                            }}
-                          >
-                            {heading.text}
-                          </button>
-                        ))
-                      )}
-                    </Stack>
-                  </TabsContent>
-                  <TabsContent value="backlinks" className="min-w-0">
-                    <Stack gap="xs" className="pt-2 text-sm">
-                      {(fileData.backlinks ?? []).length === 0 ? (
-                        <Typography variant="body" className="text-[var(--foreground-muted)]">
-                          No backlinks indexed for this note.
-                        </Typography>
-                      ) : (
-                        (fileData.backlinks ?? []).map((src) => (
-                          <button
-                            key={src}
-                            type="button"
-                            className="truncate text-left text-[var(--link,var(--color-primary))] hover:underline"
-                            onClick={() => openNotePath(src)}
-                          >
-                            {src}
-                          </button>
-                        ))
-                      )}
-                    </Stack>
-                  </TabsContent>
-                </Tabs>
+                )
               ) : (
                 <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
-                  Loading…
+                  Open a note to see properties.
                 </Typography>
-              )
-            ) : (
-              <Typography variant="body" className="text-sm text-[var(--foreground-muted)]">
-                Open a note to see properties.
-              </Typography>
-            )}
+              )}
+            </Stack>
           </PanelBody>
         }
       />

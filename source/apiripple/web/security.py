@@ -109,7 +109,7 @@ def _json_body_ok(request: Request) -> bool:
     content_type = (request.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
     if not content_type:
         return False
-    return content_type == "application/json"
+    return content_type in ("application/json", "multipart/form-data")
 
 
 def is_loopback_bind(bind_host: str) -> bool:

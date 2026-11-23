@@ -14,21 +14,48 @@ function FirstRun() {
       <Stack gap="md">
         <Typography variant="body">
           A <strong>domain</strong> groups sources that share a vault folder. A <strong>source</strong> is
-          one set of documents read by one connector. Nothing runs until you enable a source.
+          one connector over a slice of documentation. Enable only the families you follow — a first sync of
+          all APS sources can take hours.
+        </Typography>
+        <Typography variant="body" className="text-[var(--foreground-muted)]">
+          Pick two or three sources (for example ACC, Data Management, Model Derivative), run sync once, then
+          read changes on <strong>Today</strong> after the next sync.
         </Typography>
         <Stack direction="row" gap="sm" className="flex-wrap">
           <Button variant="solid" asChild>
-            <Link to="/d/aps">Review the APS sources</Link>
+            <Link to="/d/aps">Review APS sources</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to="/settings#vault">Vault folder</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to="/settings#schedule">Weekly schedule</Link>
           </Button>
           <Button variant="outline" asChild>
             <Link to="/d/aps/sources/new">Add a source</Link>
           </Button>
-          <Button variant="outline" asChild>
-            <Link to="/domains/new">Import a config file</Link>
-          </Button>
         </Stack>
       </Stack>
     </PageBlock>
+  );
+}
+
+function OverviewKpis({
+  totals: t,
+  syncLabel,
+}: {
+  totals: GlobalOverview["totals"];
+  syncLabel?: string;
+}) {
+  return (
+    <KpiStrip aria-label="Totals" className="w-full min-w-0 flex-wrap">
+      <StatCard label="Domains" value={t.domains} />
+      <StatCard label="Sync status" value={syncLabel ?? "—"} />
+      <StatCard label="Sources healthy" value={`${t.healthy} of ${t.enabled}`} />
+      <StatCard label="Documents" value={t.documents} />
+      <StatCard label="Changes, 7 days" value={t.changes_7d} />
+      <StatCard label="Next run" value={<When iso={t.next_run_time} empty="Not scheduled" />} />
+    </KpiStrip>
   );
 }
 
@@ -42,13 +69,7 @@ export default function RegistryHome() {
   const t = data.totals;
   return (
     <Stack gap="md">
-      <KpiStrip aria-label="Totals">
-        <StatCard label="Domains" value={t.domains} />
-        <StatCard label="Sources healthy" value={`${t.healthy} of ${t.enabled}`} />
-        <StatCard label="Documents" value={t.documents} />
-        <StatCard label="Changes, 7 days" value={t.changes_7d} />
-        <StatCard label="Next run" value={<When iso={t.next_run_time} empty="Not scheduled" />} />
-      </KpiStrip>
+      <OverviewKpis totals={t} syncLabel={data.sync_health?.label} />
       {data.needs_attention.length > 0 ? (
         <PageBlock title="Needs attention">
           <ul className="space-y-1">

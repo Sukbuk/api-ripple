@@ -52,6 +52,18 @@ def test_rewrite_portal_and_relative_links() -> None:
     assert "![diagram](https://" in out
 
 
+def test_rewrite_portal_avoids_doubled_en_docs_prefix() -> None:
+    md = "[Overview](/en/docs/acc/v1/overview/)"
+    out = rewrite_obsidian_prose(
+        md,
+        portal_base_url="https://aps.autodesk.com/en/docs",
+        page_base_url="https://cdn.example.com",
+        portal_url="https://aps.autodesk.com/en/docs/acc/v1/page/",
+    )
+    assert "/en/docs/en/docs" not in out
+    assert "https://aps.autodesk.com/en/docs/acc/v1/overview/" in out
+
+
 def test_sanitize_tag_replaces_dots() -> None:
     assert sanitize_tag_component("dx-sdk-beta_v7.2.0") == "dx-sdk-beta_v7-2-0"
 

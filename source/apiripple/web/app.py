@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from apiripple import __version__
 from apiripple.brand import API_TOKEN_HEADER, APP_NAME
 from apiripple.config import get_settings
 from apiripple.plugins.graph import register_graph_plugin
@@ -20,6 +21,7 @@ from apiripple.web.jobs import start_job_worker, stop_job_worker
 from apiripple.web.retention import run_retention
 from apiripple.web.routers.ai_router import router as ai_router
 from apiripple.web.routers.changes_router import router as changes_router
+from apiripple.web.routers.coaching_router import router as coaching_router
 from apiripple.web.routers.config_router import router as config_router
 from apiripple.web.routers.customers_router import router as customers_router
 from apiripple.web.routers.intel_router import router as intel_router
@@ -66,8 +68,9 @@ async def _lifespan(app: FastAPI):
     configure_logging(settings.resolved_data_dir())
     # A fresh desktop install never runs `apiripple init`; copy default config files that are
     # missing. Existing files (including a dev checkout's config/) are never overwritten.
-    from apiripple.workspace import seed_config_templates
+    from apiripple.workspace import ensure_workspace_layout, seed_config_templates
 
+    ensure_workspace_layout(settings)
     seed_config_templates(settings.resolved_config_dir(), settings.repo_root)
     store = Store(settings.db_path())
     store.init_schema()
@@ -100,7 +103,7 @@ async def _lifespan(app: FastAPI):
         release_sync_lock(store, os.getpid())
 
 
-app = FastAPI(title=f"{APP_NAME} dashboard", lifespan=_lifespan, version="1.0.0")
+app = FastAPI(title=f"{APP_NAME} dashboard", lifespan=_lifespan, version=__version__)
 attach_openapi_v1_aliases(app)
 
 
@@ -221,4 +224,5 @@ app.include_router(mcp_router)
 app.include_router(intel_router)
 app.include_router(ai_router)
 app.include_router(postman_router)
+app.include_router(coaching_router)
 app.include_router(system_router)
