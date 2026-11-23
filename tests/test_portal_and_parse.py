@@ -69,9 +69,10 @@ def test_status_codes_parse_without_glued_labels() -> None:
     for code, desc in codes.items():
         assert len(code) == 3 and code.isdigit()
         assert desc and not desc.startswith(code)
-    assert doc.content_hash == (
-        "sha256:24fa3d83ad8563ea4207f93aaadc2950fa2798bbbd3295886652dd9ac17d1e77"
-    )
+    from apiripple.store.db import content_hash_bytes
+
+    # Hash is of raw fixture bytes (LF on Linux CI, CRLF possible on Windows checkouts).
+    assert doc.content_hash == content_hash_bytes(html)
 
 
 def test_semantic_diff_detects_new_field():

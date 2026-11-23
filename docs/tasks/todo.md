@@ -171,6 +171,7 @@ Priority: C1 renderer → C2 templates → C3 outline → C4 export → C5 produ
 - Local: full pytest green except `test_customers_api_requires_experimental_flag`, which reads the gitignored `config/settings.yaml` (`feature_experimental: true`); e2e 83/84 at 11 workers (breadcrumb-name timing flake, passes serially).
 - Web CI: `npm run generate:api` drift — commit `web/openapi.json` + `web/src/api/generated/schema.ts` (coaching/AI routes on branch).
 - Ubuntu-only python (~1m): web/e2e green on `e62527f`; Windows python passes; likely install/ruff early gate — CI uses `pip install --no-cache-dir`, `python -m ruff`, pin `ruff==0.17.*`, explicit pip cache key.
+- Ubuntu pytest (run #32): `test_portal_and_parse` golden hash was CRLF-sensitive; `test_draft_brief_fake_claude_cli` used `.cmd` only — fixed portable shim + `content_hash_bytes(html)`.
 
 ### 2026-11-18: coaching decks implementation
 

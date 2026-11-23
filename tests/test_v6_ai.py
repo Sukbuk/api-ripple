@@ -22,6 +22,24 @@ from tests.test_a6_intel import detail, seed
 FAKE_CLI = Path(__file__).resolve().parent / "fixtures" / "fake_claude_cli.py"
 
 
+def _fake_claude_wrapper(tmp_path: Path) -> Path:
+    """Executable shim around fake_claude_cli.py (`.cmd` on Windows, shell on Unix)."""
+    if sys.platform == "win32":
+        wrapper = tmp_path / "claude_fake.cmd"
+        wrapper.write_text(
+            f'@echo off\n"{sys.executable}" "{FAKE_CLI.as_posix()}" %*\n',
+            encoding="utf-8",
+        )
+        return wrapper
+    wrapper = tmp_path / "claude_fake.sh"
+    wrapper.write_text(
+        f'#!/bin/sh\nexec "{sys.executable}" "{FAKE_CLI}" "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+    return wrapper
+
+
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     data, cfg = tmp_path / "data", tmp_path / "config"
@@ -133,11 +151,7 @@ def test_draft_brief_mocked_anthropic(
 def test_draft_brief_fake_claude_cli(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    wrapper = tmp_path / "claude_fake.cmd"
-    wrapper.write_text(
-        f'@echo off\n"{sys.executable}" "{FAKE_CLI.as_posix()}" %*\n',
-        encoding="utf-8",
-    )
+    wrapper = _fake_claude_wrapper(tmp_path)
     monkeypatch.setenv("APIRIPPLE_CLAUDE_CLI", str(wrapper))
 
     def probe(explicit: str | None = None) -> dict[str, Any]:
