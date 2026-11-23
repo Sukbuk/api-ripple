@@ -188,3 +188,5 @@ Complete as much as the next phases as you can without my help (alpha backlog: U
 (Screenshot of failing CI checks on PR #13 "Feat/ai improvements" — fix them.)
 
 CI tests passed. PR & merge complete.
+
+What are the next implementation steps / continue with critical path (v1.0.0-alpha.1 T/U/R: T2 reclassify rehearsal, T6 gate tests, U3 first-run e2e).
