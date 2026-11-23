@@ -173,6 +173,8 @@ Priority: C1 renderer → C2 templates → C3 outline → C4 export → C5 produ
 - Ubuntu-only python (~1m): web/e2e green on `e62527f`; Windows python passes; likely install/ruff early gate — CI uses `pip install --no-cache-dir`, `python -m ruff`, pin `ruff==0.17.*`, explicit pip cache key.
 - Ubuntu pytest (run #32): `test_portal_and_parse` golden hash was CRLF-sensitive; `test_draft_brief_fake_claude_cli` used `.cmd` only — fixed portable shim + `content_hash_bytes(html)`.
 
+**Review (2026-11-23):** PR #13 merged — CI green (ruff/vitest/e2e/openapi sync + ubuntu pytest fixes).
+
 ### 2026-11-18: coaching decks implementation
 
 - Backend package `source/apiripple/coaching/`; router mounted; dependency `python-pptx`.

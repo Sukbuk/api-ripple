@@ -186,3 +186,5 @@ Prioritize ROADMAP §9 C1–C5 (API coaching slide decks) and implement: python-
 Complete as much as the next phases as you can without my help (alpha backlog: U1/R3/R7/U3 vault picker/D4 pilot plan, navigation e2e, release CI gate).
 
 (Screenshot of failing CI checks on PR #13 "Feat/ai improvements" — fix them.)
+
+CI tests passed. PR & merge complete.
