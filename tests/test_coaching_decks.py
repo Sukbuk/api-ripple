@@ -13,15 +13,19 @@ from pptx import Presentation
 from pptx.util import Emu
 
 from apiripple.coaching.content import build_outline
-from apiripple.coaching.models import CoachingBrief, SlideRole
+from apiripple.coaching.models import CoachingBrief, SlideRole, default_role_mapping
 from apiripple.coaching.redact import redact_deck_text
 from apiripple.coaching.renderer import is_widescreen, render_deck_bytes, round_trip_inventory
-from apiripple.coaching.template_io import TemplateImportError, inspect_template_bytes, normalize_upload
-from apiripple.coaching.models import default_role_mapping
+from apiripple.coaching.template_io import (
+    TemplateImportError,
+    inspect_template_bytes,
+    normalize_upload,
+)
 from apiripple.store.db import Store
-from tests.test_a9_postman import doc
-from tests.test_a9_postman_api import World, seeded, spec
+from tests.test_a9_postman_api import seeded
 from tests.test_openapi_v1 import _client
+
+PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
 
 def minimal_template_bytes() -> bytes:
@@ -104,9 +108,9 @@ def test_redact_strips_bearer_tokens() -> None:
 def test_c3_outline_from_docs(client: TestClient) -> None:
     seeded()
     page_ids = ["list-items", "create-item"]
+    from apiripple.config import get_settings
     from apiripple.parse.models import PageDocument
     from apiripple.postman.repo import PostmanRepo
-    from apiripple.config import get_settings
 
     repo = PostmanRepo(Store(get_settings().db_path()))
     raw = repo.documents(page_ids)
@@ -128,7 +132,7 @@ def test_c2_c5_api_upload_outline_export(client: TestClient) -> None:
     r = client.post(
         "/api/coaching/templates",
         data={"name": "Lab", "description": "test"},
-        files={"file": ("lab.pptx", data, "application/vnd.openxmlformats-officedocument.presentationml.presentation")},
+        files={"file": ("lab.pptx", data, PPTX_MIME)},
     )
     assert r.status_code == 201, r.text
     profile_id = r.json()["profile"]["id"]

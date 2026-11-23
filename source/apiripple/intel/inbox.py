@@ -12,8 +12,8 @@ from typing import Any
 
 from apiripple.intel import customers as cust
 from apiripple.intel import watchlists as wl
-from apiripple.intel.risk import DISMISS_REASONS, REVIEW_STATUSES, RISK_LABELS
 from apiripple.intel.evidence import feed_evidence_sql, row_has_feed_evidence
+from apiripple.intel.risk import DISMISS_REASONS, REVIEW_STATUSES, RISK_LABELS
 from apiripple.intel.tiers import TIERS, tier_for_change
 from apiripple.store.db import Store, utc_now_iso
 

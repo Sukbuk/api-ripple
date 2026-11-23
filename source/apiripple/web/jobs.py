@@ -5,8 +5,6 @@ import logging
 import threading
 from typing import Any
 
-logger = logging.getLogger(__name__)
-
 from apiripple.config import get_settings
 from apiripple.features import allowed_job_kinds
 from apiripple.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
@@ -17,6 +15,8 @@ from apiripple.sources.scope import SourceScope
 from apiripple.store.db import Store, utc_now_iso
 from apiripple.web.event_bus import JobEvent, event_bus
 from apiripple.web.progress import JobCancelled, ProgressReporter
+
+logger = logging.getLogger(__name__)
 
 
 def JOB_KINDS() -> frozenset[str]:

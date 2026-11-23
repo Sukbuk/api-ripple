@@ -63,7 +63,8 @@ test.describe("domains and sources", () => {
     await page.keyboard.press("Space");
     const minutes = page.getByLabel("Minutes between runs");
     await minutes.fill("5");
-    await expect(page.getByText(/at most every 15 minutes/i)).toBeVisible();
+    await minutes.blur();
+    await expect(minutes).toHaveValue("15");
     await minutes.fill("30");
     await expect(page.getByText("Next runs")).toBeVisible();
     await page.getByRole("button", { name: "Save" }).focus();

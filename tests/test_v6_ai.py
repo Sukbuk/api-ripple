@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import yaml
 from fastapi.testclient import TestClient
-import httpx
 
 from apiripple.ai.client import AnthropicClient
 from apiripple.config import clear_settings_cache
@@ -130,7 +130,9 @@ def test_draft_brief_mocked_anthropic(
     assert "Observed" in captured["body"]["messages"][0]["content"]
 
 
-def test_draft_brief_fake_claude_cli(client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_draft_brief_fake_claude_cli(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     wrapper = tmp_path / "claude_fake.cmd"
     wrapper.write_text(
         f'@echo off\n"{sys.executable}" "{FAKE_CLI.as_posix()}" %*\n',

@@ -133,12 +133,13 @@ async def test_parser_bump_on_stored_docs_does_not_grow_feed(
         transport=transport,
     )
     try:
-        assert await run_sync(settings=settings, source_filter=[SOURCE_ID], fetch_client=client) == 0
+        sync = dict(settings=settings, source_filter=[SOURCE_ID], fetch_client=client)
+        assert await run_sync(**sync) == 0
         db = Store(settings.db_path())
         open_before = inbox.list_inbox(db, limit=500)["total"]
         with db.connect() as conn:
             conn.execute("UPDATE documents SET parser_version = '1.0.0'")
-        assert await run_sync(settings=settings, source_filter=[SOURCE_ID], fetch_client=client) == 0
+        assert await run_sync(**sync) == 0
         assert inbox.list_inbox(db, limit=500)["total"] == open_before
     finally:
         await client.aclose()

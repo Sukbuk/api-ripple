@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from apiripple.ai.providers.anthropic_api import (
+    DEFAULT_MODEL,
     AnthropicApiProvider,
     AnthropicError,
-    DEFAULT_MODEL,
     anthropic_api_key,
     default_model,
 )

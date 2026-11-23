@@ -120,7 +120,8 @@ def reclassify(
     with store.connect() as conn:
         report.before_baseline, report.before_visible = _counts(conn)
         conn.execute(
-            f"UPDATE changes SET is_baseline = 1 WHERE is_baseline = 0 AND ({_combined_where(rules)})"
+            "UPDATE changes SET is_baseline = 1 WHERE is_baseline = 0 "
+            f"AND ({_combined_where(rules)})"
         )
         flagged_011 = _apply_011(conn)
         report.flagged["migration_011_applied"] = flagged_011

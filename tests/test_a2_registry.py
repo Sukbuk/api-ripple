@@ -174,7 +174,9 @@ def test_migrations_are_discovered_with_checksums(store: Store, tmp_path: Path) 
     conn.close()
 
 
-def test_fresh_db_migration_skips_pre_backup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fresh_db_migration_skips_pre_backup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     calls: list[int] = []
     monkeypatch.setattr(migrate_runner, "_backup_db", lambda _c: calls.append(1) or None)
     store = Store(tmp_path / "state.db")

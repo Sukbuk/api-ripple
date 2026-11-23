@@ -9,8 +9,8 @@ from pydantic import BaseModel, Field
 
 from apiripple.ai.prompts import list_tasks, workspace_prompt_dir
 from apiripple.ai.providers.anthropic_api import AnthropicError
-from apiripple.ai.providers.factory import ai_status_payload, resolve_provider_id
 from apiripple.ai.providers.claude_cli import ClaudeCliError
+from apiripple.ai.providers.factory import ai_status_payload, resolve_provider_id
 from apiripple.ai.services import ask_vault_markdown, draft_brief_markdown, explain_change_markdown
 from apiripple.config import clear_settings_cache, get_settings
 from apiripple.config_persist import save_settings_yaml

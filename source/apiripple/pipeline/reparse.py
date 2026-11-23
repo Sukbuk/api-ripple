@@ -6,8 +6,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-logger = logging.getLogger(__name__)
-
 from rich.console import Console
 from rich.progress import Progress
 
@@ -28,6 +26,7 @@ from apiripple.sync_lock import (
     try_acquire_sync_lock,
 )
 
+logger = logging.getLogger(__name__)
 console = Console()
 
 

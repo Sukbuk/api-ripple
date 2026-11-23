@@ -163,6 +163,13 @@ Priority: C1 renderer → C2 templates → C3 outline → C4 export → C5 produ
 - [ ] C1 gate: round-trip against owner-supplied Arial + Artifakt `.potx` fixtures (not in repo)
 - [ ] C5 gate: clean-install manual record (ROADMAP §9 table)
 
+### 2026-11-21: PR #13 CI fixes
+
+- Python jobs: 51 Ruff errors (E402 `logger` above imports, E501, I001, F401, UP017); `ruff check source tests` clean.
+- Web job: Vitest unhandled rejections from `MarkdownPreview`'s async highlight.js load after teardown — `afterEach(cleanup)` in `adapters.test.tsx` (Vitest `globals` is off, so RTL never auto-unmounts).
+- E2E: `/api/system/health` ran `claude --version` (~3.5 s, 15 s timeout) on every poll; `probe_claude_cli` now caches per executable for 5 min. Schedule e2e asserted a validation message the clamping `NumericInput` can no longer show; now asserts the 15-minute floor.
+- Local: full pytest green except `test_customers_api_requires_experimental_flag`, which reads the gitignored `config/settings.yaml` (`feature_experimental: true`); e2e 83/84 at 11 workers (breadcrumb-name timing flake, passes serially).
+
 ### 2026-11-18: coaching decks implementation
 
 - Backend package `source/apiripple/coaching/`; router mounted; dependency `python-pptx`.

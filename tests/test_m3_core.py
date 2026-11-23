@@ -5,12 +5,17 @@ from pathlib import Path
 import pytest
 
 from apiripple.adapters.registry import default_adapter
+from apiripple.config import Settings
 from apiripple.fetch.policy import FetchPolicyError, validate_fetch_url
 from apiripple.init_workspace import run_init
 from apiripple.store.db import Store
 from apiripple.web.scheduler import APP_STATE_KEY, DEFAULT_WEEKLY_SCHEDULE_CRON
-from apiripple.config import Settings
-from apiripple.workspace import default_paths, ensure_workspace_layout, resolved_workspace_root, user_workspace_root
+from apiripple.workspace import (
+    default_paths,
+    ensure_workspace_layout,
+    resolved_workspace_root,
+    user_workspace_root,
+)
 
 
 def test_fetch_policy_blocks_localhost(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -76,7 +81,9 @@ def test_init_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     assert raw.get("mode") == "cron"
 
 
-def test_workspace_root_ignores_vault_dir_parent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_workspace_root_ignores_vault_dir_parent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """U4: vault_dir alone must not redefine config/data workspace root."""
     vault = tmp_path / "custom-vault"
     vault.mkdir()

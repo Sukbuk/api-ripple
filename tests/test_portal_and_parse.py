@@ -69,7 +69,9 @@ def test_status_codes_parse_without_glued_labels() -> None:
     for code, desc in codes.items():
         assert len(code) == 3 and code.isdigit()
         assert desc and not desc.startswith(code)
-    assert doc.content_hash == "sha256:24fa3d83ad8563ea4207f93aaadc2950fa2798bbbd3295886652dd9ac17d1e77"
+    assert doc.content_hash == (
+        "sha256:24fa3d83ad8563ea4207f93aaadc2950fa2798bbbd3295886652dd9ac17d1e77"
+    )
 
 
 def test_semantic_diff_detects_new_field():

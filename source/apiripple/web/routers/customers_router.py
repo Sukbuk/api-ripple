@@ -17,7 +17,9 @@ router = APIRouter(prefix="/api/customers", tags=["customers"])
 
 def _require_experimental() -> None:
     if not experimental_enabled():
-        raise HTTPException(status_code=403, detail="Experimental features are disabled in settings")
+        raise HTTPException(
+            status_code=403, detail="Experimental features are disabled in settings"
+        )
 
 
 def _store() -> Store:

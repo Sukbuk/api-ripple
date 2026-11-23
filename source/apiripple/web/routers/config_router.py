@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from apiripple.ai.providers.factory import VALID_PROVIDERS
 from apiripple.config import clear_settings_cache, get_settings
 from apiripple.config_persist import (
     PERSIST_FIELDS,
@@ -15,7 +16,6 @@ from apiripple.config_persist import (
     settings_json_schema,
 )
 from apiripple.graph.neo4j_store import neo4j_health
-from apiripple.ai.providers.factory import VALID_PROVIDERS
 from apiripple.path_safety import env_disables_path_checks, validate_path_updates
 from apiripple.web.restart_only import RESTART_DEFERRED_FIELDS, RESTART_ONLY_FIELDS
 

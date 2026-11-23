@@ -122,8 +122,12 @@ def db_restore_cmd(
 
 @db_app.command("reclassify")
 def db_reclassify_cmd(
-    apply: bool = typer.Option(False, "--apply", help="Write is_baseline updates (default: dry run)"),
-    no_backup: bool = typer.Option(False, "--no-backup", help="Skip workspace backup when applying"),
+    apply: bool = typer.Option(
+        False, "--apply", help="Write is_baseline updates (default: dry run)"
+    ),
+    no_backup: bool = typer.Option(
+        False, "--no-backup", help="Skip workspace backup when applying"
+    ),
     json_out: bool = typer.Option(False, "--json", help="Machine-readable report"),
 ) -> None:
     """Dry-run or apply T2 backlog baseline flags (reversible)."""

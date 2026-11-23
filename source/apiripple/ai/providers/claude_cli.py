@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -52,10 +53,24 @@ def resolve_claude_executable(explicit: str | None = None) -> str | None:
     return None
 
 
+_PROBE_TTL_S = 300.0
+_probe_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
 def probe_claude_cli(explicit: str | None = None) -> dict[str, Any]:
+    """Cached per executable: /api/system/health is polled, and `--version` can take seconds."""
     exe = resolve_claude_executable(explicit)
     if not exe:
         return {"available": False, "path": None, "version": None}
+    cached = _probe_cache.get(exe)
+    if cached and time.monotonic() - cached[0] < _PROBE_TTL_S:
+        return dict(cached[1])
+    result = _run_version_probe(exe)
+    _probe_cache[exe] = (time.monotonic(), result)
+    return dict(result)
+
+
+def _run_version_probe(exe: str) -> dict[str, Any]:
     try:
         completed = subprocess.run(
             [exe, "--version"],
