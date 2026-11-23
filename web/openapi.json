@@ -5805,6 +5805,454 @@
         }
       }
     },
+    "/api/coaching/endpoints": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Coaching Endpoints",
+        "operationId": "api_coaching_endpoints_api_coaching_endpoints_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Coaching Endpoints Api Coaching Endpoints Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coaching/templates": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api List Templates",
+        "operationId": "api_list_templates_api_coaching_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Upload Template",
+        "operationId": "api_upload_template_api_coaching_templates_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_api_upload_template_api_coaching_templates_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coaching/templates/{profile_id}/roles": {
+      "put": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Update Template Roles",
+        "operationId": "api_update_template_roles_api_coaching_templates__profile_id__roles_put",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleMappingUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coaching/templates/{profile_id}": {
+      "delete": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Delete Template",
+        "operationId": "api_delete_template_api_coaching_templates__profile_id__delete",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coaching/outline": {
+      "post": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Build Outline",
+        "operationId": "api_build_outline_api_coaching_outline_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutlineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coaching/decks": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api List Decks",
+        "operationId": "api_list_decks_api_coaching_decks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Save Deck",
+        "operationId": "api_save_deck_api_coaching_decks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeckSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coaching/decks/{deck_id}": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Get Deck",
+        "operationId": "api_get_deck_api_coaching_decks__deck_id__get",
+        "parameters": [
+          {
+            "name": "deck_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Deck Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Delete Deck",
+        "operationId": "api_delete_deck_api_coaching_decks__deck_id__delete",
+        "parameters": [
+          {
+            "name": "deck_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Deck Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coaching/decks/{deck_id}/export": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Export Deck",
+        "operationId": "api_export_deck_api_coaching_decks__deck_id__export_get",
+        "parameters": [
+          {
+            "name": "deck_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Deck Id"
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "pptx",
+              "title": "Part"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dashboard": {
       "get": {
         "tags": [
@@ -12140,6 +12588,454 @@
         }
       }
     },
+    "/api/v1/coaching/endpoints": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Coaching Endpoints",
+        "operationId": "api_coaching_endpoints_api_coaching_endpoints_get_v1",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Coaching Endpoints Api Coaching Endpoints Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/coaching/templates": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api List Templates",
+        "operationId": "api_list_templates_api_coaching_templates_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Upload Template",
+        "operationId": "api_upload_template_api_coaching_templates_post_v1",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_api_upload_template_api_coaching_templates_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/coaching/templates/{profile_id}/roles": {
+      "put": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Update Template Roles",
+        "operationId": "api_update_template_roles_api_coaching_templates__profile_id__roles_put_v1",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleMappingUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/coaching/templates/{profile_id}": {
+      "delete": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Delete Template",
+        "operationId": "api_delete_template_api_coaching_templates__profile_id__delete_v1",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/coaching/outline": {
+      "post": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Build Outline",
+        "operationId": "api_build_outline_api_coaching_outline_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutlineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/coaching/decks": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api List Decks",
+        "operationId": "api_list_decks_api_coaching_decks_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Save Deck",
+        "operationId": "api_save_deck_api_coaching_decks_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeckSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/coaching/decks/{deck_id}": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Get Deck",
+        "operationId": "api_get_deck_api_coaching_decks__deck_id__get_v1",
+        "parameters": [
+          {
+            "name": "deck_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Deck Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Delete Deck",
+        "operationId": "api_delete_deck_api_coaching_decks__deck_id__delete_v1",
+        "parameters": [
+          {
+            "name": "deck_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Deck Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/coaching/decks/{deck_id}/export": {
+      "get": {
+        "tags": [
+          "coaching"
+        ],
+        "summary": "Api Export Deck",
+        "operationId": "api_export_deck_api_coaching_decks__deck_id__export_get_v1",
+        "parameters": [
+          {
+            "name": "deck_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Deck Id"
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "pptx",
+              "title": "Part"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "tags": [
@@ -12805,6 +13701,30 @@
         ],
         "title": "AttentionItem"
       },
+      "Body_api_upload_template_api_coaching_templates_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_api_upload_template_api_coaching_templates_post"
+      },
       "BriefBody": {
         "properties": {
           "change_ids": {
@@ -13215,6 +14135,150 @@
         ],
         "title": "ChangesSummary"
       },
+      "Citation": {
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "title": "Page Id",
+            "default": ""
+          },
+          "portal_url": {
+            "type": "string",
+            "title": "Portal Url",
+            "default": ""
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash",
+            "default": ""
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id",
+            "default": ""
+          },
+          "doc_version": {
+            "type": "string",
+            "title": "Doc Version",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Citation"
+      },
+      "CoachingBrief": {
+        "properties": {
+          "audience": {
+            "type": "string",
+            "title": "Audience",
+            "default": "API developers"
+          },
+          "learner_level": {
+            "$ref": "#/components/schemas/LearnerLevel",
+            "default": "intermediate"
+          },
+          "goal": {
+            "type": "string",
+            "title": "Goal",
+            "default": "Learn selected API operations from synced documentation"
+          },
+          "session_minutes": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 15.0,
+            "title": "Session Minutes",
+            "default": 60
+          },
+          "language": {
+            "type": "string",
+            "title": "Language",
+            "default": "en"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": "standard"
+          },
+          "page_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Page Ids"
+          },
+          "postman_collection_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postman Collection Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "CoachingBrief"
+      },
+      "CoachingDeckProject": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brief": {
+            "$ref": "#/components/schemas/CoachingBrief"
+          },
+          "outline": {
+            "items": {
+              "$ref": "#/components/schemas/SlideContent"
+            },
+            "type": "array",
+            "title": "Outline"
+          },
+          "template_profile_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Profile Id"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "brief"
+        ],
+        "title": "CoachingDeckProject"
+      },
       "CollectionSpec": {
         "properties": {
           "name": {
@@ -13472,6 +14536,17 @@
             ],
             "title": "Feature Experimental"
           },
+          "feature_coaching_decks": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Coaching Decks"
+          },
           "ai_provider": {
             "anyOf": [
               {
@@ -13707,6 +14782,83 @@
         },
         "type": "object",
         "title": "CustomerPatch"
+      },
+      "DeckDetailResponse": {
+        "properties": {
+          "deck": {
+            "$ref": "#/components/schemas/CoachingDeckProject"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deck"
+        ],
+        "title": "DeckDetailResponse"
+      },
+      "DeckListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "DeckListResponse"
+      },
+      "DeckSaveRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "brief": {
+            "$ref": "#/components/schemas/CoachingBrief"
+          },
+          "outline": {
+            "items": {
+              "$ref": "#/components/schemas/SlideContent"
+            },
+            "type": "array",
+            "title": "Outline"
+          },
+          "template_profile_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Profile Id"
+          },
+          "deck_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deck Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "brief"
+        ],
+        "title": "DeckSaveRequest"
       },
       "DisclosureBody": {
         "properties": {
@@ -14995,6 +16147,15 @@
         ],
         "title": "JobRecord"
       },
+      "LearnerLevel": {
+        "type": "string",
+        "enum": [
+          "beginner",
+          "intermediate",
+          "advanced"
+        ],
+        "title": "LearnerLevel"
+      },
       "MuteBody": {
         "properties": {
           "scope_kind": {
@@ -15027,6 +16188,41 @@
           "days"
         ],
         "title": "MuteBody"
+      },
+      "OutlineRequest": {
+        "properties": {
+          "brief": {
+            "$ref": "#/components/schemas/CoachingBrief"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "title": "OutlineRequest"
+      },
+      "OutlineResponse": {
+        "properties": {
+          "outline": {
+            "items": {
+              "$ref": "#/components/schemas/SlideContent"
+            },
+            "type": "array",
+            "title": "Outline"
+          },
+          "missing_page_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Page Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outline"
+        ],
+        "title": "OutlineResponse"
       },
       "OverviewTotals": {
         "properties": {
@@ -16215,6 +17411,35 @@
         ],
         "title": "ReviewBody"
       },
+      "RoleMapping": {
+        "properties": {
+          "roles": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/SlideRole"
+            },
+            "type": "object",
+            "title": "Roles"
+          }
+        },
+        "type": "object",
+        "title": "RoleMapping",
+        "description": "Maps semantic slide roles to slide layout indices in the template."
+      },
+      "RoleMappingUpdate": {
+        "properties": {
+          "role_mapping": {
+            "$ref": "#/components/schemas/RoleMapping"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role_mapping"
+        ],
+        "title": "RoleMappingUpdate"
+      },
       "RuleCreate": {
         "properties": {
           "event_type": {
@@ -16921,6 +18146,71 @@
         ],
         "title": "SearchSource"
       },
+      "SlideContent": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/SlideRole"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "bullets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bullets"
+          },
+          "code_block": {
+            "type": "string",
+            "title": "Code Block",
+            "default": ""
+          },
+          "speaker_notes": {
+            "type": "string",
+            "title": "Speaker Notes",
+            "default": ""
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "gap": {
+            "type": "boolean",
+            "title": "Gap",
+            "default": false
+          },
+          "gap_reason": {
+            "type": "string",
+            "title": "Gap Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "title"
+        ],
+        "title": "SlideContent"
+      },
+      "SlideRole": {
+        "type": "string",
+        "enum": [
+          "cover",
+          "section",
+          "concept",
+          "request",
+          "workflow",
+          "exercise",
+          "summary",
+          "disclaimer"
+        ],
+        "title": "SlideRole"
+      },
       "SourceCreate": {
         "properties": {
           "id": {
@@ -17488,6 +18778,93 @@
           "options"
         ],
         "title": "TargetRecord"
+      },
+      "TemplateListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateProfileSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TemplateListResponse"
+      },
+      "TemplateProfileSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "original_name": {
+            "type": "string",
+            "title": "Original Name"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "layout_count": {
+            "type": "integer",
+            "title": "Layout Count"
+          },
+          "role_mapping": {
+            "$ref": "#/components/schemas/RoleMapping"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "original_name",
+          "format",
+          "layout_count",
+          "role_mapping",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TemplateProfileSummary"
+      },
+      "TemplateUploadResponse": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/TemplateProfileSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile"
+        ],
+        "title": "TemplateUploadResponse"
       },
       "TestWebhookBody": {
         "properties": {

@@ -169,6 +169,7 @@ Priority: C1 renderer → C2 templates → C3 outline → C4 export → C5 produ
 - Web job: Vitest unhandled rejections from `MarkdownPreview`'s async highlight.js load after teardown — `afterEach(cleanup)` in `adapters.test.tsx` (Vitest `globals` is off, so RTL never auto-unmounts).
 - E2E: `/api/system/health` ran `claude --version` (~3.5 s, 15 s timeout) on every poll; `probe_claude_cli` now caches per executable for 5 min. Schedule e2e asserted a validation message the clamping `NumericInput` can no longer show; now asserts the 15-minute floor.
 - Local: full pytest green except `test_customers_api_requires_experimental_flag`, which reads the gitignored `config/settings.yaml` (`feature_experimental: true`); e2e 83/84 at 11 workers (breadcrumb-name timing flake, passes serially).
+- Web CI: `npm run generate:api` drift — commit `web/openapi.json` + `web/src/api/generated/schema.ts` (coaching/AI routes on branch).
 
 ### 2026-11-18: coaching decks implementation
 
