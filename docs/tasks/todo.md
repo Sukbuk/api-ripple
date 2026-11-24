@@ -23,7 +23,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] T3 Word-level evidence; no-evidence rows only in History (2026-11-10: Today feed + groups require version-linked or detail before/after evidence; History unchanged — local pytest 476 passed)
 - [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
 - [x] T5 One definition of "healthy" (2026-11-18: Today + Sources overview KPIs use `sync_health`; per-source rows still last-run health)
-- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-23: `pytest tests/test_v6_gate.py tests/test_v6_reclassify.py tests/test_v6_baseline.py tests/test_v6_evidence.py` → **14 passed**; gate test asserts `config_json.pipeline.parser_version` + `adapter_version` — CI link pending)
+- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-23: local `pytest tests/test_v6_*.py` (gate/baseline/evidence/reclassify) → **14 passed**; gate test asserts `config_json.pipeline.parser_version` + `adapter_version` — CI link pending)
 - [x] T7 Rollup to "restructured" (2026-11-11: `intel/rollup.py` + `tests/test_v6_rollup.py`; inbox default `rollup=true`)
 
 ### U: navigation and first run
@@ -44,7 +44,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] R4 CI on `main` as default branch
 - [ ] R5 Tauri CSP, devtools only in debug, safe attach (2026-11-11: production CSP in `tauri.conf.json`; dev CSP + `devtools` feature; release builds `--no-default-features`; attach :8765 debug-only — still need CI release build proof)
 - [ ] R6 NSIS per-user on Windows; DMG on macOS arm64 (2026-11-18: `tauri.conf.json` targets `nsis`+`dmg`, `installMode: currentUser` — prove in CI release build)
-- [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-18: `scripts/generate_third_party_notices.py` → `docs/THIRD_PARTY_NOTICES.md`; wire into release workflow)
+- [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-18: `scripts/generate_third_party_notices.py` → `docs/THIRD_PARTY_NOTICES.md`; 2026-11-23: `release.yml` `third-party-notices` + `attach-notices-to-release` — prove on first tag push)
 - [ ] R8 Clean-machine install smoke on Windows and macOS (record: )
 - [ ] R9 Dependency declarations (2026-11-18: removed unused `deepdiff`, `sqlalchemy`, `numpy`; declared `beautifulsoup4`, `tzlocal`; PyInstaller spec drops numpy collect — graph extras consolidation still open)
 - [ ] R10 One migration backup per upgrade (2026-11-18: `migrate_runner` one backup per pending batch; skip when `recorded` empty; `test_fresh_db_migration_skips_pre_backup` **passed**)
@@ -66,6 +66,12 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
 ## Review
+
+### 2026-11-23 (b): rebase `feat/updates`, R7 release wiring
+
+- Rebased `feat/updates` onto `origin/main` (post PR #13 merge).
+- `release.yml`: `third-party-notices` job + `attach-notices-to-release` uploads `THIRD_PARTY_NOTICES.md` on tag push.
+- Local: v6 trust suite **14 passed** (re-run on `feat/updates`).
 
 ### 2026-11-23: critical path T2 rehearsal, T6/U3 gates
 

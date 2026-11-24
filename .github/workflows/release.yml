@@ -108,8 +108,55 @@ jobs:
           releaseBody: |
             Pilot builds are **unsigned**. See [install guide](https://github.com/Sukbuk/api-ripple/blob/main/docs/guide/install.md) for SmartScreen / Gatekeeper steps.
             Browser archives are CI artifacts only (not attached to alpha releases).
+            Third-party notices: `THIRD_PARTY_NOTICES.md` on this release (R7).
           releaseDraft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}
           prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
+
+  third-party-notices:
+    needs: ci-gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Generate third-party notices (R7)
+        shell: bash
+        run: |
+          pip install -e .
+          npm --prefix web ci
+          python -m pip install -q pip-licenses
+          if ! cargo install cargo-license --locked 2>/dev/null; then
+            echo "cargo-license install skipped; Rust section may be partial"
+          fi
+          python scripts/generate_third_party_notices.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: third-party-notices
+          path: docs/THIRD_PARTY_NOTICES.md
+          if-no-files-found: error
+
+  attach-notices-to-release:
+    needs: [build-desktop, third-party-notices]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: third-party-notices
+      - name: Upload THIRD_PARTY_NOTICES.md to GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" THIRD_PARTY_NOTICES.md --clobber
 
   build-browser:
     needs: ci-gate
