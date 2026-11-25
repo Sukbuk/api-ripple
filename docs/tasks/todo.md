@@ -19,7 +19,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 ### T: trust the feed
 
 - [ ] T1 Parser- or adapter-version baseline (2026-11-23: `test_v6_gate` asserts `runs.config_json` has `pipeline.parser_version` + `source.adapter_version`; still need T2 on live DB + T6 CI link)
-- [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR) (2026-11-23: dry-run + apply rehearsal on DB **copy** — visible 13,314 → 1,778; counts in [`reclassify-rehearsal-2026-11-23.md`](reclassify-rehearsal-2026-11-23.md); `tests/test_v6_reclassify.py` **2 passed** — owner: `--apply` on live workspace after backup)
+- [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR) (2026-11-23: dry-run + apply rehearsal on DB **copy** — visible 13,314 → 1,778; counts in [`reclassify-rehearsal-2026-11-23.md`](reclassify-rehearsal-2026-11-23.md); 2026-11-24: live dry-run `apiripple db reclassify --json` → visible **14,964 → 2,988**; `tests/test_v6_reclassify.py` **2 passed** — owner: `--apply` on live workspace after backup)
 - [ ] T3 Word-level evidence; no-evidence rows only in History (2026-11-10: Today feed + groups require version-linked or detail before/after evidence; History unchanged — local pytest 476 passed)
 - [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
 - [x] T5 One definition of "healthy" (2026-11-18: Today + Sources overview KPIs use `sync_health`; per-source rows still last-run health)
@@ -30,7 +30,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 - [x] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources (2026-11-18: `web/e2e/navigation.journey.spec.ts` **9 passed**; `a11y.smoke` routes updated — CI link pending)
 - [x] U2 Experimental features hidden behind flags that are off by default (2026-11-18: Settings **Sync & features** toggle; APIs 403 when off; Brief on Today gated; nav has no customers/deadlines routes)
-- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-23: `web/e2e/first-run.journey.spec.ts` **2 passed** local; desktop **Browse…** vault picker — still need clean-machine manual record R8)
+- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-24: `first-run` + `navigation` journey e2e **11 passed** local ~36s; desktop **Browse…** vault picker — still need clean-machine manual record R8)
 - [x] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection (2026-11-18: `resolved_workspace_root` fix; `ensure_workspace_layout` in app lifespan; `test_init_workspace` path assertions + `test_workspace_root_ignores_vault_dir_parent` **passed**)
 - [x] U5 `vault_dir` editable from the UI with restart prompt (2026-11-18: `RESTART_DEFERRED_FIELDS` + PUT saves yaml without cache clear; Settings vault banner + save toast; `test_config_vault_dir_saves_without_runtime_apply` **passed**)
 - [x] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); workspace bootstrap `sources.yaml` fallback URLs aligned with packaged defaults (local pytest 471 passed, 2026-11-10)
@@ -66,6 +66,13 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
 ## Review
+
+### 2026-11-24: push `feat/updates`, local gates
+
+- **Branch:** `origin/feat/updates` (`f993aae` R7 wiring + T2/T6/U3 records); open PR → `main`: https://github.com/Sukbuk/api-ripple/compare/main...feat/updates
+- **Python:** ruff clean; v6 gate/baseline/evidence/reclassify/rollup + overview API **24 passed**
+- **Web:** `npm run typecheck` clean; journey e2e (`first-run` + `navigation`) **11 passed**
+- **T2:** live dry-run only (no `--apply`); visible **14,964 → 2,988**
 
 ### 2026-11-23 (b): rebase `feat/updates`, R7 release wiring
 
