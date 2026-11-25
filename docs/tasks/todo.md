@@ -18,19 +18,19 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### T: trust the feed
 
-- [ ] T1 Parser- or adapter-version baseline (2026-11-10: ingest tags `parser_upgrade` when stored parser ≠ current; `is_baseline` treats it like `tool`; `aps_toc` adapter v2; parser/render in run `config_json` — still need T2 reclassify + gate T6)
-- [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR) (2026-11-11: `apiripple db reclassify` dry-run/apply + backup; `tests/test_v6_reclassify.py` **2 passed** — owner still runs on DB copy)
+- [ ] T1 Parser- or adapter-version baseline (2026-11-23: `test_v6_gate` asserts `runs.config_json` has `pipeline.parser_version` + `source.adapter_version`; still need T2 on live DB + T6 CI link)
+- [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR) (2026-11-23: dry-run + apply rehearsal on DB **copy** — visible 13,314 → 1,778; counts in [`reclassify-rehearsal-2026-11-23.md`](reclassify-rehearsal-2026-11-23.md); 2026-11-24: live dry-run `apiripple db reclassify --json` → visible **14,964 → 2,988**; `tests/test_v6_reclassify.py` **2 passed** — owner: `--apply` on live workspace after backup)
 - [ ] T3 Word-level evidence; no-evidence rows only in History (2026-11-10: Today feed + groups require version-linked or detail before/after evidence; History unchanged — local pytest 476 passed)
 - [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
 - [x] T5 One definition of "healthy" (2026-11-18: Today + Sources overview KPIs use `sync_health`; per-source rows still last-run health)
-- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-10: `test_parser_bump_on_stored_docs_does_not_grow_feed` added; reparse case already covered)
+- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-23: local `pytest tests/test_v6_*.py` (gate/baseline/evidence/reclassify) → **14 passed**; gate test asserts `config_json.pipeline.parser_version` + `adapter_version` — CI link pending)
 - [x] T7 Rollup to "restructured" (2026-11-11: `intel/rollup.py` + `tests/test_v6_rollup.py`; inbox default `rollup=true`)
 
 ### U: navigation and first run
 
 - [x] U1 P1 gate: two-step journey, mouse and keyboard, axe on Today, Library, Sources (2026-11-18: `web/e2e/navigation.journey.spec.ts` **9 passed**; `a11y.smoke` routes updated — CI link pending)
 - [x] U2 Experimental features hidden behind flags that are off by default (2026-11-18: Settings **Sync & features** toggle; APIs 403 when off; Brief on Today gated; nav has no customers/deadlines routes)
-- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-18: **SetupChecklist** + **FirstRun**; desktop **Browse…** vault picker via `pick_vault_directory` — prove on clean install)
+- [ ] U3 First-run flow: vault folder, short source list, weekly schedule, first sync (2026-11-24: `first-run` + `navigation` journey e2e **11 passed** local ~36s; desktop **Browse…** vault picker — still need clean-machine manual record R8)
 - [x] U4 One workspace root; `init` and `serve` agree; strict dev-checkout detection (2026-11-18: `resolved_workspace_root` fix; `ensure_workspace_layout` in app lifespan; `test_init_workspace` path assertions + `test_workspace_root_ignores_vault_dir_parent` **passed**)
 - [x] U5 `vault_dir` editable from the UI with restart prompt (2026-11-18: `RESTART_DEFERRED_FIELDS` + PUT saves yaml without cache clear; Settings vault banner + save toast; `test_config_vault_dir_saves_without_runtime_apply` **passed**)
 - [x] U6 Default config cleanup (`APIRIPPLE_*`, graph rebuild off, consistent base URL); workspace bootstrap `sources.yaml` fallback URLs aligned with packaged defaults (local pytest 471 passed, 2026-11-10)
@@ -44,7 +44,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] R4 CI on `main` as default branch
 - [ ] R5 Tauri CSP, devtools only in debug, safe attach (2026-11-11: production CSP in `tauri.conf.json`; dev CSP + `devtools` feature; release builds `--no-default-features`; attach :8765 debug-only — still need CI release build proof)
 - [ ] R6 NSIS per-user on Windows; DMG on macOS arm64 (2026-11-18: `tauri.conf.json` targets `nsis`+`dmg`, `installMode: currentUser` — prove in CI release build)
-- [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-18: `scripts/generate_third_party_notices.py` → `docs/THIRD_PARTY_NOTICES.md`; wire into release workflow)
+- [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-18: `scripts/generate_third_party_notices.py` → `docs/THIRD_PARTY_NOTICES.md`; 2026-11-23: `release.yml` `third-party-notices` + `attach-notices-to-release` — prove on first tag push)
 - [ ] R8 Clean-machine install smoke on Windows and macOS (record: )
 - [ ] R9 Dependency declarations (2026-11-18: removed unused `deepdiff`, `sqlalchemy`, `numpy`; declared `beautifulsoup4`, `tzlocal`; PyInstaller spec drops numpy collect — graph extras consolidation still open)
 - [ ] R10 One migration backup per upgrade (2026-11-18: `migrate_runner` one backup per pending batch; skip when `recorded` empty; `test_fresh_db_migration_skips_pre_backup` **passed**)
@@ -66,6 +66,25 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
 ## Review
+
+### 2026-11-24: push `feat/updates`, local gates
+
+- **Branch:** `origin/feat/updates` (`f993aae` R7 wiring + T2/T6/U3 records); open PR → `main`: https://github.com/Sukbuk/api-ripple/compare/main...feat/updates
+- **Python:** ruff clean; v6 gate/baseline/evidence/reclassify/rollup + overview API **24 passed**
+- **Web:** `npm run typecheck` clean; journey e2e (`first-run` + `navigation`) **11 passed**
+- **T2:** live dry-run only (no `--apply`); visible **14,964 → 2,988**
+
+### 2026-11-23 (b): rebase `feat/updates`, R7 release wiring
+
+- Rebased `feat/updates` onto `origin/main` (post PR #13 merge).
+- `release.yml`: `third-party-notices` job + `attach-notices-to-release` uploads `THIRD_PARTY_NOTICES.md` on tag push.
+- Local: v6 trust suite **14 passed** (re-run on `feat/updates`).
+
+### 2026-11-23: critical path T2 rehearsal, T6/U3 gates
+
+- **T2:** `apiripple db reclassify --json` dry-run on owner DB; apply on copy only → visible **13,314 → 1,778** (rehearsal: [`reclassify-rehearsal-2026-11-23.md`](reclassify-rehearsal-2026-11-23.md)).
+- **T6/T1:** `pytest` v6 gate/baseline/evidence/reclassify → **14 passed**; golden second-sync test checks `config_json` pipeline + adapter versions.
+- **U3:** `web/e2e/first-run.journey.spec.ts` → **2 passed** local (~24s).
 
 ### 2026-11-18 (d): U1, R3 gate, R7 notices, U3 picker, D4
 
@@ -172,6 +191,8 @@ Priority: C1 renderer → C2 templates → C3 outline → C4 export → C5 produ
 - Web CI: `npm run generate:api` drift — commit `web/openapi.json` + `web/src/api/generated/schema.ts` (coaching/AI routes on branch).
 - Ubuntu-only python (~1m): web/e2e green on `e62527f`; Windows python passes; likely install/ruff early gate — CI uses `pip install --no-cache-dir`, `python -m ruff`, pin `ruff==0.17.*`, explicit pip cache key.
 - Ubuntu pytest (run #32): `test_portal_and_parse` golden hash was CRLF-sensitive; `test_draft_brief_fake_claude_cli` used `.cmd` only — fixed portable shim + `content_hash_bytes(html)`.
+
+**Review (2026-11-23):** PR #13 merged — CI green (ruff/vitest/e2e/openapi sync + ubuntu pytest fixes).
 
 ### 2026-11-18: coaching decks implementation
 

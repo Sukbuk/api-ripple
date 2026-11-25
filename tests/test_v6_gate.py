@@ -108,6 +108,13 @@ async def test_second_sync_leaves_small_upstream_inbox_and_version_links(
             ).fetchone()["n"]
         assert linked >= 1
         assert inbox.list_inbox(db, limit=500)["total"] <= 5
+        with db.connect() as conn:
+            row = conn.execute(
+                "SELECT config_json FROM runs ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        snap = json.loads(row["config_json"])
+        assert snap["pipeline"]["parser_version"]
+        assert snap["source"]["adapter_version"]
     finally:
         await client.aclose()
 
