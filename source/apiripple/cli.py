@@ -5,10 +5,10 @@ import webbrowser
 from pathlib import Path
 
 import typer
-from rich.console import Console
 
 from apiripple import envvars
 from apiripple.config import get_settings
+from apiripple.console_io import cli_console, ensure_utf8_stdio
 from apiripple.fetch.client import FetchClient
 from apiripple.fetch.policy import FetchPolicy
 from apiripple.ontology.export import export_cypher, export_graphml, export_jsonld, export_turtle
@@ -30,11 +30,12 @@ app.add_typer(db_app, name="db")
 app.add_typer(schedule_app, name="schedule")
 app.add_typer(probe_app, name="probe")
 app.add_typer(workspace_app, name="workspace")
-console = Console()
+console = cli_console()
 
 
 @app.callback()
 def _cli_entry() -> None:
+    ensure_utf8_stdio()
     from apiripple.logging_config import configure_logging
 
     configure_logging(get_settings().resolved_data_dir())

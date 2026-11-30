@@ -5,17 +5,17 @@ import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
-from rich.console import Console
 from rich.table import Table
 
 from apiripple.config import Settings, get_settings
+from apiripple.console_io import cli_console
 from apiripple.migrate.verify import repair_metrics
 from apiripple.pipeline.reparse import reparse_all
 from apiripple.run import run_sync
 from apiripple.store.db import Store
 from apiripple.vault.indexer import reindex_vault_all
 
-console = Console()
+console = cli_console()
 
 
 def _backup(settings: Settings, backups: Path) -> tuple[Path, Path | None]:

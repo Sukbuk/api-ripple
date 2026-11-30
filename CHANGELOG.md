@@ -14,6 +14,7 @@ All notable changes to APIRipple are documented here. Versioning follows PEP 440
 
 - Portal link rewriter no longer doubles `/en/docs` when the base URL already includes it.
 - Job worker and reparse failures are logged; broken `sources.yaml` is warned when building fetch allowlists.
+- CLI and `migrate v2` reconfigure Windows consoles to UTF-8 so Rich output no longer fails on cp437.
 - User agent and docs point at `Sukbuk/api-ripple`; Anthropic model id overridable via `APIRIPPLE_ANTHROPIC_MODEL`.
 
 ### Changed

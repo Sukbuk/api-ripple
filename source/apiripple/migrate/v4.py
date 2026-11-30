@@ -17,16 +17,16 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from rich.console import Console
 from rich.table import Table
 
 from apiripple.config import get_settings, load_sources
+from apiripple.console_io import cli_console
 from apiripple.registry.importer import APS_DOMAIN_ID, APS_VAULT_FOLDER, import_aps_sources
 from apiripple.registry.repo import RegistryRepo
 from apiripple.store.db import Store
 from apiripple.web.scheduler import seed_default_schedule_on_store
 
-console = Console()
+console = cli_console()
 
 
 @dataclass

@@ -5,9 +5,8 @@ import shutil
 from datetime import UTC
 from pathlib import Path
 
-from rich.console import Console
-
 from apiripple.config import Settings, get_settings
+from apiripple.console_io import cli_console
 from apiripple.identity.page_id import compute_page_id
 from apiripple.parse.models import PageDocument
 from apiripple.pipeline.version import persist_page_version
@@ -15,7 +14,7 @@ from apiripple.render.markdown import render_page_markdown
 from apiripple.store.db import Store
 from apiripple.vault.emit import vault_relative_path
 
-console = Console()
+console = cli_console()
 
 
 def _backup_paths(settings: Settings, backups: Path) -> tuple[Path, Path | None]:

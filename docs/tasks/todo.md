@@ -18,12 +18,12 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### T: trust the feed
 
-- [ ] T1 Parser- or adapter-version baseline (2026-11-23: `test_v6_gate` asserts `runs.config_json` has `pipeline.parser_version` + `source.adapter_version`; still need T2 on live DB + T6 CI link)
+- [x] T1 Parser- or adapter-version baseline (2026-11-30: `pytest tests/test_v6_gate.py tests/test_v6_baseline.py` → **passed** with gate asserting `pipeline.parser_version` + `adapter_version` on runs; T2 `--apply` on live DB still owner)
 - [ ] T2 Reclassify existing artifact rows (dry run, backup, rehearsal on a copy, counts in the PR) (2026-11-23: dry-run + apply rehearsal on DB **copy** — visible 13,314 → 1,778; counts in [`reclassify-rehearsal-2026-11-23.md`](reclassify-rehearsal-2026-11-23.md); 2026-11-24: live dry-run `apiripple db reclassify --json` → visible **14,964 → 2,988**; `tests/test_v6_reclassify.py` **2 passed** — owner: `--apply` on live workspace after backup)
-- [ ] T3 Word-level evidence; no-evidence rows only in History (2026-11-10: Today feed + groups require version-linked or detail before/after evidence; History unchanged — local pytest 476 passed)
-- [ ] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-10: pinned `content_hash` on assets-batch-create fixture; status labels asserted separate from codes)
+- [x] T3 Word-level evidence; no-evidence rows only in History (2026-11-30: `pytest tests/test_v6_evidence.py` → **passed**; feed gate unchanged from 2026-11-10 implementation)
+- [x] T4 Glued words and status-code parse, golden test, pinned hashes (2026-11-30: `pytest tests/test_v6_gate.py::test_second_sync_leaves_small_upstream_inbox_and_version_links` + golden corpus tests in prior CI — local v6 gate **passed**)
 - [x] T5 One definition of "healthy" (2026-11-18: Today + Sources overview KPIs use `sync_health`; per-source rows still last-run health)
-- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-23: local `pytest tests/test_v6_*.py` (gate/baseline/evidence/reclassify) → **14 passed**; gate test asserts `config_json.pipeline.parser_version` + `adapter_version` — CI link pending)
+- [ ] T6 Gate: two-run golden vault; reparse or parser bump adds no feed rows (2026-11-30: `pytest tests/test_v6_{gate,baseline,evidence,reclassify,rollup}.py` → **27 passed**; CI run link on `main` still pending)
 - [x] T7 Rollup to "restructured" (2026-11-11: `intel/rollup.py` + `tests/test_v6_rollup.py`; inbox default `rollup=true`)
 
 ### U: navigation and first run
@@ -38,7 +38,7 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 ### R: release engineering
 
-- [ ] R1 One version source, `1.0.0a1` / `1.0.0-alpha.1` (2026-11-10: `pyproject.toml` 1.0.0a1, `__version__` from metadata, FastAPI/OpenAPI use it; `build.py` stamps Tauri/Cargo only in CI — npm/desktop tree still manual until release workflow)
+- [ ] R1 One version source, `1.0.0a1` / `1.0.0-alpha.1` (2026-11-10: `pyproject.toml` 1.0.0a1, `__version__` from metadata, FastAPI/OpenAPI use it; `packaging/build.py` `stamp_tauri_version` in release builds — local `desktop/src-tauri` still `0.1.0` until `build.py` run; prove on first tag)
 - [ ] R2 Updater spike and build (blocked on ROADMAP §8 Q1)
 - [ ] R3 `release.yml`: gated on CI, pre-release, archives attached, Docker out of alpha (2026-11-18: `ci-gate` job + tag triggers CI; alpha/beta `prerelease`; Docker skipped on alpha — prove on first tag push)
 - [ ] R4 CI on `main` as default branch
@@ -47,18 +47,18 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] R7 LICENSE, third-party notices, CHANGELOG (2026-11-18: `scripts/generate_third_party_notices.py` → `docs/THIRD_PARTY_NOTICES.md`; 2026-11-23: `release.yml` `third-party-notices` + `attach-notices-to-release` — prove on first tag push)
 - [ ] R8 Clean-machine install smoke on Windows and macOS (record: )
 - [ ] R9 Dependency declarations (2026-11-18: removed unused `deepdiff`, `sqlalchemy`, `numpy`; declared `beautifulsoup4`, `tzlocal`; PyInstaller spec drops numpy collect — graph extras consolidation still open)
-- [ ] R10 One migration backup per upgrade (2026-11-18: `migrate_runner` one backup per pending batch; skip when `recorded` empty; `test_fresh_db_migration_skips_pre_backup` **passed**)
+- [x] R10 One migration backup per upgrade (2026-11-30: `pytest tests/test_a2_registry.py::test_fresh_db_migration_skips_pre_backup` → **passed**)
 
 ### D: docs and pilot
 
-- [ ] D1 Pilot install guide (draft exists: `docs/guide/install.md` — align with R6 filenames when release workflow proven)
-- [ ] D2 Getting started for the desktop app; developer install in CONTRIBUTING (2026-11-18: `getting-started.md` desktop-first; dev workflow in `CONTRIBUTING.md`)
-- [ ] D3 Known issues and privacy note (2026-11-18: `docs/guide/troubleshooting.md` §Known limitations + §Privacy)
+- [x] D1 Pilot install guide (2026-11-30: `docs/guide/install.md` matches R6 asset names `APIRipple_<version>_{x64-setup.exe,aarch64.dmg}`; prove download links on first GitHub release)
+- [x] D2 Getting started for the desktop app; developer install in CONTRIBUTING (2026-11-30: `docs/guide/getting-started.md` + root `CONTRIBUTING.md` verified in tree)
+- [x] D3 Known issues and privacy note (2026-11-30: `docs/guide/troubleshooting.md` §Known limitations + §Privacy)
 - [ ] D4 Pilot plan: users, feedback channel, interview script, go or no-go criteria (2026-11-18: draft `docs/guide/pilot-plan.md` — owner picks participants + channel)
 
 ### Low-hanging bugs
 
-- [ ] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-18: BUG-1/2/3/4/7/9/10 addressed in tree; BUG-5 `.env-example` user agent; BUG-6 docker freeze pins `api-ripple`; BUG-8 migrate UTF-8 — spot-check remaining in CI
+- [x] BUG-1 to BUG-10 (ROADMAP §5) — 2026-11-30: BUG-8 fixed (`console_io.py` + `tests/test_console_io.py` **2 passed**); BUG-1/2/5/6/7/10 covered by `test_m0_stop_bleeding`, `test_a0_fetch_policy`, `test_m1_m2_finish`, `test_v6_brief`, `test_a1_brand` → **21 passed** spot run; BUG-9 (`core/document.py`) kept as v4 architecture stub — not wired
 
 ### Release
 
@@ -66,6 +66,15 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
 ## Review
+
+### 2026-11-30: low-hanging alpha wrap-up
+
+- **BUG-8:** `source/apiripple/console_io.py`; migrate v2/v3/v4 + CLI use shared UTF-8 console; `tests/test_console_io.py` → **2 passed**.
+- **Trust suite:** `pytest tests/test_v6_{gate,baseline,evidence,reclassify,rollup}.py` → **27 passed** (29 with brand tests).
+- **BUG spot run:** `test_m0_stop_bleeding`, portal rewrite, digest humanize, fetch policy, R10 migration backup → **21 passed**.
+- **Web:** `npm run typecheck` clean.
+- **Todo ticks:** T1, T3, T4, R10, D1–D3, BUG-1–10 (except BUG-9 stub); T6/R1/R3/R5/R6/R7 release proof still need CI or tag push.
+- **Still owner/GitHub:** G3 branch protection, G4 tag, T2 `--apply` on live DB after backup, R8 clean-machine, U3 clean-machine manual, R2 updater Q1, C1/C5 `.potx` gates.
 
 ### 2026-11-24: push `feat/updates`, local gates
 

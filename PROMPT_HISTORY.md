@@ -194,3 +194,5 @@ What are the next implementation steps / continue with critical path (v1.0.0-alp
 continue with next steps
 
 do what you can
+
+Time to wrap up all the low hanging tasks and implement as much as you can for the outstanding todo tasks
