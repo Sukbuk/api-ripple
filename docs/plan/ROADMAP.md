@@ -230,3 +230,67 @@ Use both variants as local compatibility fixtures. The Artifakt fonts are not bu
 - Documentation completeness varies. Do not build a polished slide from absent parameter, auth, response, or workflow details; show the gap and let the user narrow the deck.
 - The `.zip` importer must cap both compressed and expanded size and accept only `.pptx` / `.potx` files (plus directory entries). Keep a configurable direct-file limit because real corporate decks can exceed the initial 64 MiB default.
 - The initial audience default should be a general API developer, with the learner level selectable for each deck. AI remains off unless the user has explicitly configured and enabled the existing provider.
+
+
+## 10. Candidate feature: pipeline control center and CMS push (post-alpha proposal)
+
+Status: proposed, approved in direction by the owner on 2026-11-30 (D-20 to D-22); **no implementation has started**. Not part of v1.0.0-alpha.1. Keep it behind `feature_cms_push`, off by default.
+
+The full cross-repo plan is [`05-control-center.md`](../../../docs/plan/05-control-center.md) in the aps-hydration repo (the parent folder of this checkout). This section is the tas-sync side of it.
+
+### Goal
+
+tas-sync becomes the control center for the documentation data pipeline. From a **Pipeline** page a person sees the state of the chain (sync, bundle, verify, preview, push, CMS), previews an update, pushes it into the aps-platform-solutions CMS, and reads the history. Triggering is manual only.
+
+### Shape
+
+- tas-sync **calls aps-hydration** (a Node tool) as a subprocess. It does not re-implement the producer. aps-hydration is the only code that reads the store into a bundle, verifies it and writes into the CMS, so the CMS write boundary (`data/generated/` only) lives in one tested place.
+- Two **required** settings: `hydration_repo_path` and `cms_repo_path`. Optional: `node_path`, `feature_cms_push`.
+- Two job kinds on the existing queue: `cms_preview` and `cms_push`, with phases, logs and cancel.
+- A push applies exactly the previewed bundle onto exactly the previewed CMS state, bound by a manifest hash and a CMS fingerprint, or is refused.
+- Potentially breaking changes or unmapped sources require an explicit acknowledgement.
+- Every preview, push and refusal is recorded in a new `cms_pipeline` table (migration 014).
+
+### Extension points (verified in the code, 2026-11-30)
+
+| Need | Where |
+|------|-------|
+| Settings fields | `config.py` `Settings`; `config_persist.py` `PERSIST_FIELDS`, `FIELD_GROUPS`; `config_router.py` `ConfigUpdatePayload` |
+| Feature flag | `features.py`; `/api/system/features`; `useFeatures.ts`; `navConfig.tsx` |
+| Job kinds | `features.py` allow-list; `web/jobs.py` `_execute_job`, `_data_resources`; `jobLabels.ts`, `queryInvalidation.ts` |
+| Subprocess pattern | `diff/oasdiff.py` (lookup, version probe, minimal env, timeout); `ai/providers/claude_cli.py` (`CREATE_NO_WINDOW`) |
+| Router | new `web/routers/cms_router.py`, included in `web/app.py` |
+| Persistence | new migration `014_cms_pipeline.sql` |
+| UI | new `web/src/features/cms/`; route in `App.tsx` and `lazyPages.tsx`; `SettingsPage.tsx` section; `SetupChecklist.tsx` |
+| Notifications | `notify/hub.py` `emit_notification_event` (`cms.push.completed`, `cms.push.failed`) |
+
+### Constraints found, to design around
+
+- **The path validator is wrong for these fields.** `path_safety` accepts a missing directory, an empty directory or one carrying the ownership marker, and is keyed on names ending `_dir`. An existing Node repo fails all three. Do not name the settings `*_dir` and do not add them to `PATH_FIELDS`; write a dedicated validator (exists, directory, has `src/cli.mjs`; CMS has `content/apis/` and `data/generated/`).
+- **A forgotten whitelist entry saves nothing.** `save_settings_yaml` silently drops keys not in `PERSIST_FIELDS`, and the PUT ignores unknown keys, so a field missing from either shows a "saved" toast and persists nothing. Test persistence explicitly.
+- **There is no required-setting concept.** The Pipeline page needs a "Connect the CMS" state, and the routes return `CMS_NOT_CONFIGURED` until both paths are valid.
+- **The queue is single-slot and global, with no dedupe for non-sync kinds.** A `cms_*` job waits behind a sync and the reverse. Add a 409 when a `cms_*` job is already active.
+- **No subprocess streaming or cancel-kill pattern exists.** Use `Popen`, forward each NDJSON line to `reporter.phase` and `reporter.log`, and terminate the process tree on `JobCancelled`. Python sidecars on Windows need unbuffered output (lessons 2026-11-03); the Node child writes line-delimited JSON, so flush per line.
+- **`runs` and the Runs UI are sync-only in practice.** The Runs page filters `kind = 'sync'`, and `finish_run` needs page counts. Use the dedicated `cms_pipeline` table for history instead of a new run kind.
+- **Migrations are checksum-locked and auto-applied by the live app.** Rehearse `014` on a copy of the database first (lessons 2026-11-01).
+- **Every route or schema change needs `npm run generate:api`**, committing `web/openapi.json` and `web/src/api/generated/`, or CI fails the drift check. The schemathesis smoke test fuzzes new routes; the bundle budget check caps JS size.
+- **`brand_lint` runs in CI.** Use `APIRIPPLE_*` env names.
+- **Desktop needs Node 22.5 or newer on the machine.** Surface this in the health check. A native `cms_bundle` sink (the existing plan, §4 of the aps-hydration tas-sync plan) removes the requirement later.
+
+### Phases
+
+| Phase | Delivers |
+|-------|----------|
+| A (aps-hydration) | Machine protocol: NDJSON events, version handshake, `HYDRATE_TAS_SYNC_DB`, expect-flags, result fields |
+| B (tas-sync backend) | Settings and validators, runner, job kinds, router, migration, history, tests, regenerated OpenAPI client |
+| C (tas-sync UI) | Pipeline page: overview, preview and push, inbox, history, health; settings section; setup-checklist item |
+| D | Guide page `docs/guide/cms-push.md`, changelog, lessons |
+| E (stretch) | Undo last push, restoring the exact previous bytes under the CMS's `data/generated/` |
+
+### Open questions
+
+| # | Question | Default until answered |
+|---|----------|------------------------|
+| Q5 | May the UI edit the CMS source map (`content/shared/source-map.json`, editorial content)? | No. The inbox offers copy-ready snippets only |
+| Q6 | Is "undo last push" worth building, or is `git revert` in the CMS enough? | `git revert`; Phase E stays a stretch |
+| Q7 | How long may a preview stay valid? | 24 hours, or until the next sync finishes |

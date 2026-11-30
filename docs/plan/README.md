@@ -46,6 +46,9 @@ The numbered documents below are kept in place because code, migrations and test
 | D-17 | 2026-11-09 | Repo stays personal and private for the alpha | ROADMAP §2 |
 | D-18 | 2026-11-09 | `main` is trunk and default; merged branches deleted | ROADMAP §2 |
 | D-19 | 2026-11-09 | MIT licence; desktop install kept to one file per OS (per-user NSIS, DMG) | RELEASE-1.0-ALPHA |
+| D-20 | 2026-11-30 | The CMS push calls the aps-hydration tool rather than porting it into tas-sync; tas-sync owns orchestration, UI and history | ROADMAP §10 |
+| D-21 | 2026-11-30 | A push stages, previews, then writes files into the CMS's `data/generated/` only; commit and PR stay manual; triggered manually only | ROADMAP §10 |
+| D-22 | 2026-11-30 | The control center covers a status dashboard, a needs-attention inbox, push history and audit, and settings with health checks | ROADMAP §10 |
 
 ## Rules for plan changes
 

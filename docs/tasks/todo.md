@@ -4,6 +4,25 @@ Current plan: [`docs/plan/ROADMAP.md`](../plan/ROADMAP.md). IDs below match its 
 
 Rule: tick a box only with a CI run link or a written manual record next to it (lessons 2026-10-22).
 
+## Pipeline control center and CMS push (proposal, post-alpha)
+
+Plan: [ROADMAP §10](../plan/ROADMAP.md#10-candidate-feature-pipeline-control-center-and-cms-push-post-alpha-proposal) and the aps-hydration repo's `docs/plan/05-control-center.md`. Decisions D-20 to D-22. Nothing started; nothing below is ticked.
+
+- [ ] CC-A Protocol in aps-hydration: NDJSON events, `--version --json`, `HYDRATE_TAS_SYNC_DB`, `--expect-manifest`, `--expect-cms`, result fields, contract tests
+- [ ] CC-B1 Settings: `hydration_repo_path`, `cms_repo_path`, `node_path`, `feature_cms_push`; dedicated validator (not `*_dir`, not `PATH_FIELDS`); persistence test
+- [ ] CC-B2 Runner: Node and tool lookup, version probe, `Popen`, NDJSON to reporter, tree kill, timeout, typed errors
+- [ ] CC-B3 Job kinds `cms_preview` and `cms_push`; 409 dedupe; labels, phases, invalidation
+- [ ] CC-B4 Router `/api/cms` with the preview-to-push binding and error codes; `npm run generate:api`
+- [ ] CC-B5 Migration `014_cms_pipeline.sql`, rehearsed on a database copy; history repo
+- [ ] CC-B6 Notifications `cms.push.completed` and `cms.push.failed`
+- [ ] CC-C1 Pipeline page: overview stepper and next action
+- [ ] CC-C2 Preview and push, with the acknowledgement dialog
+- [ ] CC-C3 Needs-attention inbox, history, health
+- [ ] CC-C4 Settings section with folder picker and Test connection; setup-checklist item; nav entry behind the flag
+- [ ] CC-C5 E2E journey and axe; bundle budget
+- [ ] CC-D Guide page, changelog, lessons
+- [ ] CC-E (stretch) Undo last push
+
 ## v1.0.0-alpha.1
 
 ### Repo and plan cleanup (2026-11-09)

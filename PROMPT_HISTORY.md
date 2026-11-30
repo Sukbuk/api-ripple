@@ -196,3 +196,5 @@ continue with next steps
 do what you can
 
 Time to wrap up all the low hanging tasks and implement as much as you can for the outstanding todo tasks
+
+Lets add a feature in the tas-sync to "Push Updates"/"Update bundle" to the aps-platform-solutions project. Which should require a repo folder location as a required setting, along with other requirements. I want a UI interface originating from the tas-sync - which should be considered the 'control center' for the data pipeline. If needed make changes to aps-platform-solutions project or _TAS. Plan first, and update the plan docs for appropriate project/repos. Think critically and be creative, follow the predefined patterns and architecture, ask clarification questions if needed.
