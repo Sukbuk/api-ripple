@@ -234,7 +234,17 @@ Use both variants as local compatibility fixtures. The Artifakt fonts are not bu
 
 ## 10. Candidate feature: pipeline control center and CMS push (post-alpha proposal)
 
-Status: proposed, approved in direction by the owner on 2026-11-30 (D-20 to D-22); **no implementation has started**. Not part of v1.0.0-alpha.1. Keep it behind `feature_cms_push`, off by default.
+Status: **backend and UI built on 2026-11-30** behind `feature_cms_push` (off by default); the Playwright e2e journey is the remaining piece. Approved in direction by the owner (D-20 to D-22). Not part of v1.0.0-alpha.1.
+
+**Built and verified** (venv pytest, ruff, web typecheck/vitest/build, OpenAPI regenerated):
+
+- Settings `hydration_repo_path`, `cms_repo_path`, `node_path`, `feature_cms_push`, with a dedicated validator (`apiripple.cms.settings_validate`).
+- `apiripple.cms.runner`: spawns the aps-hydration tool, streams its NDJSON to the job reporter, with a version handshake, timeout and process-tree kill on cancel. Tests in `tests/test_cms_runner.py`.
+- `cms_preview` and `cms_push` jobs (`apiripple.cms.jobs`) on the existing queue; `/api/cms/*` router with the server-side preview-to-push binding; migration `015_cms_pipeline.sql` and `CmsPipelineRepo` for the audit log (rehearsed on a copy of the live DB). Tests in `tests/test_cms_api.py`, `tests/test_cms_settings.py`.
+- Web **Pipeline** page (`web/src/features/cms/`) behind the feature flag: overview, preview and push with acknowledgement, needs-attention inbox, history, health; a Settings → CMS push section; nav entry; job labels and query invalidation. Pure logic tested in `web/src/features/cms/pipeline.test.ts`.
+- Guide: [docs/guide/cms-push.md](../guide/cms-push.md).
+
+**Remaining:** the Playwright e2e journey (CC-C5) and switching on automation (needs a CMS git remote; see the aps-hydration roadmap). The aps-hydration side (Phase A protocol: NDJSON events, `--version`, `HYDRATE_TAS_SYNC_DB`, expect-flags) is built in that repo.
 
 The full cross-repo plan is [`05-control-center.md`](../../../docs/plan/05-control-center.md) in the aps-hydration repo (the parent folder of this checkout). This section is the tas-sync side of it.
 

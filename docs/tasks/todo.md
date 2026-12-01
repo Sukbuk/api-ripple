@@ -8,19 +8,20 @@ Rule: tick a box only with a CI run link or a written manual record next to it (
 
 Plan: [ROADMAP §10](../plan/ROADMAP.md#10-candidate-feature-pipeline-control-center-and-cms-push-post-alpha-proposal) and the aps-hydration repo's `docs/plan/05-control-center.md`. Decisions D-20 to D-22. Nothing started; nothing below is ticked.
 
-- [ ] CC-A Protocol in aps-hydration: NDJSON events, `--version --json`, `HYDRATE_TAS_SYNC_DB`, `--expect-manifest`, `--expect-cms`, result fields, contract tests
-- [ ] CC-B1 Settings: `hydration_repo_path`, `cms_repo_path`, `node_path`, `feature_cms_push`; dedicated validator (not `*_dir`, not `PATH_FIELDS`); persistence test
-- [ ] CC-B2 Runner: Node and tool lookup, version probe, `Popen`, NDJSON to reporter, tree kill, timeout, typed errors
-- [ ] CC-B3 Job kinds `cms_preview` and `cms_push`; 409 dedupe; labels, phases, invalidation
-- [ ] CC-B4 Router `/api/cms` with the preview-to-push binding and error codes; `npm run generate:api`
-- [ ] CC-B5 Migration `014_cms_pipeline.sql`, rehearsed on a database copy; history repo
-- [ ] CC-B6 Notifications `cms.push.completed` and `cms.push.failed`
-- [ ] CC-C1 Pipeline page: overview stepper and next action
-- [ ] CC-C2 Preview and push, with the acknowledgement dialog
-- [ ] CC-C3 Needs-attention inbox, history, health
-- [ ] CC-C4 Settings section with folder picker and Test connection; setup-checklist item; nav entry behind the flag
-- [ ] CC-C5 E2E journey and axe; bundle budget
-- [ ] CC-D Guide page, changelog, lessons
+- [x] CC-A Protocol in aps-hydration (built in that repo: NDJSON events, `--version --json`, `HYDRATE_TAS_SYNC_DB`, expect-flags, result fields; 93 tests green): NDJSON events, `--version --json`, `HYDRATE_TAS_SYNC_DB`, `--expect-manifest`, `--expect-cms`, result fields, contract tests
+- [x] CC-B1 Settings + dedicated validator; `tests/test_cms_settings.py` (2026-11-30: venv pytest + ruff + web typecheck/vitest/build green; OpenAPI regenerated): `hydration_repo_path`, `cms_repo_path`, `node_path`, `feature_cms_push`; dedicated validator (not `*_dir`, not `PATH_FIELDS`); persistence test
+- [x] CC-B2 Runner `apiripple/cms/runner.py`; `tests/test_cms_runner.py` (2026-11-30: venv pytest + ruff + web typecheck/vitest/build green; OpenAPI regenerated): Node and tool lookup, version probe, `Popen`, NDJSON to reporter, tree kill, timeout, typed errors
+- [x] CC-B3 `cms_preview`/`cms_push` jobs; 409 dedupe in the router (2026-11-30: venv pytest + ruff + web typecheck/vitest/build green; OpenAPI regenerated) `cms_preview` and `cms_push`; 409 dedupe; labels, phases, invalidation
+- [x] CC-B4 `/api/cms` router with the preview→push binding; OpenAPI + TS client regenerated (2026-11-30: venv pytest + ruff + web typecheck/vitest/build green; OpenAPI regenerated) `/api/cms` with the preview-to-push binding and error codes; `npm run generate:api`
+- [x] CC-B5 Migration `015_cms_pipeline.sql` + `CmsPipelineRepo`, rehearsed on a copy of the live DB (2026-11-30: venv pytest + ruff + web typecheck/vitest/build green; OpenAPI regenerated) `014_cms_pipeline.sql`, rehearsed on a database copy; history repo
+- [ ] CC-B6 Notifications `cms.push.completed`/`cms.push.failed` (not yet wired) `cms.push.completed` and `cms.push.failed`
+- [x] CC-C1 Pipeline page overview + next action; `web/src/features/cms/pipeline.test.ts` (2026-11-30: venv pytest + ruff + web typecheck/vitest/build green; OpenAPI regenerated)
+- [x] CC-C2 Preview and push with acknowledgement (2026-11-30: venv pytest + ruff + web typecheck/vitest/build green; OpenAPI regenerated)
+- [x] CC-C3 Needs-attention inbox, history, health tabs (2026-11-30: venv pytest + ruff + web typecheck/vitest/build green; OpenAPI regenerated)
+- [x] CC-C4 Settings → CMS push section (folder picker, Test connection); nav entry behind the flag (2026-11-30: venv pytest + ruff + web typecheck/vitest/build green; OpenAPI regenerated)
+- [ ] CC-C4a Setup-checklist "Connect the CMS" item (not yet added)
+- [ ] CC-C5 E2E Playwright journey and axe (bundle budget already green)
+- [x] CC-D Guide page `docs/guide/cms-push.md`, CHANGELOG entry
 - [ ] CC-E (stretch) Undo last push
 
 ## v1.0.0-alpha.1

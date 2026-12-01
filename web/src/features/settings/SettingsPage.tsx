@@ -27,6 +27,7 @@ import { appNotify } from "@/lib/notifyApp";
 import { useJobAction } from "@/jobs/useJobAction";
 import AppearanceSettings from "@/theme/AppearanceSettings";
 import GlobalScheduleEditor from "@/features/schedule/GlobalScheduleEditor";
+import CmsPushSettings from "@/features/cms/CmsPushSettings";
 import { useFeatures } from "@/hooks/useFeatures";
 import { isTauriShell, pickVaultDirectory } from "@/desktop/tauri";
 
@@ -96,6 +97,7 @@ const SETTINGS_SECTIONS: [string, string][] = [
   ["editor", "Editor"],
   ["neo4j", "Graph & Neo4j"],
   ["ai", "AI"],
+  ["cms", "CMS push"],
   ["maintenance", "Maintenance"],
   ["about", "About"],
 ];
@@ -616,6 +618,7 @@ export default function SettingsPage() {
               {neoTest ? <Typography variant="body">{neoTest}</Typography> : null}
             </Stack>
           ) : null}
+          {section === "cms" ? <CmsPushSettings /> : null}
           {section === "maintenance" ? (
             <Stack gap="md" className="pt-2">
               <SectionHeader title="Maintenance" description="Destructive or long-running operations." />

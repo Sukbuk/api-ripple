@@ -6,6 +6,7 @@ All notable changes to APIRipple are documented here. Versioning follows PEP 440
 
 ### Added
 
+- Pipeline control center (behind `feature_cms_push`, off by default): a **Pipeline** page to preview and push machine-sourced documentation data into the aps-platform-solutions CMS by driving the companion aps-hydration tool. New settings `hydration_repo_path`, `cms_repo_path`, `node_path`; `cms_preview`/`cms_push` jobs; `/api/cms/*` routes; a `cms_pipeline` audit table (migration 015). See [docs/guide/cms-push.md](docs/guide/cms-push.md).
 - Parser-upgrade baselines: diffs after a parser version change are recorded but hidden from the Today feed (`origin: parser_upgrade`).
 - Today feed shows only changes with displayable before/after evidence; full rows remain in History.
 - `feature_experimental` flag (default off) for briefs and related v6 P2 surfaces.

@@ -96,3 +96,24 @@
 - **Rule:** a cross-process guard needs a test against a process that is not a child (spawn a grandchild with its own null streams) and a smoke with two real processes, on the platform the user runs.
 - **Rule:** when a helper maps "error" to "not alive", the error branch is the one to test first.
 - **Rule:** after deleting a function in a refactor, run ruff for `F821` (undefined name) as well as the tests. `refresh_toc_page` was removed but still called on the 404 path, which no test reached.
+
+## Rehearse an auto-applied migration on a copy of the live DB first
+
+Migrations here are applied by the live app on start, so a new file reaches the owner's real database
+the next time they run. Before adding `015_cms_pipeline.sql`, it was applied to a *copy* of the live
+`state.db` to prove it applies cleanly, is idempotent on a second run, and that the repo round-trips.
+Only additive `CREATE TABLE` statements, never an edit to an existing migration (checksums are locked).
+
+## The venv is the difference between "specified" and "verified"
+
+tas-sync ships a `.venv` with pytest and the web `node_modules`. Running `./.venv/Scripts/python.exe -m
+pytest` and `npm run typecheck/test/build` turned a plan into checked code: the subprocess runner, the
+settings validator, the routes, and the migration were each proven before moving on. A route or schema
+change must end with `npm run generate:api` or CI's drift check fails — regenerate `web/openapi.json`
+and `web/src/api/generated/` in the same change.
+
+## No streaming subprocess pattern existed; build one deliberately
+
+The codebase only had `subprocess.run` (capture at the end). Streaming a child's output to a job
+reporter needs `Popen` plus a reader thread and a queue, and cancellation needs a process-tree kill
+(`taskkill /T` on Windows, `killpg` on POSIX), because killing only the shell leaves Node running.

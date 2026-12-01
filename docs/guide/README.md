@@ -9,5 +9,6 @@
 5. [Agents](agents.md): the read-only MCP server and the `llms.txt` files.
 6. [Postman collections](postman-collections.md): build a collection and environment from synced endpoints.
 7. [Operations](operations.md): data locations, backup and restore, upgrade and rollback.
-8. [Troubleshooting](troubleshooting.md)
-9. [Release notes and known limits](release-notes.md)
+8. [Push data to the CMS](cms-push.md): the pipeline control center (preview and push into aps-platform-solutions).
+9. [Troubleshooting](troubleshooting.md)
+10. [Release notes and known limits](release-notes.md)
