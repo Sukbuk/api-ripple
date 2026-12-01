@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from apiripple.ai.providers.factory import VALID_PROVIDERS
+from apiripple.cms.settings_validate import validate_cms_settings
 from apiripple.config import clear_settings_cache, get_settings
 from apiripple.config_persist import (
     PERSIST_FIELDS,
@@ -40,6 +41,11 @@ class ConfigUpdatePayload(BaseModel):
     feature_ai: bool | None = None
     feature_experimental: bool | None = None
     feature_coaching_decks: bool | None = None
+    feature_discovery: bool | None = None
+    feature_cms_push: bool | None = None
+    hydration_repo_path: str | None = Field(default=None, max_length=1024)
+    cms_repo_path: str | None = Field(default=None, max_length=1024)
+    node_path: str | None = Field(default=None, max_length=1024)
     ai_provider: str | None = Field(default=None, max_length=32)
     ai_model: str | None = Field(default=None, max_length=120)
     claude_cli_path: str | None = Field(default=None, max_length=512)
@@ -128,6 +134,11 @@ def api_put_config(payload: ConfigUpdatePayload) -> dict[str, Any]:
             validate_path_updates(path_updates)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # CMS-push paths point at foreign repos, so they use their own validator, not path_safety.
+    try:
+        validate_cms_settings(typed)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if secret_updates:
         try:
             apply_secret_updates(secret_updates)

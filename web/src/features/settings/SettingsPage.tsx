@@ -45,6 +45,7 @@ type SettingsComparable = {
   feature_ai: boolean;
   feature_experimental: boolean;
   feature_coaching_decks: boolean;
+  feature_discovery: boolean;
   ai_provider: string;
   ai_model: string;
   claude_cli_path: string;
@@ -68,6 +69,7 @@ function settingsComparableFromApi(s: Record<string, unknown> | undefined): Sett
     feature_ai: Boolean(s?.feature_ai ?? false),
     feature_experimental: Boolean(s?.feature_experimental ?? false),
     feature_coaching_decks: Boolean(s?.feature_coaching_decks ?? false),
+    feature_discovery: Boolean(s?.feature_discovery ?? false),
     ai_provider: String(s?.ai_provider ?? "off"),
     ai_model: String(s?.ai_model ?? ""),
     claude_cli_path: String(s?.claude_cli_path ?? ""),
@@ -134,6 +136,7 @@ export default function SettingsPage() {
     feature_ai: false,
     feature_experimental: false,
     feature_coaching_decks: false,
+    feature_discovery: false,
     ai_provider: "off",
     ai_model: "",
     claude_cli_path: "",
@@ -407,6 +410,16 @@ export default function SettingsPage() {
                 <Switch
                   checked={form.feature_coaching_decks}
                   onCheckedChange={(v: boolean) => setForm({ ...form, feature_coaching_decks: v })}
+                />
+              </FormSection>
+              <FormSection
+                label="Page discovery"
+                description="Suggest new pages for Web pages sources from links in pages already synced. Each domain also has its own switch. Off by default."
+              >
+                <Switch
+                  aria-label="Page discovery"
+                  checked={form.feature_discovery}
+                  onCheckedChange={(v: boolean) => setForm({ ...form, feature_discovery: v })}
                 />
               </FormSection>
             </Stack>

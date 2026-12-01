@@ -196,6 +196,84 @@ export interface paths {
         patch: operations["patch_domain_api_registry_domains__domain_id__patch"];
         trace?: never;
     };
+    "/api/registry/domains/{domain_id}/discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Discovery Status
+         * @description The domain's discovery settings, the default fence of each Web pages source, and the last
+         *     scan. Reading it never scans.
+         */
+        get: operations["discovery_status_api_registry_domains__domain_id__discovery_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/registry/domains/{domain_id}/discovery/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discovery Scan
+         * @description Suggest pages linked from the domain's tracked Web pages. Reads stored HTML only.
+         */
+        post: operations["discovery_scan_api_registry_domains__domain_id__discovery_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/registry/domains/{domain_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Candidates */
+        get: operations["list_candidates_api_registry_domains__domain_id__candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/registry/candidates/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Candidates
+         * @description Accept (each URL becomes a page of its source) or dismiss for good. All or nothing.
+         */
+        post: operations["review_candidates_api_registry_candidates_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/registry/domains/{domain_id}/archive": {
         parameters: {
             query?: never;
@@ -1874,6 +1952,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cms/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms Status */
+        get: operations["cms_status_api_cms_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cms/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms Health */
+        get: operations["cms_health_api_cms_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cms/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cms Preview */
+        post: operations["cms_preview_api_cms_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cms/preview/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms Preview Latest */
+        get: operations["cms_preview_latest_api_cms_preview_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cms/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cms Push */
+        post: operations["cms_push_api_cms_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cms/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms Inbox */
+        get: operations["cms_inbox_api_cms_inbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cms/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms History */
+        get: operations["cms_history_api_cms_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard": {
         parameters: {
             query?: never;
@@ -2278,6 +2475,84 @@ export interface paths {
         head?: never;
         /** Patch Domain */
         patch: operations["patch_domain_api_registry_domains__domain_id__patch_v1"];
+        trace?: never;
+    };
+    "/api/v1/registry/domains/{domain_id}/discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Discovery Status
+         * @description The domain's discovery settings, the default fence of each Web pages source, and the last
+         *     scan. Reading it never scans.
+         */
+        get: operations["discovery_status_api_registry_domains__domain_id__discovery_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registry/domains/{domain_id}/discovery/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discovery Scan
+         * @description Suggest pages linked from the domain's tracked Web pages. Reads stored HTML only.
+         */
+        post: operations["discovery_scan_api_registry_domains__domain_id__discovery_scan_post_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registry/domains/{domain_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Candidates */
+        get: operations["list_candidates_api_registry_domains__domain_id__candidates_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registry/candidates/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Candidates
+         * @description Accept (each URL becomes a page of its source) or dismiss for good. All or nothing.
+         */
+        post: operations["review_candidates_api_registry_candidates_review_post_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/registry/domains/{domain_id}/archive": {
@@ -3958,6 +4233,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cms/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms Status */
+        get: operations["cms_status_api_cms_status_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms Health */
+        get: operations["cms_health_api_cms_health_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cms Preview */
+        post: operations["cms_preview_api_cms_preview_post_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/preview/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms Preview Latest */
+        get: operations["cms_preview_latest_api_cms_preview_latest_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cms Push */
+        post: operations["cms_push_api_cms_push_post_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms Inbox */
+        get: operations["cms_inbox_api_cms_inbox_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cms History */
+        get: operations["cms_history_api_cms_history_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard": {
         parameters: {
             query?: never;
@@ -4257,6 +4651,18 @@ export interface components {
              */
             title: string;
         };
+        /** CandidateReview */
+        CandidateReview: {
+            /** Ids */
+            ids: number[];
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "dismiss";
+            /** Source Id */
+            source_id?: string | null;
+        };
         /** ChangeDetail */
         ChangeDetail: {
             /** Message */
@@ -4511,6 +4917,16 @@ export interface components {
             feature_experimental?: boolean | null;
             /** Feature Coaching Decks */
             feature_coaching_decks?: boolean | null;
+            /** Feature Discovery */
+            feature_discovery?: boolean | null;
+            /** Feature Cms Push */
+            feature_cms_push?: boolean | null;
+            /** Hydration Repo Path */
+            hydration_repo_path?: string | null;
+            /** Cms Repo Path */
+            cms_repo_path?: string | null;
+            /** Node Path */
+            node_path?: string | null;
             /** Ai Provider */
             ai_provider?: string | null;
             /** Ai Model */
@@ -4598,6 +5014,46 @@ export interface components {
              * @default true
              */
             acknowledged: boolean;
+        };
+        /** DiscoveryFence */
+        DiscoveryFence: {
+            /** Source Id */
+            source_id: string;
+            /** Host */
+            host: string;
+            /** Prefix */
+            prefix: string;
+        };
+        /**
+         * DiscoverySettings
+         * @description Per-domain switch and bounds, stored in ``domains.discovery_json``.
+         */
+        DiscoverySettings: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Include Prefixes */
+            include_prefixes?: string[];
+            /** Exclude Prefixes */
+            exclude_prefixes?: string[];
+            /**
+             * Max New Per Scan
+             * @default 25
+             */
+            max_new_per_scan: number;
+        };
+        /** DiscoveryStatus */
+        DiscoveryStatus: {
+            settings: components["schemas"]["DiscoverySettings"];
+            /** Fence */
+            fence: components["schemas"]["DiscoveryFence"][];
+            last_scan?: components["schemas"]["ScanReport"] | null;
+            /** Open Count */
+            open_count: number;
+            /** Web Sources */
+            web_sources: number;
         };
         /** DocumentRow */
         DocumentRow: {
@@ -4700,6 +5156,7 @@ export interface components {
             schedule?: {
                 [key: string]: unknown;
             } | null;
+            discovery?: components["schemas"]["DiscoverySettings"] | null;
             /** Enabled */
             enabled?: boolean | null;
         };
@@ -4720,6 +5177,8 @@ export interface components {
                 [key: string]: unknown;
             };
             schedule?: components["schemas"]["Schedule"] | null;
+            discovery?: components["schemas"]["DiscoverySettings"] | null;
+            last_scan?: components["schemas"]["ScanReport"] | null;
             /** Enabled */
             enabled: boolean;
             /** Archived At */
@@ -5300,6 +5759,14 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PushBody */
+        PushBody: {
+            /**
+             * Acknowledge
+             * @default false
+             */
+            acknowledge: boolean;
+        };
         /** RecentChange */
         RecentChange: {
             /** Id */
@@ -5644,6 +6111,61 @@ export interface components {
              */
             notices: string[];
         };
+        /** ScanReport */
+        ScanReport: {
+            /** Scanned At */
+            scanned_at: string;
+            /**
+             * Sources
+             * @default 0
+             */
+            sources: number;
+            /**
+             * Pages Scanned
+             * @default 0
+             */
+            pages_scanned: number;
+            /**
+             * Pages Missing Raw
+             * @default 0
+             */
+            pages_missing_raw: number;
+            /**
+             * Links Seen
+             * @default 0
+             */
+            links_seen: number;
+            /**
+             * Out Of Bounds
+             * @default 0
+             */
+            out_of_bounds: number;
+            /**
+             * Already Known
+             * @default 0
+             */
+            already_known: number;
+            /**
+             * New Suggestions
+             * @default 0
+             */
+            new_suggestions: number;
+            /**
+             * Refreshed
+             * @default 0
+             */
+            refreshed: number;
+            /**
+             * Capped
+             * @default 0
+             */
+            capped: number;
+            /**
+             * Open Total
+             * @default 0
+             */
+            open_total: number;
+        };
         /** Schedule */
         Schedule: {
             /** Mode */
@@ -5758,6 +6280,33 @@ export interface components {
          * @enum {string}
          */
         SlideRole: "cover" | "section" | "concept" | "request" | "workflow" | "exercise" | "summary" | "disclaimer";
+        /** SourceCandidateRecord */
+        SourceCandidateRecord: {
+            /** Id */
+            id: number;
+            /** Domain Id */
+            domain_id: string;
+            /** Source Id */
+            source_id: string;
+            /** Url */
+            url: string;
+            /** Url Canonical */
+            url_canonical: string;
+            /** Label */
+            label: string;
+            /** Inlinks */
+            inlinks: number;
+            /** Seen From */
+            seen_from: string[];
+            /** Status */
+            status: string;
+            /** First Seen At */
+            first_seen_at: string;
+            /** Last Seen At */
+            last_seen_at: string;
+            /** Decided At */
+            decided_at?: string | null;
+        };
         /** SourceCreate */
         SourceCreate: {
             /** Id */
@@ -6689,6 +7238,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DomainRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discovery_status_api_registry_domains__domain_id__discovery_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discovery_scan_api_registry_domains__domain_id__discovery_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_candidates_api_registry_domains__domain_id__candidates_get: {
+        parameters: {
+            query?: {
+                status?: "open" | "accepted" | "dismissed";
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceCandidateRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_candidates_api_registry_candidates_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceCandidateRecord"][];
                 };
             };
             /** @description Validation Error */
@@ -10508,6 +11186,184 @@ export interface operations {
             };
         };
     };
+    cms_status_api_cms_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_health_api_cms_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_preview_api_cms_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_preview_latest_api_cms_preview_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_push_api_cms_push_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cms_inbox_api_cms_inbox_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_history_api_cms_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     api_dashboard_api_dashboard_get: {
         parameters: {
             query?: never;
@@ -11392,6 +12248,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DomainRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discovery_status_api_registry_domains__domain_id__discovery_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discovery_scan_api_registry_domains__domain_id__discovery_scan_post_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_candidates_api_registry_domains__domain_id__candidates_get_v1: {
+        parameters: {
+            query?: {
+                status?: "open" | "accepted" | "dismissed";
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceCandidateRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_candidates_api_registry_candidates_review_post_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceCandidateRecord"][];
                 };
             };
             /** @description Validation Error */
@@ -15198,6 +16183,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cms_status_api_cms_status_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_health_api_cms_health_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_preview_api_cms_preview_post_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_preview_latest_api_cms_preview_latest_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_push_api_cms_push_post_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cms_inbox_api_cms_inbox_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cms_history_api_cms_history_get_v1: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

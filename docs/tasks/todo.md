@@ -84,7 +84,26 @@ Plan: [ROADMAP §10](../plan/ROADMAP.md#10-candidate-feature-pipeline-control-ce
 - [ ] ROADMAP §3 definition of done holds, each item linked
 - [ ] G4 Tag `v1.0.0-alpha.1`
 
+## Page discovery S1–S8 (ROADMAP §11, post-alpha, `feature_discovery`)
+
+- [x] S1 Plan: ROADMAP §11, decision D-23, this checklist (manual record: written 2026-11-30, see Review below)
+- [x] S2 Migration `014_discovery.sql` (`domains.discovery_json`, `source_candidates`), rehearsed on a DB copy first (manual record: Review below)
+- [x] S3 `discovery/site_links.py` `scan_domain`: links from stored raw HTML, host and path fence, filters, ranking, caps; zero-network test (`tests/test_discovery_scan.py`, 12 passed)
+- [x] S4 Registry repo + routes (`PATCH` domain `discovery`, scan, candidates, review) behind `feature_discovery`; API tests; `generate:api` (`tests/test_discovery_api.py`, 3 passed)
+- [x] S5 Scan after a successful `url_list` sync in a discovery-enabled domain; run notice (`tests/test_discovery_sync.py`, 2 passed)
+- [x] S6 DomainPage discovery card and suggestions table; Settings flag toggle (`web/e2e/discovery.journey.spec.ts`, 4 passed)
+- [x] S7 Verify: v6 gate suite, baseline-on-accept test, typecheck, vitest, DomainPage e2e with axe (manual record: Review below; no CI run yet)
+- [x] S8 Guides (`adapters.md`, `concepts.md`), `PROMPT_HISTORY.md`
+
 ## Review
+
+### 2026-11-30: page discovery S1–S8 (local gates, no CI run yet)
+
+- **Design (D-23):** suggest only, with no network requests. Links come from the stored raw HTML of tracked `url_list` pages, one hop only. A link must be on an allowed host and inside the domain's folder bounds (by default the deepest folder shared by the tracked pages). Caps: 25 new suggestions per scan by default (1 to 100), 100 open per domain, and accept is refused at the 100-page source limit. Dismissed pages are remembered. Two switches: `feature_discovery` and the per-domain toggle.
+- **S2 rehearsal:** applied `014_discovery.sql` to a SQLite backup copy of the owner's `data/state.db` (693 MB). Row counts were identical before and after (1 domain, 26 sources, 26 targets, 86,838 changes) and `integrity_check` returned ok. The owner's DB has **0 `url_list` sources**, so discovery has nothing to scan on the current data until a Web pages source is added. The parallel CMS work took `015_cms_pipeline.sql`, so there is no number clash.
+- **Bug found by e2e:** suggestions stored the canonical URL (trailing slash stripped), so accepting `…/overview/` would have added `…/overview`. Suggestions now keep the address the site links to and match on the canonical form. A new test covers this, and it fails when the fix is reverted.
+- **Python:** v6 gate/baseline/evidence/reclassify/rollup, `test_a1_workspace_migrate`, `test_a2_config_and_migrate`, `test_a2_registry*`, `test_a5_text_sources`, `test_migrate_v3_verify`, `test_migrations_relations`, `test_web_api` and the three discovery suites: **96 passed**. The baseline-on-accept check is in `test_discovery_sync`: after an accept, the second sync reads the new page, change rows grow, and the visible feed rows (`is_baseline = 0`) stay the same. Ruff is clean on the discovery files. The remaining ruff errors are in the untracked `cms/` work, not this change.
+- **Web:** `npm run typecheck` clean; vitest **83 passed**. Playwright on the built bundle: `discovery` + `registry` + `wizard` + `a11y.smoke` journeys **26 passed**. The discovery journey uses keyboard and mouse, and axe (`color-contrast` disabled) runs on the card with a suggestion showing.
 
 ### 2026-11-30: low-hanging alpha wrap-up
 

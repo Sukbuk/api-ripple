@@ -47,6 +47,24 @@ def coaching_enabled(settings: Settings | None = None) -> bool:
     return bool(getattr(s, "feature_coaching_decks", False))
 
 
+def discovery_enabled(settings: Settings | None = None) -> bool:
+    """Page discovery for Web pages sources (ROADMAP §11). Off by default."""
+    s = settings or get_settings()
+    env = envvars.get("FEATURE_DISCOVERY").strip()
+    if env:
+        return _env_bool("FEATURE_DISCOVERY", False)
+    return bool(getattr(s, "feature_discovery", False))
+
+
+def cms_push_enabled(settings: Settings | None = None) -> bool:
+    """Pipeline control center (ROADMAP §10): preview and push the bundle. Off by default."""
+    s = settings or get_settings()
+    env = envvars.get("FEATURE_CMS_PUSH").strip()
+    if env:
+        return _env_bool("FEATURE_CMS_PUSH", False)
+    return bool(getattr(s, "feature_cms_push", False))
+
+
 def neo4j_enabled(settings: Settings | None = None) -> bool:
     s = settings or get_settings()
     if not graph_enabled(s):
@@ -59,10 +77,13 @@ def neo4j_enabled(settings: Settings | None = None) -> bool:
 
 GRAPH_JOB_KINDS = frozenset({"graph_rebuild", "neo4j_sync", "export"})
 CORE_JOB_KINDS = frozenset({"sync", "reparse"})
+CMS_JOB_KINDS = frozenset({"cms_preview", "cms_push"})
 
 
 def allowed_job_kinds(settings: Settings | None = None) -> frozenset[str]:
     kinds = set(CORE_JOB_KINDS)
     if graph_enabled(settings):
         kinds |= GRAPH_JOB_KINDS
+    if cms_push_enabled(settings):
+        kinds |= CMS_JOB_KINDS
     return frozenset(kinds)

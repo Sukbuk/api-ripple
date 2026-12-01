@@ -40,6 +40,10 @@ export type GlobalOverview = S["GlobalOverview"];
 export type RegistrySearch = S["RegistrySearch"];
 export type DriftReport = S["DriftReport"];
 export type AdapterInfo = S["AdapterInfo"];
+export type DiscoverySettings = S["DiscoverySettings"];
+export type DiscoveryStatus = S["DiscoveryStatus"];
+export type ScanReport = S["ScanReport"];
+export type SourceCandidateRecord = S["SourceCandidateRecord"];
 
 // Postman collection builder (A9)
 export type PostmanSpec = S["CollectionSpec"];

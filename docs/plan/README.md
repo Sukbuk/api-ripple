@@ -49,6 +49,7 @@ The numbered documents below are kept in place because code, migrations and test
 | D-20 | 2026-11-30 | The CMS push calls the aps-hydration tool rather than porting it into tas-sync; tas-sync owns orchestration, UI and history | ROADMAP §10 |
 | D-21 | 2026-11-30 | A push stages, previews, then writes files into the CMS's `data/generated/` only; commit and PR stay manual; triggered manually only | ROADMAP §10 |
 | D-22 | 2026-11-30 | The control center covers a status dashboard, a needs-attention inbox, push history and audit, and settings with health checks | ROADMAP §10 |
+| D-23 | 2026-11-30 | Page discovery is suggest-only, makes no network requests, is fenced to consented hosts and per-domain path prefixes, and is toggled per domain | ROADMAP §11 |
 
 ## Rules for plan changes
 

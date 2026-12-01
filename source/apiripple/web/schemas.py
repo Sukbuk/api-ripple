@@ -11,6 +11,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from apiripple.discovery.site_links import DiscoverySettings, ScanReport
+
 
 class ChangeDetail(BaseModel):
     message: str | None = None
@@ -237,11 +239,42 @@ class DomainRecord(BaseModel):
     vault_folder: str
     defaults: dict[str, Any]
     schedule: Schedule | None = None
+    discovery: DiscoverySettings | None = None
+    last_scan: ScanReport | None = None
     enabled: bool
     archived_at: str | None = None
     revision: int
     created_at: str
     updated_at: str
+
+
+class DiscoveryFence(BaseModel):
+    source_id: str
+    host: str
+    prefix: str
+
+
+class DiscoveryStatus(BaseModel):
+    settings: DiscoverySettings
+    fence: list[DiscoveryFence]
+    last_scan: ScanReport | None = None
+    open_count: int
+    web_sources: int
+
+
+class SourceCandidateRecord(BaseModel):
+    id: int
+    domain_id: str
+    source_id: str
+    url: str
+    url_canonical: str
+    label: str
+    inlinks: int
+    seen_from: list[str]
+    status: str
+    first_seen_at: str
+    last_seen_at: str
+    decided_at: str | None = None
 
 
 class RegistrySourceRecord(BaseModel):

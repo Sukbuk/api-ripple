@@ -4,14 +4,24 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from apiripple.adapters.registry import TARGET_ROLES, list_adapter_kinds
+from apiripple.adapters.url_list import MAX_PAGES
 from apiripple.config import get_settings
+from apiripple.discovery.site_links import (
+    MAX_OPEN,
+    DiscoverySettings,
+    ScanReport,
+    domain_fence,
+    scan_domain,
+    settings_of,
+)
+from apiripple.features import discovery_enabled
 from apiripple.registry.config_io import export_registry, import_registry
 from apiripple.registry.repo import RegistryError, RegistryRepo
 from apiripple.registry.schedule import preview_fire_times, validate_schedule
@@ -21,6 +31,7 @@ from apiripple.store.db import Store
 from apiripple.web.jobs import enqueue_job
 from apiripple.web.schemas import (
     AdapterInfo,
+    DiscoveryStatus,
     DocumentsPage,
     DomainOverview,
     DomainRecord,
@@ -35,6 +46,7 @@ from apiripple.web.schemas import (
     RunSummary,
     SchedulePreview,
     SchedulePreviewRequest,
+    SourceCandidateRecord,
     SourceOverview,
     SourcePreview,
     SourcePreviewRequest,
@@ -94,7 +106,14 @@ class DomainPatch(BaseModel):
     description: str | None = None
     tags: list[str] | None = None
     schedule: dict[str, Any] | None = None
+    discovery: DiscoverySettings | None = None
     enabled: bool | None = None
+
+
+class CandidateReview(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=MAX_OPEN)
+    action: Literal["accept", "dismiss"]
+    source_id: str | None = Field(default=None, max_length=64)
 
 
 class RegistrySourceCreate(BaseModel):
@@ -202,9 +221,64 @@ def get_domain(domain_id: str) -> dict[str, Any]:
 
 @router.patch("/domains/{domain_id}", response_model=DomainRecord)
 def patch_domain(domain_id: str, body: DomainPatch) -> dict[str, Any]:
-    updated = _repo().update_domain(domain_id, body.revision, _changes(body))
+    changes = _changes(body)
+    if "discovery" in changes:
+        _discovery_guard()
+    updated = _repo().update_domain(domain_id, body.revision, changes)
     _reschedule()
     return updated
+
+
+def _discovery_guard() -> None:
+    if not discovery_enabled():
+        raise HTTPException(status_code=403, detail="Page discovery is disabled")
+
+
+@router.get("/domains/{domain_id}/discovery", response_model=DiscoveryStatus)
+def discovery_status(domain_id: str) -> dict[str, Any]:
+    """The domain's discovery settings, the default fence of each Web pages source, and the last
+    scan. Reading it never scans."""
+    _discovery_guard()
+    repo = _repo()
+    domain = repo.require_domain(domain_id)
+    return {
+        "settings": settings_of(domain),
+        "fence": [vars(f) for f in domain_fence(repo, domain_id)],
+        "last_scan": domain["last_scan"],
+        "open_count": len(repo.list_candidates(domain_id, limit=MAX_OPEN)),
+        "web_sources": sum(
+            1 for s in repo.list_sources(domain_id=domain_id) if s["adapter"] == "url_list"
+        ),
+    }
+
+
+@router.post("/domains/{domain_id}/discovery/scan", response_model=ScanReport)
+def discovery_scan(domain_id: str) -> ScanReport:
+    """Suggest pages linked from the domain's tracked Web pages. Reads stored HTML only."""
+    _discovery_guard()
+    settings = get_settings()
+    return scan_domain(Store(settings.db_path()), settings, domain_id)
+
+
+@router.get("/domains/{domain_id}/candidates", response_model=list[SourceCandidateRecord])
+def list_candidates(
+    domain_id: str,
+    status: Literal["open", "accepted", "dismissed"] = "open",
+    limit: int = Query(default=MAX_OPEN, ge=1, le=500),
+) -> list[dict[str, Any]]:
+    _discovery_guard()
+    repo = _repo()
+    repo.require_domain(domain_id)
+    return repo.list_candidates(domain_id, status=status, limit=limit)
+
+
+@router.post("/candidates/review", response_model=list[SourceCandidateRecord])
+def review_candidates(body: CandidateReview) -> list[dict[str, Any]]:
+    """Accept (each URL becomes a page of its source) or dismiss for good. All or nothing."""
+    _discovery_guard()
+    return _repo().review_candidates(
+        body.ids, body.action, source_id=body.source_id, max_targets=MAX_PAGES
+    )
 
 
 @router.post("/domains/{domain_id}/archive", response_model=DomainRecord)

@@ -12,6 +12,7 @@ feature_neo4j: false
 feature_ai: false
 feature_experimental: false
 feature_coaching_decks: false
+feature_discovery: false
 
 # Paths (restart required; not writable via dashboard API)
 # vault_dir: ./data/vault

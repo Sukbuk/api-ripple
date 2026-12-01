@@ -597,6 +597,211 @@
         }
       }
     },
+    "/api/registry/domains/{domain_id}/discovery": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Discovery Status",
+        "description": "The domain's discovery settings, the default fence of each Web pages source, and the last\nscan. Reading it never scans.",
+        "operationId": "discovery_status_api_registry_domains__domain_id__discovery_get",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/domains/{domain_id}/discovery/scan": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Discovery Scan",
+        "description": "Suggest pages linked from the domain's tracked Web pages. Reads stored HTML only.",
+        "operationId": "discovery_scan_api_registry_domains__domain_id__discovery_scan_post",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/domains/{domain_id}/candidates": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "List Candidates",
+        "operationId": "list_candidates_api_registry_domains__domain_id__candidates_get",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "accepted",
+                "dismissed"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourceCandidateRecord"
+                  },
+                  "title": "Response List Candidates Api Registry Domains  Domain Id  Candidates Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registry/candidates/review": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Review Candidates",
+        "description": "Accept (each URL becomes a page of its source) or dismiss for good. All or nothing.",
+        "operationId": "review_candidates_api_registry_candidates_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceCandidateRecord"
+                  },
+                  "type": "array",
+                  "title": "Response Review Candidates Api Registry Candidates Review Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/registry/domains/{domain_id}/archive": {
       "post": {
         "tags": [
@@ -6253,6 +6458,209 @@
         }
       }
     },
+    "/api/cms/status": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Status",
+        "operationId": "cms_status_api_cms_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Status Api Cms Status Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cms/health": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Health",
+        "operationId": "cms_health_api_cms_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Health Api Cms Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cms/preview": {
+      "post": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Preview",
+        "operationId": "cms_preview_api_cms_preview_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Preview Api Cms Preview Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cms/preview/latest": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Preview Latest",
+        "operationId": "cms_preview_latest_api_cms_preview_latest_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Preview Latest Api Cms Preview Latest Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cms/push": {
+      "post": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Push",
+        "operationId": "cms_push_api_cms_push_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Push Api Cms Push Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cms/inbox": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Inbox",
+        "operationId": "cms_inbox_api_cms_inbox_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Inbox Api Cms Inbox Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cms/history": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms History",
+        "operationId": "cms_history_api_cms_history_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Cms History Api Cms History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dashboard": {
       "get": {
         "tags": [
@@ -7363,6 +7771,211 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DomainRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/domains/{domain_id}/discovery": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Discovery Status",
+        "description": "The domain's discovery settings, the default fence of each Web pages source, and the last\nscan. Reading it never scans.",
+        "operationId": "discovery_status_api_registry_domains__domain_id__discovery_get_v1",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/domains/{domain_id}/discovery/scan": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Discovery Scan",
+        "description": "Suggest pages linked from the domain's tracked Web pages. Reads stored HTML only.",
+        "operationId": "discovery_scan_api_registry_domains__domain_id__discovery_scan_post_v1",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/domains/{domain_id}/candidates": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "List Candidates",
+        "operationId": "list_candidates_api_registry_domains__domain_id__candidates_get_v1",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "accepted",
+                "dismissed"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourceCandidateRecord"
+                  },
+                  "title": "Response List Candidates Api Registry Domains  Domain Id  Candidates Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registry/candidates/review": {
+      "post": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Review Candidates",
+        "description": "Accept (each URL becomes a page of its source) or dismiss for good. All or nothing.",
+        "operationId": "review_candidates_api_registry_candidates_review_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceCandidateRecord"
+                  },
+                  "type": "array",
+                  "title": "Response Review Candidates Api Registry Candidates Review Post"
                 }
               }
             }
@@ -13036,6 +13649,209 @@
         }
       }
     },
+    "/api/v1/cms/status": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Status",
+        "operationId": "cms_status_api_cms_status_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Status Api Cms Status Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cms/health": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Health",
+        "operationId": "cms_health_api_cms_health_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Health Api Cms Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cms/preview": {
+      "post": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Preview",
+        "operationId": "cms_preview_api_cms_preview_post_v1",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Preview Api Cms Preview Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cms/preview/latest": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Preview Latest",
+        "operationId": "cms_preview_latest_api_cms_preview_latest_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Preview Latest Api Cms Preview Latest Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cms/push": {
+      "post": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Push",
+        "operationId": "cms_push_api_cms_push_post_v1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Push Api Cms Push Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cms/inbox": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms Inbox",
+        "operationId": "cms_inbox_api_cms_inbox_get_v1",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Cms Inbox Api Cms Inbox Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cms/history": {
+      "get": {
+        "tags": [
+          "cms"
+        ],
+        "summary": "Cms History",
+        "operationId": "cms_history_api_cms_history_get_v1",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Cms History Api Cms History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "tags": [
@@ -13756,6 +14572,45 @@
           "change_ids"
         ],
         "title": "BriefBody"
+      },
+      "CandidateReview": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Ids"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "dismiss"
+            ],
+            "title": "Action"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "action"
+        ],
+        "title": "CandidateReview"
       },
       "ChangeDetail": {
         "properties": {
@@ -14547,6 +15402,64 @@
             ],
             "title": "Feature Coaching Decks"
           },
+          "feature_discovery": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Discovery"
+          },
+          "feature_cms_push": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Cms Push"
+          },
+          "hydration_repo_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hydration Repo Path"
+          },
+          "cms_repo_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cms Repo Path"
+          },
+          "node_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Path"
+          },
           "ai_provider": {
             "anyOf": [
               {
@@ -14870,6 +15783,105 @@
         },
         "type": "object",
         "title": "DisclosureBody"
+      },
+      "DiscoveryFence": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "prefix": {
+            "type": "string",
+            "title": "Prefix"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "host",
+          "prefix"
+        ],
+        "title": "DiscoveryFence"
+      },
+      "DiscoverySettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "include_prefixes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Include Prefixes"
+          },
+          "exclude_prefixes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Exclude Prefixes"
+          },
+          "max_new_per_scan": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max New Per Scan",
+            "default": 25
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DiscoverySettings",
+        "description": "Per-domain switch and bounds, stored in ``domains.discovery_json``."
+      },
+      "DiscoveryStatus": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/DiscoverySettings"
+          },
+          "fence": {
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryFence"
+            },
+            "type": "array",
+            "title": "Fence"
+          },
+          "last_scan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open_count": {
+            "type": "integer",
+            "title": "Open Count"
+          },
+          "web_sources": {
+            "type": "integer",
+            "title": "Web Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "fence",
+          "open_count",
+          "web_sources"
+        ],
+        "title": "DiscoveryStatus"
       },
       "DocumentRow": {
         "properties": {
@@ -15210,6 +16222,16 @@
             ],
             "title": "Schedule"
           },
+          "discovery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiscoverySettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "enabled": {
             "anyOf": [
               {
@@ -15262,6 +16284,26 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Schedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discovery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiscoverySettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_scan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanReport"
               },
               {
                 "type": "null"
@@ -16978,6 +18020,17 @@
         ],
         "title": "PreviewTarget"
       },
+      "PushBody": {
+        "properties": {
+          "acknowledge": {
+            "type": "boolean",
+            "title": "Acknowledge",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PushBody"
+      },
       "RecentChange": {
         "properties": {
           "id": {
@@ -17952,6 +19005,69 @@
         ],
         "title": "RunSummary"
       },
+      "ScanReport": {
+        "properties": {
+          "scanned_at": {
+            "type": "string",
+            "title": "Scanned At"
+          },
+          "sources": {
+            "type": "integer",
+            "title": "Sources",
+            "default": 0
+          },
+          "pages_scanned": {
+            "type": "integer",
+            "title": "Pages Scanned",
+            "default": 0
+          },
+          "pages_missing_raw": {
+            "type": "integer",
+            "title": "Pages Missing Raw",
+            "default": 0
+          },
+          "links_seen": {
+            "type": "integer",
+            "title": "Links Seen",
+            "default": 0
+          },
+          "out_of_bounds": {
+            "type": "integer",
+            "title": "Out Of Bounds",
+            "default": 0
+          },
+          "already_known": {
+            "type": "integer",
+            "title": "Already Known",
+            "default": 0
+          },
+          "new_suggestions": {
+            "type": "integer",
+            "title": "New Suggestions",
+            "default": 0
+          },
+          "refreshed": {
+            "type": "integer",
+            "title": "Refreshed",
+            "default": 0
+          },
+          "capped": {
+            "type": "integer",
+            "title": "Capped",
+            "default": 0
+          },
+          "open_total": {
+            "type": "integer",
+            "title": "Open Total",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "scanned_at"
+        ],
+        "title": "ScanReport"
+      },
       "Schedule": {
         "properties": {
           "mode": {
@@ -18210,6 +19326,83 @@
           "disclaimer"
         ],
         "title": "SlideRole"
+      },
+      "SourceCandidateRecord": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "domain_id": {
+            "type": "string",
+            "title": "Domain Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "url_canonical": {
+            "type": "string",
+            "title": "Url Canonical"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "inlinks": {
+            "type": "integer",
+            "title": "Inlinks"
+          },
+          "seen_from": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Seen From"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "first_seen_at": {
+            "type": "string",
+            "title": "First Seen At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "title": "Last Seen At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain_id",
+          "source_id",
+          "url",
+          "url_canonical",
+          "label",
+          "inlinks",
+          "seen_from",
+          "status",
+          "first_seen_at",
+          "last_seen_at"
+        ],
+        "title": "SourceCandidateRecord"
       },
       "SourceCreate": {
         "properties": {

@@ -7,6 +7,7 @@ export type AppFeatures = {
   ai: boolean;
   experimental: boolean;
   coaching_decks: boolean;
+  discovery: boolean;
 };
 
 const DEFAULTS: AppFeatures = {
@@ -15,6 +16,7 @@ const DEFAULTS: AppFeatures = {
   ai: false,
   experimental: false,
   coaching_decks: false,
+  discovery: false,
 };
 
 export function useFeatures(): AppFeatures {

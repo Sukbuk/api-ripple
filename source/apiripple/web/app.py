@@ -21,6 +21,7 @@ from apiripple.web.jobs import start_job_worker, stop_job_worker
 from apiripple.web.retention import run_retention
 from apiripple.web.routers.ai_router import router as ai_router
 from apiripple.web.routers.changes_router import router as changes_router
+from apiripple.web.routers.cms_router import router as cms_router
 from apiripple.web.routers.coaching_router import router as coaching_router
 from apiripple.web.routers.config_router import router as config_router
 from apiripple.web.routers.customers_router import router as customers_router
@@ -225,4 +226,5 @@ app.include_router(intel_router)
 app.include_router(ai_router)
 app.include_router(postman_router)
 app.include_router(coaching_router)
+app.include_router(cms_router)
 app.include_router(system_router)

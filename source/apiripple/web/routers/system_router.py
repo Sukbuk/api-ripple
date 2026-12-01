@@ -11,7 +11,9 @@ from apiripple.ai.providers.factory import ai_status_payload
 from apiripple.config import enabled_sources, get_settings
 from apiripple.features import (
     ai_enabled,
+    cms_push_enabled,
     coaching_enabled,
+    discovery_enabled,
     experimental_enabled,
     graph_enabled,
     neo4j_enabled,
@@ -183,6 +185,8 @@ def system_features() -> dict[str, Any]:
         "ai": ai_enabled(settings),
         "experimental": experimental_enabled(settings),
         "coaching_decks": coaching_enabled(settings),
+        "discovery": discovery_enabled(settings),
+        "cms_push": cms_push_enabled(settings),
     }
 
 

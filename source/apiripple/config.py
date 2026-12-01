@@ -145,6 +145,15 @@ class Settings(BaseSettings):
     feature_ai: bool = False
     feature_experimental: bool = False
     feature_coaching_decks: bool = False
+    feature_discovery: bool = False
+    feature_cms_push: bool = False
+
+    # CMS push (the pipeline control center). These point at *foreign* repos, so they are plain
+    # strings validated by apiripple.cms.settings_validate, never *_dir path-safety fields.
+    hydration_repo_path: str = ""
+    cms_repo_path: str = ""
+    # A specific Node 22.5+ binary; empty means look up `node` on PATH.
+    node_path: str = ""
 
     # off | claude_cli | anthropic_api — see docs/guide/ai-providers.md
     ai_provider: str = "off"

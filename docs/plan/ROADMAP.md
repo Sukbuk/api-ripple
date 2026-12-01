@@ -274,6 +274,7 @@ tas-sync becomes the control center for the documentation data pipeline. From a 
 - **`runs` and the Runs UI are sync-only in practice.** The Runs page filters `kind = 'sync'`, and `finish_run` needs page counts. Use the dedicated `cms_pipeline` table for history instead of a new run kind.
 - **Migrations are checksum-locked and auto-applied by the live app.** Rehearse `014` on a copy of the database first (lessons 2026-11-01).
 - **Every route or schema change needs `npm run generate:api`**, committing `web/openapi.json` and `web/src/api/generated/`, or CI fails the drift check. The schemathesis smoke test fuzzes new routes; the bundle budget check caps JS size.
+- **Migration number.** `014` is taken by page discovery (§11), so the CMS pipeline table is `015_cms_pipeline.sql`.
 - **`brand_lint` runs in CI.** Use `APIRIPPLE_*` env names.
 - **Desktop needs Node 22.5 or newer on the machine.** Surface this in the health check. A native `cms_bundle` sink (the existing plan, §4 of the aps-hydration tas-sync plan) removes the requirement later.
 
@@ -294,3 +295,34 @@ tas-sync becomes the control center for the documentation data pipeline. From a 
 | Q5 | May the UI edit the CMS source map (`content/shared/source-map.json`, editorial content)? | No. The inbox offers copy-ready snippets only |
 | Q6 | Is "undo last push" worth building, or is `git revert` in the CMS enough? | `git revert`; Phase E stays a stretch |
 | Q7 | How long may a preview stay valid? | 24 hours, or until the next sync finishes |
+
+## 11. Candidate feature: page discovery for Web pages sources (post-alpha)
+
+Status: implemented behind `feature_discovery`, off by default (D-23). Not part of v1.0.0-alpha.1. Tracked in [`docs/tasks/todo.md`](../tasks/todo.md) as S1 to S8.
+
+### Goal
+
+A `url_list` source tracks exactly the pages it lists, so a page the site adds next to them goes unnoticed. For each domain where you turn it on, discovery reads the links inside the pages you already track and suggests the ones inside a fence you control. You accept a suggestion, which adds it as a page of the source, or dismiss it for good.
+
+### Bounds
+
+| Bound | Rule |
+|-------|------|
+| Network | The scan makes no requests. It reads the raw HTML that sync already stored (`data/raw/`, D5). |
+| Reach | One hop from tracked pages. The tracked set grows only when you accept a suggestion. |
+| Hosts | A candidate's host must be in the source's consented `allowed_hosts`. Discovery never adds a host. |
+| Paths | Per-domain `include_prefixes` and `exclude_prefixes`. An empty include list means the deepest common folder of the source's own pages. |
+| Files | http(s) only; fragments and query strings stripped; non-HTML extensions skipped. |
+| Volume | `max_new_per_scan` (default 25, ceiling 100); at most 100 open suggestions per domain; accept refused when the source already has 100 pages. |
+| Memory | A dismissed URL never comes back; URLs already tracked in the domain are skipped. |
+| Switches | Global `feature_discovery` (APIs return 403 when off) and a per-domain toggle. |
+
+### Shape
+
+- `discovery/site_links.py` `scan_domain`: links from stored raw HTML, fenced, ranked by how many tracked pages link to each, written to `source_candidates` (migration `014_discovery.sql`, which also adds `domains.discovery_json`).
+- Runs after a successful sync of a `url_list` source in a domain with discovery on, and from **Scan now** on the domain page. No new job kind.
+- Accepting adds a `page` target to the source; the next sync reads it and its first version is baseline, so the feed gets no rows from it.
+
+### Not in this release
+
+New APS products or versions, OpenAPI specs and feeds linked from pages, sitemap crawling (needs robots.txt and L5), and any auto-add mode.

@@ -7,7 +7,13 @@ import sqlite3
 from collections.abc import Callable
 from typing import Any
 
-from apiripple.registry.urls import canonicalize_url, validate_allowed_host
+from apiripple.registry.urls import (
+    HostNotAllowedError,
+    canonicalize_url,
+    host_allowed,
+    host_of,
+    validate_allowed_host,
+)
 from apiripple.store.db import Store, utc_now_iso
 
 
@@ -47,7 +53,15 @@ def _domain(row: sqlite3.Row) -> dict[str, Any]:
     item["tags"] = _loads(item.pop("tags_json"), [])
     item["defaults"] = _loads(item.pop("defaults_json"), {})
     item["schedule"] = _loads(item.pop("schedule_json"), None)
+    item["discovery"] = _loads(item.pop("discovery_json", None), None)
+    item["last_scan"] = _loads(item.pop("discovery_scan_json", None), None)
     item["enabled"] = bool(item["enabled"])
+    return item
+
+
+def _candidate(row: sqlite3.Row) -> dict[str, Any]:
+    item = dict(row)
+    item["seen_from"] = _loads(item.pop("seen_from_json"), [])
     return item
 
 
@@ -78,6 +92,7 @@ _DOMAIN_COLUMNS: Columns = {
     "tags": ("tags_json", _dump),
     "defaults": ("defaults_json", _dump),
     "schedule": ("schedule_json", _opt_dump),
+    "discovery": ("discovery_json", _opt_dump),
     "enabled": ("enabled", int),
 }
 
@@ -94,6 +109,36 @@ _SOURCE_COLUMNS: Columns = {
 
 def _clean_hosts(hosts: list[str]) -> list[str]:
     return sorted({validate_allowed_host(h) for h in hosts})
+
+
+def _insert_target(
+    conn: sqlite3.Connection,
+    source_id: str,
+    role: str,
+    url: str,
+    label: str,
+    options: dict[str, Any] | None,
+) -> dict[str, Any]:
+    canonical = canonicalize_url(url)
+    existing = conn.execute(
+        "SELECT * FROM source_targets WHERE source_id = ? AND role = ? AND url_canonical = ?",
+        (source_id, role, canonical),
+    ).fetchone()
+    if existing:
+        return _target(existing)
+    position = conn.execute(
+        "SELECT COALESCE(MAX(position) + 1, 0) FROM source_targets WHERE source_id = ?",
+        (source_id,),
+    ).fetchone()[0]
+    cur = conn.execute(
+        """
+        INSERT INTO source_targets (source_id, role, url, url_canonical, label, position,
+            options_json) VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        (source_id, role, url.strip(), canonical, label, position, _dump(options or {})),
+    )
+    row = conn.execute("SELECT * FROM source_targets WHERE id = ?", (cur.lastrowid,)).fetchone()
+    return _target(row)
 
 
 class RegistryRepo:
@@ -285,30 +330,8 @@ class RegistryRepo:
     ) -> dict[str, Any]:
         """Add a target; the same canonical URL and role on a source returns the existing row."""
         self.require_source(source_id)
-        canonical = canonicalize_url(url)
         with self.store.connect() as conn:
-            existing = conn.execute(
-                "SELECT * FROM source_targets "
-                "WHERE source_id = ? AND role = ? AND url_canonical = ?",
-                (source_id, role, canonical),
-            ).fetchone()
-            if existing:
-                return _target(existing)
-            position = conn.execute(
-                "SELECT COALESCE(MAX(position) + 1, 0) FROM source_targets WHERE source_id = ?",
-                (source_id,),
-            ).fetchone()[0]
-            cur = conn.execute(
-                """
-                INSERT INTO source_targets (source_id, role, url, url_canonical, label, position,
-                    options_json) VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                (source_id, role, url.strip(), canonical, label, position, _dump(options or {})),
-            )
-            row = conn.execute(
-                "SELECT * FROM source_targets WHERE id = ?", (cur.lastrowid,)
-            ).fetchone()
-        return _target(row)
+            return _insert_target(conn, source_id, role, url, label, options)
 
     def delete_target(self, source_id: str, target_id: int) -> None:
         with self.store.connect() as conn:
@@ -317,6 +340,140 @@ class RegistryRepo:
             )
             if not cur.rowcount:
                 raise NotFoundError(f"Target not found: {target_id}")
+
+    # -- discovery candidates (ROADMAP §11) --------------------------------------------------
+
+    def list_candidates(
+        self, domain_id: str, *, status: str = "open", limit: int = 200
+    ) -> list[dict[str, Any]]:
+        with self.store.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM source_candidates WHERE domain_id = ? AND status = ? "
+                "ORDER BY inlinks DESC, url_canonical LIMIT ?",
+                (domain_id, status, limit),
+            )
+            return [_candidate(r) for r in rows]
+
+    def candidate_statuses(self, domain_id: str) -> dict[str, str]:
+        """Every URL ever suggested in the domain, with its status (open, accepted, dismissed)."""
+        with self.store.connect() as conn:
+            rows = conn.execute(
+                "SELECT url_canonical, status FROM source_candidates WHERE domain_id = ?",
+                (domain_id,),
+            )
+            return {r["url_canonical"]: r["status"] for r in rows}
+
+    def record_scan(
+        self, domain_id: str, found: list[dict[str, Any]], report: dict[str, Any]
+    ) -> None:
+        """Upsert open suggestions and store the scan report, in one transaction.
+
+        ``found`` rows carry ``source_id``, ``url``, ``url_canonical``, ``label``, ``inlinks`` and
+        ``seen_from``. A decided (accepted or dismissed) row is never reopened.
+        """
+        now = utc_now_iso()
+        with self.store.connect() as conn:
+            for item in found:
+                conn.execute(
+                    """
+                    INSERT INTO source_candidates (domain_id, source_id, url, url_canonical,
+                        label, inlinks, seen_from_json, first_seen_at, last_seen_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(domain_id, url_canonical) DO UPDATE SET
+                        source_id = excluded.source_id, label = excluded.label,
+                        inlinks = excluded.inlinks, seen_from_json = excluded.seen_from_json,
+                        last_seen_at = excluded.last_seen_at
+                    WHERE source_candidates.status = 'open'
+                    """,
+                    (
+                        domain_id,
+                        item["source_id"],
+                        item["url"],
+                        item["url_canonical"],
+                        item["label"],
+                        item["inlinks"],
+                        _dump(item["seen_from"]),
+                        now,
+                        now,
+                    ),
+                )
+            conn.execute(
+                "UPDATE domains SET discovery_scan_json = ? WHERE id = ?",
+                (_dump(report), domain_id),
+            )
+
+    def review_candidates(
+        self,
+        ids: list[int],
+        action: str,
+        *,
+        source_id: str | None = None,
+        max_targets: int,
+    ) -> list[dict[str, Any]]:
+        """Accept (add each URL as a ``page`` target) or dismiss open suggestions.
+
+        All or nothing: one transaction, and any refusal leaves every row as it was.
+        """
+        if action not in ("accept", "dismiss"):
+            raise RegistryError("action must be accept or dismiss")
+        now = utc_now_iso()
+        with self.store.connect() as conn:
+            rows = []
+            for cid in dict.fromkeys(ids):
+                row = conn.execute(
+                    "SELECT * FROM source_candidates WHERE id = ?", (cid,)
+                ).fetchone()
+                if not row:
+                    raise NotFoundError(f"Suggestion not found: {cid}")
+                if row["status"] != "open":
+                    raise ConflictError(f"Suggestion {cid} is already {row['status']}")
+                rows.append(row)
+            for row in rows:
+                target_source = row["source_id"]
+                if action == "accept":
+                    target_source = source_id or row["source_id"]
+                    self._accept_into(conn, row, target_source, max_targets)
+                conn.execute(
+                    "UPDATE source_candidates SET status = ?, source_id = ?, decided_at = ? "
+                    "WHERE id = ?",
+                    (
+                        "accepted" if action == "accept" else "dismissed",
+                        target_source,
+                        now,
+                        row["id"],
+                    ),
+                )
+            return [
+                _candidate(
+                    conn.execute(
+                        "SELECT * FROM source_candidates WHERE id = ?", (row["id"],)
+                    ).fetchone()
+                )
+                for row in rows
+            ]
+
+    @staticmethod
+    def _accept_into(
+        conn: sqlite3.Connection, row: sqlite3.Row, source_id: str, max_targets: int
+    ) -> None:
+        src = conn.execute(
+            "SELECT * FROM sources WHERE id = ? AND archived_at IS NULL", (source_id,)
+        ).fetchone()
+        if not src or src["domain_id"] != row["domain_id"] or src["adapter"] != "url_list":
+            raise RegistryError(
+                f"{source_id} is not a Web pages source in domain {row['domain_id']}"
+            )
+        if not host_allowed(host_of(row["url"]), _loads(src["allowed_hosts_json"], [])):
+            raise HostNotAllowedError(
+                f"{host_of(row['url'])} is not an allowed host of {source_id}"
+            )
+        count = conn.execute(
+            "SELECT COUNT(*) FROM source_targets WHERE source_id = ? AND role = 'page'",
+            (source_id,),
+        ).fetchone()[0]
+        if count >= max_targets:
+            raise ConflictError(f"{source_id} already has {count} pages, the most it can hold")
+        _insert_target(conn, source_id, "page", row["url"], row["label"], None)
 
     # -- shared ----------------------------------------------------------------------------
 

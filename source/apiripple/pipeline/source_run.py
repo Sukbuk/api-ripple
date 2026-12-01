@@ -525,6 +525,12 @@ async def run_source(
         states.record_outcome(
             source_id, success=status in ("success", "partial") and not blocked, published=published
         )
+        if spec.adapter == "url_list" and published:
+            from apiripple.discovery.site_links import scan_after_sync
+
+            notice = scan_after_sync(store, settings, spec.domain_id)
+            if notice:
+                ctx.notices.append(notice)
         finish(
             status,
             {

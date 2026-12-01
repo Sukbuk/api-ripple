@@ -158,6 +158,10 @@ def _execute_job(job_id: int, loop: asyncio.AbstractEventLoop) -> None:
                 export_cypher(target, settings)
             reporter.advance(1, message=f"Wrote {target.name}")
             result = {"path": str(target), "format": fmt}
+        elif kind in ("cms_preview", "cms_push"):
+            from apiripple.cms.jobs import run_cms_job
+
+            result = run_cms_job(kind=kind, params=params, reporter=reporter, store=store)
         else:
             raise ValueError(f"Unknown job kind: {kind}")
 
@@ -191,6 +195,8 @@ def _data_resources(kind: str) -> list[str]:
         return ["graph", "ontology", "health"]
     if kind == "reparse":
         return ["graph", "ontology"]
+    if kind in ("cms_preview", "cms_push"):
+        return ["cms"]
     return []
 
 

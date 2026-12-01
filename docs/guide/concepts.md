@@ -28,5 +28,8 @@
   changes the stored change.
 - **Watchlist**: saved rules (domains, sources, path prefixes, methods, scopes, risks) that decide
   which changes count as relevant to you. Deleting one deletes nothing else.
+- **Suggestion**: a page that page discovery found linked from a Web pages source's tracked pages,
+  inside that domain's bounds. It stays a suggestion until you add it to a source or dismiss it.
+  Discovery never adds pages by itself; see [Connectors](adapters.md#page-discovery-for-web-pages-sources).
 - **Insight**: a vault note you write about changes. The tool owns the "Observed" block; you own
   everything else, and later syncs never touch your text.
