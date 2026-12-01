@@ -103,7 +103,7 @@ export default function PipelinePage() {
                 <Typography>
                   Next: <strong>{NEXT_ACTION_LABEL[action]}</strong>
                 </Typography>
-                <Typography variant="muted">
+                <Typography variant="caption">
                   {status?.configured
                     ? "CMS and tool configured."
                     : "Set the aps-hydration and CMS paths in Settings → CMS push."}
@@ -124,7 +124,7 @@ export default function PipelinePage() {
           <TabsContent value="preview">
             <PageBlock title="Latest preview">
               {!preview ? (
-                <Typography variant="muted">No preview yet. Run one from the Overview tab.</Typography>
+                <Typography variant="caption">No preview yet. Run one from the Overview tab.</Typography>
               ) : (
                 <Stack gap="sm">
                   <Typography>
@@ -156,7 +156,7 @@ export default function PipelinePage() {
                       Push to CMS
                     </Button>
                   </div>
-                  <Typography variant="muted">
+                  <Typography variant="caption">
                     Push writes only data/generated/ in the CMS working tree. Review with{" "}
                     <code>git diff</code> and commit there.
                   </Typography>
@@ -191,10 +191,10 @@ function StageList({
 }) {
   return (
     <Stack gap="xs">
-      <Typography variant="muted">
+      <Typography variant="caption">
         Last preview: {preview ? `${preview.status}, ${day(preview.finished_at)}` : "none"}
       </Typography>
-      <Typography variant="muted">Last push: {lastPushAt ? day(lastPushAt) : "none"}</Typography>
+      <Typography variant="caption">Last push: {lastPushAt ? day(lastPushAt) : "none"}</Typography>
     </Stack>
   );
 }
@@ -251,7 +251,7 @@ function InboxTab() {
             <Section title="Mappings with no CMS record" items={data.missingRecord} />
             <Section title="CMS records with no source" items={data.unhydrated} />
             {data.generatedDirty ? (
-              <Typography variant="muted">
+              <Typography variant="caption">
                 The CMS has an uncommitted previous push in data/generated/.
               </Typography>
             ) : null}
@@ -267,7 +267,7 @@ function Section({ title, items }: { title: string; items: string[] }) {
     <Stack gap="xs">
       <Typography>{title}</Typography>
       {items.length === 0 ? (
-        <Typography variant="muted">None.</Typography>
+        <Typography variant="caption">None.</Typography>
       ) : (
         <ul>
           {items.map((it) => (
