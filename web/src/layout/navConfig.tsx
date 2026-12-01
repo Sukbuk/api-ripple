@@ -11,6 +11,7 @@ import {
   Settings,
   Shapes,
   Terminal,
+  UploadCloud,
 } from "lucide-react";
 import type { AppFeatures } from "@/hooks/useFeatures";
 
@@ -77,6 +78,18 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: "pipeline",
+    label: "Pipeline",
+    items: [
+      {
+        to: "/pipeline",
+        label: "Pipeline",
+        icon: UploadCloud,
+        description: "Preview and push data to the CMS",
+      },
+    ],
+  },
+  {
     id: "settings",
     label: "Settings",
     items: [{ to: "/settings", label: "Settings", icon: Settings }],
@@ -89,6 +102,9 @@ const EXPLORE_GRAPH_PATHS = new Set(["/explore/graph", "/explore/cypher", "/expl
 
 export function navGroupsForFeatures(features: AppFeatures): NavGroup[] {
   return NAV_GROUPS.map((group) => {
+    if (group.id === "pipeline") {
+      return { ...group, items: features.cms_push ? group.items : [] };
+    }
     if (group.id === "library") {
       const items = group.items.filter((item) => {
         if (item.to === "/coaching" && !features.coaching_decks) return false;
@@ -128,6 +144,9 @@ export function navItemForPath(pathname: string): NavItem | undefined {
   }
   if (pathname.startsWith("/runs") || pathname.startsWith("/jobs") || pathname.startsWith("/schedule")) {
     return ALL_NAV_ITEMS.find((n) => n.to === "/sources");
+  }
+  if (pathname.startsWith("/pipeline")) {
+    return ALL_NAV_ITEMS.find((n) => n.to === "/pipeline");
   }
   const exact = ALL_NAV_ITEMS.find((n) => n.to === pathname);
   if (exact) return exact;

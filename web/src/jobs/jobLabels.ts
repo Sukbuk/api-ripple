@@ -4,6 +4,8 @@ const KIND_LABELS: Record<string, string> = {
   graph_rebuild: "Rebuild knowledge graph",
   neo4j_sync: "Publish to Neo4j",
   export: "Export",
+  cms_preview: "Preview CMS update",
+  cms_push: "Push to CMS",
 };
 
 const PHASE_LABELS: Record<string, string> = {
@@ -26,6 +28,11 @@ const PHASE_LABELS: Record<string, string> = {
   prune: "Prune",
   collect: "Collect",
   write: "Write file",
+  produce: "Read the store",
+  verify: "Verify the bundle",
+  stage: "Stage the diff",
+  apply: "Write into the CMS",
+  finalize: "Finish",
 };
 
 export const JOB_PHASES: Record<string, string[]> = {
@@ -34,6 +41,8 @@ export const JOB_PHASES: Record<string, string[]> = {
   graph_rebuild: ["project", "metrics", "load", "index", "neo4j"],
   neo4j_sync: ["connect", "constraints", "nodes", "edges", "prune"],
   export: ["collect", "write"],
+  cms_preview: ["produce", "verify", "stage"],
+  cms_push: ["verify", "apply", "finalize"],
 };
 
 export function jobKindLabel(kind: string): string {

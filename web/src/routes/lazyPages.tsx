@@ -12,6 +12,7 @@ export const JobsPage = lazy(() => import("@/features/jobs/JobsPage"));
 export const SearchPage = lazy(() => import("@/features/search/SearchPage"));
 export const SchedulePage = lazy(() => import("@/features/schedule/SchedulePage"));
 export const SourcesPage = lazy(() => import("@/features/sources/SourcesPage"));
+export const PipelinePage = lazy(() => import("@/features/cms/PipelinePage"));
 export const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 export const VaultWorkspacePage = lazy(() => import("@/features/vault/VaultWorkspacePage"));
 

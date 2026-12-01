@@ -20,6 +20,7 @@ export function invalidateForJobEvent(qc: QueryClient, payload: SsePayload): voi
         qc.invalidateQueries({ queryKey: ["ontology"] });
       }
       if (r === "health") qc.invalidateQueries({ queryKey: ["health"] });
+      if (r === "cms") qc.invalidateQueries({ queryKey: ["cms"] });
       if (r === "vault") {
         qc.invalidateQueries({ queryKey: ["vault-tree"] });
         qc.invalidateQueries({ queryKey: ["vault-file"] });
@@ -63,5 +64,8 @@ export function invalidateForJobEvent(qc: QueryClient, payload: SsePayload): voi
   if (kind === "reparse") {
     qc.invalidateQueries({ queryKey: ["graph"] });
     qc.invalidateQueries({ queryKey: ["ontology"] });
+  }
+  if (kind === "cms_preview" || kind === "cms_push") {
+    qc.invalidateQueries({ queryKey: ["cms"] });
   }
 }

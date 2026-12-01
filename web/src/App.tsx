@@ -30,6 +30,7 @@ import {
   OntologyPage,
   CoachingBuilderPage,
   CoachingListPage,
+  PipelinePage,
   PostmanBuilderPage,
   PostmanListPage,
   RunsPage,
@@ -91,6 +92,8 @@ export default function App() {
                     <Route path="schedule" element={<ScheduleRedirect />} />
                     <Route path="settings/schedule" element={<Navigate to="/settings#schedule" replace />} />
                     <Route path="sources" element={<SourcesPage />} />
+                    <Route path="pipeline" element={<PipelinePage />} />
+                    <Route path="pipeline/:tab" element={<PipelinePage />} />
                     <Route path="settings" element={<SettingsPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                   </Route>
